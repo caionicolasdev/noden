@@ -1,0 +1,18 @@
+{
+ "version": "2.0.0",
+ "date": "2026-12-10",
+ "notes": [
+  "Conta própria: cada pessoa com suas notas",
+  "IA à sua escolha: Gemini, ChatGPT, Claude, OpenRouter ou outra",
+  "Atualização com um toque"
+ ],
+ "apk": {
+  "version": "2.0",
+  "code": 20,
+  "url": "download/Noden.apk"
+ },
+ "exe": {
+  "version": "2.0.0",
+  "url": "download/Noden.exe"
+ }
+}
