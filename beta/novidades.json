@@ -1,0 +1,23 @@
+[
+ {"version": "2.0.2", "date": "2026-12-10", "title": "Cores, boas-vindas e novidades",
+  "sections": [
+   {"t": "Escrever", "items": ["Mude a cor de palavras: selecione o texto e toque em Cor (8 cores)", "A última cor usada fica marcada para repetir rápido"]},
+   {"t": "Para quem chega", "items": ["Mensagem de boas-vindas na primeira vez", "Página Guia do Noden com tudo que dá para fazer", "O guia pode ser aberto de novo em Ajustes"]},
+   {"t": "Atualizações", "items": ["Esta janela de novidades aparece depois de cada atualização", "Histórico completo em Ajustes → Novidades"]}
+  ]},
+ {"version": "2.0.1", "date": "2026-12-10", "title": "Planos, promoções e cupons",
+  "sections": [
+   {"t": "Planos", "items": ["Planos mensal, anual e definitivo", "O plano anual mostra quanto você economiza e o valor por mês", "Botão Ver planos nos Ajustes"]},
+   {"t": "Descontos", "items": ["Promoções com preço riscado e data para acabar", "Cupons de desconto: digite o código na tela de planos"]}
+  ]},
+ {"version": "2.0.0", "date": "2026-12-10", "title": "O novo Noden",
+  "sections": [
+   {"t": "Conta e sincronização", "items": ["Crie sua conta com e-mail e senha: suas notas são só suas", "Sincroniza sozinho entre celular e PC, em tempo real", "Funciona sem internet e envia tudo quando a conexão voltar", "Dá para usar sem conta, só no aparelho, e levar as notas para a conta depois"]},
+   {"t": "Inteligência artificial", "items": ["Use a IA que quiser: Gemini, ChatGPT, Claude, OpenRouter ou outra", "A IA conversa sobre a página, cria páginas, tabelas, lançamentos e eventos", "Lê fotos de nota fiscal e páginas escaneadas"]},
+   {"t": "Páginas e PDF", "items": ["PDF vira página editável, com títulos e listas, e guarda o PDF original", "Páginas ligadas, Cérebro (mapa das páginas), busca em tudo e favoritos", "Notas flutuantes e notas ligadas a palavras", "Marca-texto e texto riscado"]},
+   {"t": "Tabelas e planilhas", "items": ["Página inteira de planilha, igual ao Excel, com letras e números", "Fórmulas em português: SOMA, MEDIA, MIN, MAX, CONT, ARRED e SE", "Importa e baixa arquivos do Excel e CSV", "Planilha de finanças que lança direto nas Finanças"]},
+   {"t": "Finanças, agenda e estoque", "items": ["Finanças com contas separadas, metas e lançamento em lote", "Agenda com aviso e despertador mesmo com o app fechado", "Estoque com aviso de falta e notas fiscais por foto ou XML", "Módulo Oficina opcional, em Ajustes"]},
+   {"t": "Aparência e segurança", "items": ["Temas prontos e cor de destaque personalizada", "PIN para travar o app", "Backup completo das suas notas"]},
+   {"t": "Apps", "items": ["App para Android e para Windows", "Avisa quando sai versão nova e atualiza com um toque"]}
+  ]}
+]

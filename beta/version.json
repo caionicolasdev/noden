@@ -1,0 +1,12 @@
+{
+ "version": "2.0.3-beta",
+ "date": "2026-12-10",
+ "notes": [
+  "Mude a cor de palavras: selecione o texto e toque em Cor (8 cores)",
+  "A última cor usada fica marcada para repetir rápido",
+  "Mensagem de boas-vindas na primeira vez",
+  "Página Guia do Noden com tudo que dá para fazer"
+ ],
+ "apk": null,
+ "exe": null
+}

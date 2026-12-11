@@ -1,0 +1,1394 @@
+/* Noden runtime: conta e sincronização (Supabase), IA com a chave da própria pessoa,
+   arquivos, ditado, avisos, atualizações e plano grátis/pago.
+   Implementa a mesma interface que o app usa dentro do Claude (window.claude.use). */
+(() => {
+'use strict';
+if (window.claude && window.claude.use) return;
+
+const CFG = Object.assign({ channel: '',
+  version: '2.0.0', supaUrl: '', supaKey: '', paid: false, trialDays: 7,
+  buyUrl: '', buyText: 'Assinar o Noden', price: '', allowLocal: true, support: ''
+}, window.NODEN_CFG || {});
+
+/* ---------- utilidades ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const verGt = (a, b) => {
+  const pa = String(a || '0').split('.').map(n => parseInt(n, 10) || 0), pb = String(b || '0').split('.').map(n => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) { const x = pa[i] || 0, y = pb[i] || 0; if (x !== y) return x > y; }
+  return false;
+};
+const CH = CFG.channel === 'beta' ? '-beta' : '';
+const isAndroid = !!window.NodenAndroid;
+const isExe = !!(window.chrome && window.chrome.webview);
+const err = (msg, code) => Object.assign(new Error(msg), { code });
+
+const IDB = {
+  _db: null,
+  open() {
+    if (!this._db) this._db = new Promise((res, rej) => {
+      try {
+        const r = indexedDB.open('noden-rt' + CH, 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('kv');
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+      } catch (e) { rej(e); }
+    });
+    return this._db;
+  },
+  async get(k) { try { const d = await this.open(); return await new Promise(res => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); }); } catch (e) { return undefined; } },
+  async set(k, v) { try { const d = await this.open(); await new Promise(res => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = res; }); } catch (e) {} },
+  async delPrefix(p) { try { const d = await this.open(); await new Promise(res => { const t = d.transaction('kv', 'readwrite'), st = t.objectStore('kv'); const q = st.openCursor(); q.onsuccess = () => { const c = q.result; if (!c) return; if (String(c.key).startsWith(p)) c.delete(); c.continue(); }; t.oncomplete = res; t.onerror = res; }); } catch (e) {} }
+};
+
+/* ---------- estilos ---------- */
+const css = document.createElement('style');
+css.textContent = `
+#nrt,#nrt-pay,.nrt-m{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto;
+ font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink,#ececec)}
+#nrt,#nrt-pay{background:var(--bg,#121212)}
+.nrt-m{background:rgba(0,0,0,.55);z-index:2147483100}
+.nrt-b{width:100%;max-width:380px;margin:auto}
+.nrt-m .nrt-b{background:var(--bg,#161616);border:1px solid var(--line,#333);border-radius:14px;padding:20px;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.nrt-logo{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:22px;text-align:center}
+.nrt-logo svg{width:56px;height:56px}
+.nrt-logo b{font-size:26px;letter-spacing:-.02em}
+.nrt-logo p,.nrt-h{margin:0;color:var(--mute,#9a9a9a);font-size:14px}
+.nrt-tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line,#333);border-radius:10px;padding:3px;margin-bottom:14px}
+.nrt-tabs button{all:unset;cursor:pointer;text-align:center;padding:8px;border-radius:7px;color:var(--mute,#9a9a9a);font-weight:600}
+.nrt-tabs button.on{background:var(--soft,#262626);color:var(--ink,#eee)}
+.nrt-b label{display:block;font-size:13px;color:var(--mute,#9a9a9a);margin:10px 0 4px}
+.nrt-b input,.nrt-b select{box-sizing:border-box;width:100%;padding:11px 12px;border-radius:9px;border:1px solid var(--line,#333);background:var(--side,#1b1b1b);color:inherit;font:inherit;outline:none}
+.nrt-b input:focus,.nrt-b select:focus{border-color:var(--acc,#fff)}
+.nrt-pri,.nrt-sec{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;cursor:pointer;padding:12px;border-radius:10px;font-weight:650;margin-top:14px}
+.nrt-pri{background:var(--acc,#fff);color:var(--on,#000)}
+.nrt-pri[disabled]{opacity:.5;pointer-events:none}
+.nrt-sec{border:1px solid var(--line,#333)}
+.nrt-row{display:flex;gap:8px}.nrt-row>*{flex:1}
+.nrt-lnk{all:unset;cursor:pointer;color:var(--mute,#9a9a9a);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.nrt-msg{margin-top:12px;font-size:14px;padding:10px 12px;border-radius:9px;background:var(--soft,#262626)}
+.nrt-msg.bad{background:rgba(220,60,60,.15);color:#ff9b9b}
+.nrt-foot{display:flex;justify-content:space-between;gap:10px;margin-top:16px;flex-wrap:wrap}
+.nrt-pv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.nrt-pv button{all:unset;cursor:pointer;border:1px solid var(--line,#333);border-radius:10px;padding:10px;font-size:13px;line-height:1.3}
+.nrt-pv button b{display:block;font-size:14px}
+.nrt-pv button small{color:var(--mute,#9a9a9a)}
+.nrt-pv button.on{border-color:var(--acc,#fff);background:var(--soft,#262626)}
+.nrt-novs{max-height:min(60vh,520px);overflow:auto;margin:12px -4px 4px;padding:0 4px}
+.nrt-novs section{border-top:1px solid var(--line,#333);padding:10px 0}
+.nrt-novs h4{margin:0 0 4px;font-size:15px}.nrt-novs h4 small{color:var(--mute,#999);font-weight:500;font-size:12px;margin-left:4px}
+.nrt-novt{margin:8px 0 2px;font-weight:650;font-size:13px;color:var(--mute,#999)}
+.nrt-novs ul{margin:0;padding-left:20px}.nrt-novs li{margin:3px 0;font-size:14px}
+.nrt-wel{text-align:center;padding:6px 4px 2px}.nrt-wel b{display:block;font-size:20px;margin:6px 0}.nrt-wel p{margin:0;color:var(--mute,#aaa);font-size:15px;line-height:1.5}
+.nrt-weli{font-size:44px;line-height:1}
+.nrt-dots{display:flex;gap:6px;justify-content:center;margin:16px 0 2px}.nrt-dots i{width:7px;height:7px;border-radius:50%;background:var(--line,#444)}.nrt-dots i.on{background:var(--acc,#fff);width:18px;border-radius:4px}
+.nrt-ck{display:flex!important;gap:8px;align-items:center;color:inherit!important}
+.nrt-ck input{width:auto}
+#nrt-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:2147482000;display:flex;gap:10px;align-items:center;
+ background:var(--ink,#eee);color:var(--bg,#111);padding:10px 10px 10px 16px;border-radius:12px;font:14px/1.3 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:calc(100% - 24px)}
+#nrt-bar button{all:unset;cursor:pointer;font-weight:700;padding:6px 10px;border-radius:8px;background:var(--bg,#111);color:var(--ink,#eee)}
+#nrt-bar button.x{background:none;color:inherit;opacity:.6}
+body.nrt-no-ofi [data-open="ofi"],body.nrt-no-ofi [data-open="osnew"],body.nrt-no-ofi [data-fab="os"]{display:none!important}
+.nrt-set .nrt-line{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+`;
+(document.head || document.documentElement).appendChild(css);
+
+/* ---------- módulos opcionais ---------- */
+const MODS = Object.assign({ ofi: false }, LS.get('noden-mods', {}));
+const applyMods = () => { if (document.body) document.body.classList.toggle('nrt-no-ofi', !MODS.ofi); };
+if (document.body) applyMods(); else document.addEventListener('DOMContentLoaded', applyMods);
+
+/* ---------- Supabase ---------- */
+const sb = (CFG.supaUrl && CFG.supaKey && window.supabase)
+  ? window.supabase.createClient(CFG.supaUrl, CFG.supaKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'noden-auth' } })
+  : null;
+let user = null, mode = null, recovering = false, signingOut = false, firstPing = Promise.resolve();
+let readyRes; const ready = new Promise(r => { readyRes = r; });
+
+const AUTH_ERR = [
+  [/invalid login credentials/i, 'E-mail ou senha errados.'],
+  [/already registered|already been registered|user already exists/i, 'Esse e-mail já tem conta. Use “Entrar”.'],
+  [/password should be at least|weak password/i, 'Senha fraca: use pelo menos 8 caracteres, com letras e números.'],
+  [/email not confirmed/i, 'Falta confirmar o e-mail. Abra o link que chegou na sua caixa de entrada e tente de novo.'],
+  [/rate limit|too many/i, 'Muitas tentativas seguidas. Espere alguns minutos.'],
+  [/invalid email|unable to validate email|email address .* is invalid/i, 'Esse e-mail não parece válido.'],
+  [/failed to fetch|network|load failed/i, 'Sem internet. Confira a conexão e tente de novo.'],
+  [/signups not allowed|signup is disabled/i, 'Novos cadastros estão fechados no momento.']
+];
+const authMsg = e => { const m = String(e?.message || e || ''); for (const [re, t] of AUTH_ERR) if (re.test(m)) return t; return m || 'Algo deu errado.'; };
+
+function overlay(id, html, modal) {
+  let el = document.getElementById(id);
+  if (!el) { el = document.createElement('div'); el.id = id; if (modal) el.className = 'nrt-m'; document.documentElement.appendChild(el); }
+  el.innerHTML = `<div class="nrt-b" role="dialog" aria-modal="true">${html}</div>`;
+  return el;
+}
+const closeOv = id => { const el = document.getElementById(id); if (el) el.remove(); };
+const LOGO = `<div class="nrt-logo"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#nlogo"/></svg><b>Noden</b>`;
+
+function loginUI(tab = 'in', note = '') {
+  const el = overlay('nrt', `${LOGO}<p>Suas notas, finanças e agenda sincronizadas entre celular e PC.</p></div>
+  <div class="nrt-tabs"><button data-t="in" class="${tab === 'in' ? 'on' : ''}">Entrar</button><button data-t="up" class="${tab === 'up' ? 'on' : ''}">Criar conta</button></div>
+  <form id="nrtF" novalidate>
+    ${tab === 'up' ? '<label for="nrtN">Seu nome</label><input id="nrtN" autocomplete="name" placeholder="Como quer ser chamado">' : ''}
+    <label for="nrtE">E-mail</label><input id="nrtE" type="email" autocomplete="email" inputmode="email" required>
+    <label for="nrtP">Senha</label><input id="nrtP" type="password" autocomplete="${tab === 'up' ? 'new-password' : 'current-password'}" minlength="${tab === 'up' ? 8 : 6}" required placeholder="${tab === 'up' ? 'Pelo menos 8 caracteres' : ''}">
+    <button class="nrt-pri" type="submit">${tab === 'up' ? 'Criar minha conta' : 'Entrar'}</button>
+  </form>
+  <div id="nrtMsg">${note ? `<div class="nrt-msg">${note}</div>` : ''}</div>
+  <div class="nrt-foot">${tab === 'in' ? '<button class="nrt-lnk" data-a="forgot">Esqueci a senha</button>' : '<span></span>'}
+  ${CFG.allowLocal ? '<button class="nrt-lnk" data-a="local">Usar sem conta (só neste aparelho)</button>' : ''}</div>`);
+  const msg = (t, bad) => { el.querySelector('#nrtMsg').innerHTML = t ? `<div class="nrt-msg${bad ? ' bad' : ''}">${t}</div>` : ''; };
+  el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => loginUI(b.dataset.t));
+  const last = LS.get('nrt-email', ''); if (last) el.querySelector('#nrtE').value = last;
+  setTimeout(() => (last ? el.querySelector('#nrtP') : el.querySelector('#nrtE'))?.focus(), 50);
+  el.querySelector('#nrtF').onsubmit = async e => {
+    e.preventDefault();
+    const email = el.querySelector('#nrtE').value.trim(), pass = el.querySelector('#nrtP').value, name = el.querySelector('#nrtN')?.value.trim() || '';
+    if (!/^\S+@\S+\.\S+$/.test(email)) return msg('Digite um e-mail válido.', true);
+    if (pass.length < (tab === 'up' ? 8 : 6)) return msg(`A senha precisa de pelo menos ${tab === 'up' ? 8 : 6} caracteres.`, true);
+    const btn = el.querySelector('.nrt-pri'); btn.disabled = true; msg('');
+    LS.set('nrt-email', email);
+    try {
+      if (tab === 'up') {
+        const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { name }, emailRedirectTo: location.origin + location.pathname } });
+        if (error) throw error;
+        if (!data.session) { loginUI('in', `Pronto! Enviamos um link de confirmação para <b>${esc(email)}</b>. Abra o e-mail, toque no link e depois entre aqui.`); return; }
+        await onSignedIn(data.session.user, true);
+      } else {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+        if (error) throw error;
+        await onSignedIn(data.user, true);
+      }
+    } catch (x) { msg(authMsg(x), true); btn.disabled = false; }
+  };
+  el.querySelector('[data-a="forgot"]')?.addEventListener('click', async () => {
+    const email = el.querySelector('#nrtE').value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return msg('Digite seu e-mail acima e toque de novo em “Esqueci a senha”.', true);
+    try { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if (error) throw error; msg(`Enviamos um link para <b>${esc(email)}</b>. Abra o e-mail para criar uma senha nova.`); }
+    catch (x) { msg(authMsg(x), true); }
+  });
+  el.querySelector('[data-a="local"]')?.addEventListener('click', () => {
+    LS.set('noden-rt-mode', 'local'); closeOv('nrt'); mode = 'local'; readyRes('local');
+  });
+}
+
+function newPassUI() {
+  const el = overlay('nrt', `${LOGO}<p>Crie uma senha nova</p></div><form id="nrtF"><label for="nrtP">Senha nova</label><input id="nrtP" type="password" autocomplete="new-password" minlength="6" required><button class="nrt-pri">Salvar senha</button></form><div id="nrtMsg"></div>`);
+  el.querySelector('#nrtF').onsubmit = async e => {
+    e.preventDefault(); const p = el.querySelector('#nrtP').value;
+    if (p.length < 6) { el.querySelector('#nrtMsg').innerHTML = '<div class="nrt-msg bad">Pelo menos 6 caracteres.</div>'; return; }
+    const { data, error } = await sb.auth.updateUser({ password: p });
+    if (error) { el.querySelector('#nrtMsg').innerHTML = `<div class="nrt-msg bad">${esc(authMsg(error))}</div>`; return; }
+    recovering = false; await onSignedIn(data.user, true);
+  };
+}
+
+async function onSignedIn(u, fresh) {
+  if (!u || (user && user.id === u.id && mode === 'cloud')) return;
+  const wasLocal = LS.get('noden-rt-mode', '') === 'local';
+  user = u; LS.del('noden-rt-mode');
+  if (mode === 'local' || (mode === null && wasLocal && fresh)) {
+    // estava usando sem conta: oferece levar os dados e recarrega já conectado
+    mode = 'cloud'; await ping(0);
+    await askMigrate();
+    location.reload(); return;
+  }
+  closeOv('nrt'); mode = 'cloud';
+  postCreds();
+  firstPing = Promise.race([ping(0), sleep(5000)]);
+  await firstPing;
+  if (CH && !(acc && acc.admin)) { betaBlock(); return; }
+  readyRes('cloud');
+  aiPull();
+}
+
+function hasLocalData() {
+  try { const o = JSON.parse(localStorage.getItem('noden-local-v2') || '{}'); if ((o.items || []).length) return true; } catch (e) {}
+  try { const o = JSON.parse(localStorage.getItem('noden-ev-local') || '{}'); if ((o.events || []).length) return true; } catch (e) {}
+  return false;
+}
+function askMigrate() {
+  if (!hasLocalData()) return Promise.resolve();
+  return new Promise(res => {
+    const el = overlay('nrt-mig', `<b style="font-size:18px">Levar suas notas para a conta?</b><p class="nrt-h" style="margin-top:6px">Você tem coisas salvas neste aparelho de quando usava sem conta. Se levar, elas passam a sincronizar com seus outros aparelhos.</p>
+      <div class="nrt-row"><button class="nrt-sec" data-a="no">Agora não</button><button class="nrt-pri" data-a="yes">Levar</button></div><div id="nrtMsg"></div>`, true);
+    el.querySelector('[data-a="no"]').onclick = () => { closeOv('nrt-mig'); res(); };
+    el.querySelector('[data-a="yes"]').onclick = async () => {
+      el.querySelector('#nrtMsg').innerHTML = '<div class="nrt-msg">Enviando…</div>';
+      try { await migrateLocal(); } catch (e) {}
+      closeOv('nrt-mig'); res();
+    };
+  });
+}
+async function migrateLocal() {
+  const put = (coll, v) => { if (v && v.id) store.put(coll, String(v.id), JSON.parse(JSON.stringify(v))); };
+  try { const o = JSON.parse(localStorage.getItem('noden-local-v2') || '{}'); (o.items || []).forEach(v => put('items', v)); (o.sessions || []).forEach(v => put('sessions', v)); } catch (e) {}
+  try { const o = JSON.parse(localStorage.getItem('noden-ev-local') || '{}'); (o.events || []).forEach(v => put('events', v)); (o.tones || []).forEach(v => put('tones', v)); } catch (e) {}
+  const map = { financas: 'fin', estoque: 'stock', clientes: 'clients', ordens: 'os' };
+  try { const o = JSON.parse(localStorage.getItem('noden-x-local') || '{}'); for (const k in map) (o[k] || []).forEach(v => put(map[k], v)); } catch (e) {}
+  await store.flush(true);
+  ['noden-local-v2', 'noden-ev-local', 'noden-x-local'].forEach(k => { try { const v = localStorage.getItem(k); if (v) { localStorage.setItem(k + '-levado', v); localStorage.removeItem(k); } } catch (e) {} });
+}
+
+async function boot() {
+  if (!sb && CH) { overlay('nrt', `${LOGO}<p>Versão de teste do Noden</p></div><div class="nrt-msg">A beta ainda não foi ligada ao banco de teste.</div><a class="nrt-pri" href="../" style="text-decoration:none">Abrir o Noden normal</a>`); return; }
+  if (!sb) { mode = 'local'; readyRes('local'); return; }
+  sb.auth.onAuthStateChange((ev, session) => {
+    if (ev === 'PASSWORD_RECOVERY') { recovering = true; newPassUI(); return; }
+    if (ev === 'TOKEN_REFRESHED' || ev === 'SIGNED_IN') postCreds(session);
+    if (ev === 'SIGNED_IN' && session && !recovering && mode !== 'cloud' && document.getElementById('nrt') && !document.getElementById('nrtF')) onSignedIn(session.user);
+    if (ev === 'SIGNED_OUT' && mode === 'cloud' && !signingOut) location.reload();
+  });
+  if (LS.get('noden-rt-mode', '') === 'local' && CFG.allowLocal) { mode = 'local'; readyRes('local'); return; }
+  let session = null;
+  try { session = (await sb.auth.getSession()).data.session; } catch (e) {}
+  if (/type=recovery/.test(location.hash)) { recovering = true; newPassUI(); return; }
+  if (session && session.user) { await onSignedIn(session.user); return; }
+  loginUI('in');
+}
+
+/* ---------- banco: cache no aparelho + fila offline + tempo real ---------- */
+const store = (() => {
+  const data = new Map();      // coll -> Map(id -> obj)
+  const listeners = new Map(); // coll -> Set(cb)
+  const loaded = new Set();    // colls carregadas da nuvem
+  let outbox = new Map();      // 'coll\u0001id' -> {coll,id,data,t}
+  let outLoaded = false, flushing = false, retryT = 0, backoff = 2000, chan = null, lastSync = 0;
+  const K = s => `${user.id}:${s}`;
+  const key = (c, i) => c + '\u0001' + i;
+  const saveT = {};
+  const persist = coll => { clearTimeout(saveT[coll]); saveT[coll] = setTimeout(() => { const m = data.get(coll); if (m) IDB.set(K('c:' + coll), Object.fromEntries(m)); }, 400); };
+  const persistOut = () => IDB.set(K('out'), [...outbox.values()]);
+  const emitT = {};
+  function emit(coll) {
+    clearTimeout(emitT[coll]);
+    emitT[coll] = setTimeout(() => {
+      const m = data.get(coll) || new Map(), ls = listeners.get(coll); if (!ls) return;
+      const snap = { docs: [...m.entries()].map(([id, v]) => ({ id, data: () => v })), size: m.size };
+      ls.forEach(cb => { try { cb(snap); } catch (e) { console.error(e); } });
+    }, 0);
+  }
+  async function loadOut() {
+    if (outLoaded) return; outLoaded = true;
+    const arr = await IDB.get(K('out'));
+    if (Array.isArray(arr)) arr.forEach(o => { const k = key(o.coll, o.id); if (!outbox.has(k)) outbox.set(k, o); });
+  }
+  async function loadCache(coll) {
+    if (data.has(coll)) return;
+    const o = await IDB.get(K('c:' + coll));
+    if (!data.has(coll)) data.set(coll, new Map(o ? Object.entries(o) : []));
+  }
+  function overlayPending(coll, m) {
+    for (const o of outbox.values()) if (o.coll === coll) { if (o.data == null) m.delete(o.id); else m.set(o.id, o.data); }
+    return m;
+  }
+  async function fetchColl(coll) {
+    await firstPing;
+    if (!navigator.onLine || !syncOK()) return false;
+    const rows = []; let from = 0;
+    for (;;) {
+      const { data: d, error } = await sb.from('docs').select('id,data').eq('coll', coll).range(from, from + 999);
+      if (error) throw error;
+      rows.push(...d); if (d.length < 1000) break; from += 1000;
+    }
+    const m = overlayPending(coll, new Map(rows.map(r => [r.id, r.data])));
+    data.set(coll, m); loaded.add(coll); persist(coll); emit(coll);
+    return true;
+  }
+  async function resync() {
+    if (mode !== 'cloud' || !navigator.onLine) return;
+    await ping(0);
+    if (!syncOK()) return;
+    lastSync = Date.now(); subscribe();
+    await flush();
+    for (const c of listeners.keys()) { try { await fetchColl(c); } catch (e) {} }
+  }
+  function subscribe() {
+    if (chan || !sb || !syncOK()) return;
+    let first = true;
+    // INSERT/UPDATE com filtro da pessoa; DELETE não aceita filtro no Supabase, então confere o user_id aqui
+    const onRow = p => {
+        const row = p.eventType === 'DELETE' ? p.old : p.new; if (!row || !row.coll || row.id == null) return;
+        if (p.eventType === 'DELETE' ? row.user_id !== user.id : (row.user_id && row.user_id !== user.id)) return;
+        if (outbox.has(key(row.coll, row.id))) return; // alteração local ainda não enviada vence
+        const m = data.get(row.coll) || new Map(); data.set(row.coll, m);
+        if (p.eventType === 'DELETE') m.delete(row.id); else m.set(row.id, row.data);
+        persist(row.coll); emit(row.coll);
+    };
+    chan = sb.channel('docs-' + user.id)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'docs', filter: 'user_id=eq.' + user.id }, onRow)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'docs', filter: 'user_id=eq.' + user.id }, onRow)
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'docs' }, onRow)
+      .subscribe(st => {
+        if (st === 'SUBSCRIBED') { if (!first) resync(); first = false; }
+      });
+  }
+  async function flush(wait) {
+    if (mode !== 'cloud' && !wait) return;
+    if (!user || !outbox.size) { updSync(); return; }
+    if (flushing) { if (wait) { while (flushing) await sleep(100); return flush(true); } return; }
+    if (!navigator.onLine || !syncOK()) { updSync(); return; }
+    flushing = true;
+    const ops = [...outbox.values()];
+    try {
+      const sets = ops.filter(o => o.data != null), dels = ops.filter(o => o.data == null);
+      for (let i = 0; i < sets.length; i += 200) {
+        const chunk = sets.slice(i, i + 200).map(o => ({ user_id: user.id, coll: o.coll, id: o.id, data: o.data, updated_at: new Date(o.t).toISOString() }));
+        const { error } = await sb.from('docs').upsert(chunk, { onConflict: 'user_id,coll,id' });
+        if (error) throw error;
+      }
+      const byColl = {}; dels.forEach(o => (byColl[o.coll] = byColl[o.coll] || []).push(o.id));
+      for (const c in byColl) for (let i = 0; i < byColl[c].length; i += 200) {
+        const { error } = await sb.from('docs').delete().eq('coll', c).in('id', byColl[c].slice(i, i + 200));
+        if (error) throw error;
+      }
+      ops.forEach(o => { const k = key(o.coll, o.id); if (outbox.get(k) === o) outbox.delete(k); });
+      persistOut(); backoff = 2000;
+    } catch (e) {
+      console.warn('Noden: sincronização vai tentar de novo', e);
+      if (e && (e.code === '42501' || /row-level security|permission denied/i.test(String(e.message)))) { flushing = false; await ping(0); if (!syncOK()) { updSync(); return; } }
+      clearTimeout(retryT); retryT = setTimeout(() => flush(), backoff); backoff = Math.min(backoff * 2, 60000);
+    }
+    flushing = false; updSync();
+    if (outbox.size && ops.length && outbox.size !== ops.length) setTimeout(() => flush(), 300);
+  }
+  let flushT = 0;
+  function put(coll, id, obj) {
+    id = String(id);
+    const m = data.get(coll) || new Map(); data.set(coll, m);
+    if (obj == null) m.delete(id); else m.set(id, obj);
+    outbox.set(key(coll, id), { coll, id, data: obj, t: Date.now() });
+    persist(coll); persistOut(); emit(coll); updSync();
+    clearTimeout(flushT); flushT = setTimeout(() => flush(), 350);
+  }
+  function collection(coll) {
+    return {
+      doc(id) {
+        return {
+          id: String(id),
+          async set(v) { if (!user) throw err('Sem conta', 'not_signed_in'); put(coll, id, JSON.parse(JSON.stringify(v ?? {}))); },
+          async update(v) { const cur = (data.get(coll) || new Map()).get(String(id)) || {}; put(coll, id, JSON.parse(JSON.stringify({ ...cur, ...v }))); },
+          async delete() { if (!user) throw err('Sem conta', 'not_signed_in'); put(coll, id, null); },
+          async get() { await loadCache(coll); const v = data.get(coll).get(String(id)); return { id: String(id), exists: v !== undefined, data: () => v }; }
+        };
+      },
+      async get() { await loadCache(coll); const m = data.get(coll); return { docs: [...m.entries()].map(([id, v]) => ({ id, data: () => v })) }; },
+      onSnapshot(cb, onErr) {
+        let ls = listeners.get(coll); if (!ls) listeners.set(coll, ls = new Set()); ls.add(cb);
+        (async () => {
+          await loadOut(); await loadCache(coll); overlayPending(coll, data.get(coll));
+          const hadCache = data.get(coll).size > 0;
+          if (hadCache || !navigator.onLine) emit(coll);
+          try { await fetchColl(coll) || emit(coll); }
+          catch (e) { console.warn('Noden: lendo do aparelho', e); emit(coll); }
+          subscribe();
+        })();
+        return () => ls.delete(cb);
+      }
+    };
+  }
+  addEventListener('online', () => resync());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastSync > 30000) resync(); else if (!document.hidden) flush(); });
+  setInterval(() => { if (outbox.size) flush(); }, 20000);
+  const pending = () => outbox.size;
+  return { collection, put, flush, pending, resync, loadOut };
+})();
+
+let syncEl = null;
+function updSync() {
+  const n = store.pending();
+  document.querySelectorAll('[data-nrt-sync]').forEach(el => {
+    el.textContent = mode !== 'cloud' ? 'Salvando só neste aparelho' : !syncOK() ? 'Sincronização pausada: salvando só neste aparelho' : !n ? 'Tudo sincronizado' : navigator.onLine ? `Enviando ${n} alteraç${n === 1 ? 'ão' : 'ões'}…` : `${n} alteraç${n === 1 ? 'ão esperando' : 'ões esperando'} internet`;
+  });
+}
+
+/* ---------- arquivos (fotos, toques) ---------- */
+const BLOB_CACHE = 'noden-blobs' + CH;
+async function cachePut(id, blob) { try { const c = await caches.open(BLOB_CACHE); await c.put(new Request(location.origin + '/_blob/' + id), new Response(blob, { headers: { 'Content-Type': blob.type || 'application/octet-stream' } })); } catch (e) {} }
+async function cacheGet(id) { try { const c = await caches.open(BLOB_CACHE); const r = await c.match(location.origin + '/_blob/' + id); return r ? await r.blob() : null; } catch (e) { return null; } }
+async function postCreds(session) {
+  try {
+    if (!sb) return;
+    session = session || (await sb.auth.getSession()).data.session; if (!session) return;
+    const cred = { url: CFG.supaUrl, key: CFG.supaKey, token: session.access_token, uid: session.user.id };
+    const c = await caches.open(BLOB_CACHE);
+    await c.put(new Request(location.origin + '/__nrt_cred' + CH), new Response(JSON.stringify(cred), { headers: { 'Content-Type': 'application/json' } }));
+    navigator.serviceWorker?.controller?.postMessage({ type: 'cred', cred });
+  } catch (e) {}
+}
+const upQ = LS.get('nrt-upq', []);
+async function uploadRemote(id, blob) {
+  const { error } = await sb.storage.from('assets').upload(`${user.id}/${id}`, blob, { contentType: blob.type || 'application/octet-stream', upsert: true });
+  if (error) throw error;
+}
+async function drainUploads() {
+  if (!syncOK() || !navigator.onLine) return;
+  for (const id of [...upQ]) {
+    const b = await cacheGet(id); if (!b) { upQ.splice(upQ.indexOf(id), 1); continue; }
+    try { await uploadRemote(id, b); upQ.splice(upQ.indexOf(id), 1); LS.set('nrt-upq', upQ); } catch (e) { break; }
+  }
+}
+addEventListener('online', drainUploads);
+async function blobURL(id) {
+  let b = await cacheGet(id);
+  if (!b && sb && user) { const { data } = await sb.storage.from('assets').download(`${user.id}/${id}`); if (data) { b = data; cachePut(id, data); } }
+  return b ? URL.createObjectURL(b) : '';
+}
+// imagem que não carregou (antes do service worker assumir): busca direto
+document.addEventListener('error', e => {
+  const t = e.target; if (!t || t.tagName !== 'IMG' || t.dataset.nrt) return;
+  const m = String(t.getAttribute('src') || '').match(/\/_blob\/([\w-]+)/); if (!m) return;
+  t.dataset.nrt = '1'; blobURL(m[1]).then(u => { if (u) t.src = u; });
+}, true);
+
+const assets = {
+  async upload(blob) {
+    if (!(blob instanceof Blob)) throw err('Arquivo inválido', 'bad_input');
+    const id = rid();
+    await cachePut(id, blob);
+    if (mode === 'cloud') {
+      try { if (!navigator.onLine || !syncOK()) throw 0; await uploadRemote(id, blob); }
+      catch (e) { upQ.push(id); LS.set('nrt-upq', upQ); }
+    }
+    return { id, url: '/_blob/' + id };
+  },
+  url: id => '/_blob/' + id
+};
+
+/* ---------- downloads ---------- */
+const downloads = {
+  async save({ filename, data, mimeType }) {
+    let blob = data instanceof Blob ? data : (data instanceof ArrayBuffer || ArrayBuffer.isView(data)) ? new Blob([data], { type: mimeType || 'application/octet-stream' }) : new Blob([String(data ?? '')], { type: mimeType || 'text/plain;charset=utf-8' });
+    const u = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = u; a.download = filename || 'arquivo'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 60000);
+    return { ok: true };
+  }
+};
+
+/* ---------- ditado ---------- */
+function makeDictation() {
+  const fin = new Set(), st = new Set();
+  const say = (set, v) => set.forEach(cb => { try { cb(v); } catch (e) {} });
+  if (isAndroid && typeof NodenAndroid.speechStart === 'function') {
+    window.NodenRT._sp = (type, text) => { if (type === 'final' && text) say(fin, { text }); else if (type === 'state') say(st, { state: text }); else if (type === 'error') { say(st, { state: 'idle' }); toast(text || 'Não entendi, tente de novo'); } };
+    return { start() { NodenAndroid.speechStart('pt-BR'); }, stop() { NodenAndroid.speechStop(); }, onFinal(cb) { fin.add(cb); }, onState(cb) { st.add(cb); } };
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR || isExe) return null;
+  let rec = null;
+  return {
+    start() {
+      try { rec && rec.abort(); } catch (e) {}
+      rec = new SR(); rec.lang = 'pt-BR'; rec.continuous = true; rec.interimResults = false;
+      rec.onstart = () => say(st, { state: 'listening' });
+      rec.onend = () => say(st, { state: 'idle' });
+      rec.onerror = ev => { if (ev.error === 'not-allowed') toast('Libere o microfone para ditar'); };
+      rec.onresult = ev => { for (let i = ev.resultIndex; i < ev.results.length; i++) if (ev.results[i].isFinal) { const t = ev.results[i][0].transcript.trim(); if (t) say(fin, { text: t }); } };
+      rec.start();
+    },
+    stop() { try { rec && rec.stop(); } catch (e) {} },
+    onFinal(cb) { fin.add(cb); }, onState(cb) { st.add(cb); }
+  };
+}
+
+/* ---------- avisos e instalação ---------- */
+let bip = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; });
+const standalone = () => isAndroid || isExe || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const desktop = {
+  notification: {
+    async show({ title, body } = {}) {
+      if (isAndroid && typeof NodenAndroid.notify === 'function') { NodenAndroid.notify(title || 'Noden', body || ''); return; }
+      if (!('Notification' in window)) return;
+      if (Notification.permission === 'default') await Notification.requestPermission();
+      if (Notification.permission === 'granted') {
+        try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) return reg.showNotification(title || 'Noden', { body, icon: 'icon-192.png', badge: 'icon-192.png' }); } catch (e) {}
+        new Notification(title || 'Noden', { body, icon: 'icon-192.png' });
+      }
+    }
+  },
+  permissions: { async request(list) { const out = {}; if (list.includes('notifications')) out.notifications = isAndroid ? 'granted' : ('Notification' in window ? await Notification.requestPermission() : 'denied'); return out; } },
+  install: {
+    async state() { return standalone() ? 'unavailable' : bip ? 'available' : 'unavailable'; },
+    async request() { if (!bip) return; bip.prompt(); try { await bip.userChoice; } catch (e) {} bip = null; }
+  },
+  app: { dock: { setIcon: async () => {} } }
+};
+
+/* ---------- IA (chave da própria pessoa) ---------- */
+const PROV = {
+  gemini: { n: 'Gemini', by: 'Google', url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash', key: 'https://aistudio.google.com/apikey', tip: 'Tem uso grátis' },
+  openrouter: { n: 'OpenRouter', by: 'Várias IAs', url: 'https://openrouter.ai/api/v1', model: 'openrouter/auto', key: 'https://openrouter.ai/keys', tip: 'Modelos grátis com “:free”' },
+  anthropic: { n: 'Claude', by: 'Anthropic', url: 'https://api.anthropic.com/v1', model: 'claude-sonnet-5-5', key: 'https://console.anthropic.com/settings/keys', tip: 'Pago por uso' },
+  openai: { n: 'ChatGPT', by: 'OpenAI', url: 'https://api.openai.com/v1', model: 'gpt-5-mini', key: 'https://platform.openai.com/api-keys', tip: 'Pago por uso' },
+  custom: { n: 'Outra IA', by: 'Compatível com OpenAI', url: '', model: '', key: '', tip: 'Groq, DeepSeek, Ollama…' }
+};
+const aiGet = () => LS.get('noden-ai', null);
+function aiSet(v, sync) {
+  LS.set('noden-ai', v);
+  if (mode === 'cloud') { if (sync && v) store.put('_me', 'ai', v); else if (sync === false) store.put('_me', 'ai', null); }
+}
+async function aiPull() {
+  try {
+    const d = await store.collection('_me').doc('ai').get();
+    const local = aiGet();
+    if (d.exists && d.data() && (!local || !local.key)) LS.set('noden-ai', d.data());
+    store.collection('_me').onSnapshot(q => { const x = q.docs.find(z => z.id === 'ai'); if (x && x.data() && x.data().key) LS.set('noden-ai', x.data()); }, () => {});
+  } catch (e) {}
+}
+const aiLabel = () => { const a = aiGet(); if (!a || !a.key) return 'Nenhuma IA configurada'; const p = PROV[a.p] || PROV.custom; return `${p.n}${a.model ? ' · ' + a.model : ''}`; };
+const aiBase = a => String(a.url || (PROV[a.p] || {}).url || '').replace(/\/+$/, '');
+
+async function toB64(blob) { const buf = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000)); return btoa(s); }
+
+async function httpErr(r) {
+  let j = null, t = ''; try { t = await r.text(); j = JSON.parse(t); } catch (e) {}
+  const m = (j && (j.error?.message || j.error?.metadata?.raw || j.message || (typeof j.error === 'string' ? j.error : ''))) || t.slice(0, 200) || ('HTTP ' + r.status);
+  if (r.status === 401 || r.status === 403) return err('A chave da IA não foi aceita. Confira em Ajustes → Inteligência artificial. (' + m + ')', 'bad_key');
+  if (r.status === 429) return err('A IA está recebendo pedidos demais ou a cota acabou. Tente em instantes. (' + m + ')', 'rate_limited');
+  if (r.status === 402 || /credit|billing|insufficient|quota/i.test(m)) return err('Sem crédito na conta da IA: ' + m, 'no_credit');
+  if (r.status === 404 || /model/i.test(m)) return err('Modelo não encontrado: ' + m + '. Escolha outro em Ajustes → Inteligência artificial.', 'bad_model');
+  return err('A IA respondeu com erro: ' + m, 'ai_error');
+}
+
+async function* sse(r) {
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+  for (;;) {
+    const { value, done } = await rd.read(); if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i; while ((i = buf.search(/\r?\n\r?\n/)) >= 0) {
+      const chunk = buf.slice(0, i); buf = buf.slice(i).replace(/^\r?\n\r?\n/, '');
+      let ev = 'message', d = [];
+      chunk.split(/\r?\n/).forEach(l => { if (l.startsWith('event:')) ev = l.slice(6).trim(); else if (l.startsWith('data:')) d.push(l.slice(5).replace(/^ /, '')); });
+      if (d.length) yield { ev, data: d.join('\n') };
+    }
+  }
+}
+
+function normMsgs(msgs) {
+  if (typeof msgs === 'string') return [{ role: 'user', content: msgs }];
+  return (msgs || []).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: typeof m.content === 'string' ? m.content : Array.isArray(m.content) ? m.content.map(x => x.text || '').join('\n') : String(m.content ?? '') }))
+    .reduce((acc, m) => { const l = acc[acc.length - 1]; if (l && l.role === m.role) l.content += '\n\n' + m.content; else acc.push({ ...m }); return acc; }, []);
+}
+
+const SYS_BASE = 'Você é a IA integrada ao Noden, um app de notas, finanças e agenda. Responda em português do Brasil, de forma direta e curta. Use as ferramentas quando o pedido for criar, editar, lançar ou marcar algo.';
+
+async function runAnthropic(a, msgs, o) {
+  const base = aiBase(a) || PROV.anthropic.url;
+  const tools = (o.tools || []).map(t => ({ name: t.name, description: t.description || '', input_schema: t.inputSchema || t.input_schema || { type: 'object', properties: {} } }));
+  const conv = msgs.map(m => ({ role: m.role, content: m.content }));
+  if (o.imgs && o.imgs.length) { const last = conv[conv.length - 1]; last.content = [...o.imgs.map(i => ({ type: 'image', source: { type: 'base64', media_type: i.type, data: i.b64 } })), { type: 'text', text: last.content }]; }
+  let all = '';
+  for (let turn = 0; turn < 14; turn++) {
+    const body = { model: a.model || PROV.anthropic.model, max_tokens: o.maxTokens || 4096, system: o.system, messages: conv, stream: true };
+    if (tools.length) body.tools = tools;
+    const r = await fetch(base + '/messages', { method: 'POST', signal: o.signal, headers: { 'content-type': 'application/json', 'x-api-key': a.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify(body) });
+    if (!r.ok) throw await httpErr(r);
+    const blocks = []; let stop = '', txt = '';
+    const prefix = all ? all + '\n\n' : '';
+    for await (const { ev, data } of sse(r)) {
+      let j; try { j = JSON.parse(data); } catch (e) { continue; }
+      const type = j.type || ev;
+      if (type === 'content_block_start') blocks[j.index] = j.content_block.type === 'tool_use' ? { type: 'tool_use', id: j.content_block.id, name: j.content_block.name, json: '' } : { type: 'text', text: '' };
+      else if (type === 'content_block_delta') {
+        const b = blocks[j.index]; if (!b) continue;
+        if (j.delta.type === 'text_delta') { b.text += j.delta.text; txt += j.delta.text; o.onText && o.onText({ text: prefix + txt }); }
+        else if (j.delta.type === 'input_json_delta') b.json += j.delta.partial_json;
+      } else if (type === 'message_delta') stop = j.delta?.stop_reason || stop;
+      else if (type === 'error') throw err('A IA respondeu com erro: ' + (j.error?.message || 'erro'), j.error?.type === 'overloaded_error' ? 'rate_limited' : 'ai_error');
+    }
+    if (txt.trim()) all = prefix + txt;
+    const content = blocks.filter(Boolean).map(b => b.type === 'text' ? { type: 'text', text: b.text } : { type: 'tool_use', id: b.id, name: b.name, input: safeJSON(b.json) }).filter(b => b.type !== 'text' || b.text);
+    const calls = content.filter(b => b.type === 'tool_use');
+    if (!calls.length || stop !== 'tool_use') break;
+    conv.push({ role: 'assistant', content });
+    const results = [];
+    for (const c of calls) { const r2 = await runTool(o.tools, c.name, c.input); results.push({ type: 'tool_result', tool_use_id: c.id, content: r2.text, is_error: r2.error || undefined }); }
+    conv.push({ role: 'user', content: results });
+  }
+  return all;
+}
+
+async function runOpenAI(a, msgs, o) {
+  const base = aiBase(a);
+  if (!base) throw err('Falta o endereço (URL) da IA em Ajustes → Inteligência artificial.', 'no_ai');
+  const tools = (o.tools || []).map(t => ({ type: 'function', function: { name: t.name, description: t.description || '', parameters: t.inputSchema || { type: 'object', properties: {} } } }));
+  const conv = [{ role: 'system', content: o.system }, ...msgs.map(m => ({ role: m.role, content: m.content }))];
+  if (o.imgs && o.imgs.length) { const last = conv[conv.length - 1]; last.content = [{ type: 'text', text: last.content }, ...o.imgs.map(i => ({ type: 'image_url', image_url: { url: `data:${i.type};base64,${i.b64}` } }))]; }
+  const headers = { 'content-type': 'application/json' };
+  if (a.key) headers.authorization = 'Bearer ' + a.key;
+  if (a.p === 'openrouter') { headers['HTTP-Referer'] = location.origin; headers['X-Title'] = 'Noden'; }
+  let all = '';
+  for (let turn = 0; turn < 14; turn++) {
+    const body = { model: a.model || (PROV[a.p] || {}).model, messages: conv, stream: true };
+    if (tools.length) body.tools = tools;
+    const r = await fetch(base + '/chat/completions', { method: 'POST', signal: o.signal, headers, body: JSON.stringify(body) });
+    if (!r.ok) throw await httpErr(r);
+    let txt = ''; const calls = []; let finish = '';
+    const prefix = all ? all + '\n\n' : '';
+    const ct = r.headers.get('content-type') || '';
+    if (!/event-stream/.test(ct)) {
+      const j = await r.json(); const m = j.choices?.[0]?.message || {};
+      txt = m.content || ''; (m.tool_calls || []).forEach((c, i) => calls[i] = { id: c.id, name: c.function?.name, args: c.function?.arguments || '' }); finish = j.choices?.[0]?.finish_reason || '';
+      if (txt) o.onText && o.onText({ text: prefix + txt });
+    } else for await (const { data } of sse(r)) {
+      if (data === '[DONE]') break;
+      let j; try { j = JSON.parse(data); } catch (e) { continue; }
+      if (j.error) throw err('A IA respondeu com erro: ' + (j.error.message || JSON.stringify(j.error)), 'ai_error');
+      const ch = j.choices?.[0]; if (!ch) continue;
+      const d = ch.delta || {};
+      if (d.content) { txt += d.content; o.onText && o.onText({ text: prefix + txt }); }
+      (d.tool_calls || []).forEach(tc => {
+        const i = tc.index ?? calls.length; const c = calls[i] || (calls[i] = { id: '', name: '', args: '' });
+        if (tc.id) c.id = tc.id; if (tc.function?.name) c.name += tc.function.name; if (tc.function?.arguments) c.args += tc.function.arguments;
+      });
+      if (ch.finish_reason) finish = ch.finish_reason;
+    }
+    if (txt.trim()) all = prefix + txt;
+    const cs = calls.filter(c => c && c.name);
+    if (!cs.length) break;
+    cs.forEach((c, i) => { if (!c.id) c.id = 'call_' + turn + '_' + i; });
+    conv.push({ role: 'assistant', content: txt || null, tool_calls: cs.map(c => ({ id: c.id, type: 'function', function: { name: c.name, arguments: c.args || '{}' } })) });
+    for (const c of cs) { const r2 = await runTool(o.tools, c.name, safeJSON(c.args)); conv.push({ role: 'tool', tool_call_id: c.id, content: r2.text }); }
+  }
+  return all;
+}
+
+const safeJSON = s => { try { return s ? JSON.parse(s) : {}; } catch (e) { return {}; } };
+async function runTool(tools, name, input) {
+  const t = (tools || []).find(x => x.name === name);
+  if (!t) return { text: JSON.stringify({ erro: 'Ferramenta não existe: ' + name }), error: true };
+  try { const r = await t.execute(input || {}); return { text: typeof r === 'string' ? r : JSON.stringify(r ?? { ok: true }) }; }
+  catch (e) { return { text: JSON.stringify({ erro: e?.message || String(e) }), error: true }; }
+}
+
+async function sample(msgs, opts = {}) {
+  const a = aiGet();
+  if (!a || (!a.key && a.p !== 'custom')) { setTimeout(() => aiDialog(), 300); throw err('Escolha uma IA em Ajustes → Inteligência artificial. O Gemini tem uso grátis.', 'no_ai'); }
+  const m = normMsgs(msgs);
+  if (!m.length) throw err('Mensagem vazia', 'bad_input');
+  const imgs = [];
+  for (const b of opts.images || []) if (b instanceof Blob) imgs.push({ type: b.type || 'image/jpeg', b64: await toB64(b) });
+  const tools = (opts.tools || []).filter(t => MODS.ofi || !/^oficina_/.test(t.name));
+  const o = { ...opts, tools, imgs, system: [SYS_BASE, opts.system].filter(Boolean).join('\n\n') };
+  try {
+    const text = a.p === 'anthropic' ? await runAnthropic(a, m, o) : await runOpenAI(a, m, o);
+    return { text, content: [{ type: 'text', text }] };
+  } catch (e) {
+    if (e?.name === 'AbortError') throw e;
+    if (e instanceof TypeError) throw err('Não consegui falar com a IA. Confira a internet e o endereço em Ajustes.', 'network');
+    throw e;
+  }
+}
+sample.json = async (prompt, opts = {}) => {
+  const r = await sample(prompt, { ...opts, tools: [], system: 'Responda somente com um objeto JSON válido, sem texto antes nem depois e sem ```.' });
+  const mt = String(r.text || '').match(/\{[\s\S]*\}/); if (!mt) throw err('A IA não devolveu JSON', 'bad_output');
+  return JSON.parse(mt[0]);
+};
+sample.limits = async () => ({ images: true });
+
+async function listModels(a) {
+  const base = aiBase(a);
+  if (a.p === 'anthropic') {
+    const r = await fetch(base + '/models?limit=100', { headers: { 'x-api-key': a.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' } });
+    if (!r.ok) throw await httpErr(r); const j = await r.json(); return (j.data || []).map(x => x.id);
+  }
+  const h = {}; if (a.key) h.authorization = 'Bearer ' + a.key;
+  const r = await fetch(base + '/models', { headers: h }); if (!r.ok) throw await httpErr(r);
+  const j = await r.json(); return (j.data || j.models || []).map(x => String(x.id || x.name || '').replace(/^models\//, '')).filter(Boolean).sort();
+}
+
+function aiDialog() {
+  const cur = aiGet() || { p: 'gemini', key: '', model: '', url: '', sync: true };
+  let p = cur.p || 'gemini';
+  const draw = () => {
+    const pr = PROV[p];
+    const el = overlay('nrt-ai', `<b style="font-size:18px">Inteligência artificial</b>
+      <p class="nrt-h" style="margin-top:4px">Use a IA que preferir com a sua própria chave. Ela responde no painel lateral, lê fotos de nota fiscal e cria coisas no app por você.</p>
+      <div class="nrt-pv">${Object.entries(PROV).map(([k, v]) => `<button data-p="${k}" class="${k === p ? 'on' : ''}"><b>${v.n}</b><small>${v.by} · ${v.tip}</small></button>`).join('')}</div>
+      ${p === 'custom' ? `<label for="nrtU">Endereço da API (compatível com OpenAI)</label><input id="nrtU" placeholder="https://api.groq.com/openai/v1" value="${esc(cur.p === 'custom' ? cur.url : '')}">` : ''}
+      <label for="nrtK">Chave da API ${pr.key ? `· <a class="nrt-lnk" href="${pr.key}" target="_blank" rel="noopener">pegar a chave</a>` : ''}</label>
+      <input id="nrtK" type="password" autocomplete="off" spellcheck="false" placeholder="${p === 'custom' ? 'Deixe vazio se não precisar' : 'Cole aqui'}" value="${esc(cur.p === p ? cur.key : '')}">
+      <label for="nrtM">Modelo</label>
+      <div class="nrt-row" style="align-items:center"><input id="nrtM" list="nrtML" placeholder="${esc(pr.model || 'nome do modelo')}" value="${esc(cur.p === p ? cur.model : '')}" style="flex:2"><button class="nrt-sec" data-a="models" style="margin:0;flex:1;padding:11px">Ver modelos</button></div>
+      <datalist id="nrtML"></datalist>
+      ${mode === 'cloud' ? `<label class="nrt-ck"><input type="checkbox" id="nrtS" ${cur.sync !== false ? 'checked' : ''}> Usar esta IA em todos os meus aparelhos</label>` : ''}
+      <div id="nrtMsg"></div>
+      <div class="nrt-row"><button class="nrt-sec" data-a="test">Testar</button><button class="nrt-pri" data-a="save">Salvar</button></div>
+      <div class="nrt-foot">${cur.key ? '<button class="nrt-lnk" data-a="del">Remover IA</button>' : '<span></span>'}<button class="nrt-lnk" data-a="close">Fechar</button></div>`, true);
+    const msg = (t, bad) => { el.querySelector('#nrtMsg').innerHTML = t ? `<div class="nrt-msg${bad ? ' bad' : ''}">${t}</div>` : ''; };
+    const read = () => ({ p, key: el.querySelector('#nrtK').value.trim(), model: el.querySelector('#nrtM').value.trim() || pr.model, url: p === 'custom' ? (el.querySelector('#nrtU')?.value.trim() || '') : '', sync: el.querySelector('#nrtS') ? el.querySelector('#nrtS').checked : false });
+    el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { p = b.dataset.p; draw(); });
+    el.onclick = e => { if (e.target === el) closeOv('nrt-ai'); };
+    el.querySelector('[data-a="close"]').onclick = () => closeOv('nrt-ai');
+    el.querySelector('[data-a="del"]')?.addEventListener('click', () => { LS.del('noden-ai'); if (mode === 'cloud') store.put('_me', 'ai', null); closeOv('nrt-ai'); toast('IA removida'); });
+    el.querySelector('[data-a="models"]').onclick = async () => {
+      const a = read(); if (!a.key && p !== 'custom') return msg('Cole a chave primeiro.', true);
+      msg('Buscando modelos…');
+      try { const ms = await listModels(a); el.querySelector('#nrtML').innerHTML = ms.map(x => `<option value="${esc(x)}">`).join(''); msg(ms.length ? `${ms.length} modelos encontrados. Toque no campo “Modelo” para escolher.` : 'Nenhum modelo listado.'); el.querySelector('#nrtM').focus(); }
+      catch (e) { msg(esc(e.message), true); }
+    };
+    el.querySelector('[data-a="test"]').onclick = async () => {
+      const a = read(); if (!a.key && p !== 'custom') return msg('Cole a chave primeiro.', true);
+      msg('Testando…'); const old = aiGet(); LS.set('noden-ai', a);
+      try { const r = await sample('Diga só: "Funcionando!"', {}); msg('A IA respondeu: ' + esc(String(r.text).slice(0, 120))); }
+      catch (e) { msg(esc(e.message), true); }
+      if (old) LS.set('noden-ai', old); else LS.del('noden-ai');
+    };
+    el.querySelector('[data-a="save"]').onclick = () => {
+      const a = read(); if (!a.key && p !== 'custom') return msg('Cole a chave da API.', true);
+      if (p === 'custom' && !a.url) return msg('Coloque o endereço da API.', true);
+      aiSet(a, a.sync); closeOv('nrt-ai'); toast('IA salva: ' + aiLabel());
+      document.querySelectorAll('[data-nrt-ai]').forEach(x => x.textContent = aiLabel());
+    };
+  };
+  draw();
+}
+
+/* ---------- plano e painel do dono: ver acesso.js ---------- */
+/* ---------- acesso à sincronização (conferido no banco) ---------- */
+let acc = LS.get('nrt-acc', null); // resposta do noden_ping
+const syncOK = () => mode === 'cloud' && (!acc || acc.sync !== false);
+const DAY = 864e5;
+function platName() {
+  if (isAndroid) return 'Android (app)';
+  if (isExe) return 'Windows (app)';
+  const u = navigator.userAgent;
+  if (/iPhone|iPad/.test(u)) return 'iPhone';
+  if (/Android/.test(u)) return 'Android (navegador)';
+  if (/Windows/.test(u)) return 'Windows (navegador)';
+  if (/Mac OS/.test(u)) return 'Mac';
+  if (/Linux/.test(u)) return 'Linux';
+  return 'Navegador';
+}
+let pingBusy = null;
+function ping(mins) {
+  if (mode !== 'cloud' || !sb || !navigator.onLine) return Promise.resolve(acc);
+  if (pingBusy) return pingBusy;
+  pingBusy = (async () => {
+    try {
+      const { data, error } = await sb.rpc('noden_ping', { mins: mins || 0, plat: platName(), ver: CFG.version });
+      if (!error && data) { const was = acc; acc = data; LS.set('nrt-acc', acc); onAcc(was, acc); }
+    } catch (e) {}
+    pingBusy = null; return acc;
+  })();
+  return pingBusy;
+}
+function onAcc(was, now) {
+  updSync();
+  document.querySelectorAll('[data-nrt-plan]').forEach(el => { el.innerHTML = planText(); });
+  document.querySelectorAll('[data-nrt-planbtn]').forEach(el => { el.innerHTML = planButtons(); });
+  if (was && was.sync === false && now.sync) { toast('Sincronização liberada'); store.resync(); drainUploads(); }
+  if (now.sync === false && Date.now() - (LS.get('nrt-paused-at', 0) || 0) > 12 * 36e5) {
+    LS.set('nrt-paused-at', Date.now());
+    bar(`<span><b>Sincronização pausada.</b> O Noden continua funcionando neste aparelho; para sincronizar com os outros, ${now.access === 'blocked' ? 'fale com o suporte' : 'assine'}.</span>`,
+      [...(now.access !== 'blocked' ? [{ t: 'Ver planos', fn: () => plansDialog() }] : []), { t: '✕', x: 1, aria: 'Fechar' }]);
+  }
+}
+const PLANS = [['month', 'Mensal', 'por mês'], ['year', 'Anual', 'por ano'], ['life', 'Definitivo', 'pagamento único']];
+const money = v => v == null || v === '' ? '' : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const numBR = x => { x = String(x ?? '').trim().replace(/^R\$\s*/, ''); if (!x) return null; const n = parseFloat(/,/.test(x) ? x.replace(/\./g, '').replace(',', '.') : x); return isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null; };
+const promoOn = S => !S.promo_until || Date.parse(S.promo_until) > Date.now();
+function priceInfo(S, k) {
+  const base = S['price_' + k] == null ? null : +S['price_' + k]; if (base == null) return null;
+  const pv = S['promo_' + k] == null ? null : +S['promo_' + k], promo = pv != null && pv < base && promoOn(S), cur = promo ? pv : base;
+  const cp = acc && acc.coupon_pct && (!acc.coupon_plans || acc.coupon_plans.includes(k)) ? +acc.coupon_pct : 0, dp = +(acc?.discount || 0), pct = Math.max(cp, dp);
+  return { base, promo, cur, pct, fin: Math.round(cur * (100 - pct)) / 100, why: !pct ? '' : cp >= dp ? 'cupom ' + acc.coupon : 'seu desconto', link: pct ? '' : (promo && S['plink_' + k]) || S['link_' + k] || '' };
+}
+function contactBuy(S, txt) {
+  const sp = String(S.support || '').trim(), d = sp.replace(/\D/g, '');
+  if (/^https?:\/\//.test(sp)) return openLink(sp);
+  if (sp.includes('@')) return openLink(`mailto:${sp}?subject=${encodeURIComponent('Assinatura do Noden')}&body=${encodeURIComponent(txt)}`);
+  if (d.length >= 10) return openLink(`https://wa.me/${d.length <= 11 ? '55' + d : d}?text=${encodeURIComponent(txt)}`);
+  toast('Ainda não tem contato para pagamento. Tente mais tarde.');
+}
+async function plansDialog() {
+  let S;
+  try { const r = await sb.from('noden_settings').select('*').eq('id', 1).single(); if (r.error) throw r.error; S = r.data; }
+  catch (e) { toast('Precisa de internet para ver os planos'); return; }
+  await ping(0);
+  const draw = (msgHTML) => {
+    const pm = S.price_month == null ? null : +S.price_month;
+    const cards = PLANS.map(([k, n, per]) => {
+      const i = priceInfo(S, k); if (!i) return '';
+      const save = k === 'year' && pm ? Math.round((1 - i.fin / (pm * 12)) * 100) : 0;
+      return `<div class="nrt-plan${k === 'year' ? ' best' : ''}"><div class="nrt-plh"><b>${n}</b>${save >= 5 ? `<span class="nrt-tag">economize ${save}%</span>` : ''}</div>
+        <div class="nrt-pr">${i.promo || i.pct ? `<s>${money(i.base)}</s> ` : ''}<strong>${money(i.fin)}</strong> <small>${per}</small></div>
+        ${k === 'year' ? `<small class="nrt-h">equivale a ${money(i.fin / 12)} por mês</small>` : ''}${i.pct ? `<small class="nrt-h">${i.pct}% de desconto (${esc(i.why)})</small>` : ''}
+        <button class="nrt-pri" data-buy="${k}">Assinar ${n.toLowerCase()}</button></div>`;
+    }).join('');
+    const anyPromo = PLANS.some(([k]) => { const i = priceInfo(S, k); return i && i.promo; });
+    const el = overlay('nrt-plans', `<b style="font-size:19px">Planos do Noden</b><p class="nrt-h" style="margin-top:4px">Sincronize suas notas entre celular e PC. Sem plano, o Noden continua funcionando no aparelho.</p>
+      ${anyPromo ? `<div class="nrt-promo">🔥 ${esc(S.promo_label || 'Promoção')}${S.promo_until ? ' · até ' + fdt(S.promo_until) : ''}</div>` : ''}
+      ${cards ? `<div class="nrt-plans">${cards}</div>` : `<div class="nrt-msg">Os planos ainda não foram cadastrados.</div><button class="nrt-pri" data-buy="ask">Falar com o suporte</button>`}
+      <div class="nrt-cup">${acc?.coupon && acc.coupon_pct ? `<span>Cupom <b>${esc(acc.coupon)}</b> aplicado: ${acc.coupon_pct}%${acc.coupon_plans && acc.coupon_plans.length < 3 ? ' (' + acc.coupon_plans.map(x => ({ month: 'mensal', year: 'anual', life: 'definitivo' }[x])).join(', ') + ')' : ''}</span><button class="nrt-lnk" data-a="nocup">tirar</button>`
+        : `<input id="nrtCup" placeholder="Tem cupom?" autocomplete="off" autocapitalize="characters" aria-label="Código do cupom"><button class="nrt-sec" data-a="cup" style="margin:0;width:auto;padding:10px 14px">Aplicar</button>`}</div>
+      <div id="nrtMsg">${msgHTML || ''}</div>
+      <p class="nrt-h" style="font-size:12.5px;margin-top:10px">Pague com o mesmo e-mail da sua conta (${esc(user?.email || '')}). Depois de pagar, a liberação pode levar algumas horas: toque em “Já paguei, verificar” nos Ajustes.</p>
+      <div class="nrt-foot"><span></span><button class="nrt-lnk" data-a="close">Fechar</button></div>`, true);
+    el.onclick = e => { if (e.target === el) closeOv('nrt-plans'); };
+    el.querySelector('[data-a="close"]').onclick = () => closeOv('nrt-plans');
+    el.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
+      const k = b.dataset.buy, i = k === 'ask' ? null : priceInfo(S, k), n = (PLANS.find(x => x[0] === k) || [])[1] || '';
+      if (i && i.link) return openLink(i.link);
+      contactBuy(S, i ? `Olá! Quero assinar o Noden no plano ${n.toLowerCase()} por ${money(i.fin)}${i.pct ? ` (${i.pct}% de desconto${acc.coupon && i.why.startsWith('cupom') ? ', cupom ' + acc.coupon : ''})` : ''}. Meu e-mail no app: ${user?.email || ''}` : `Olá! Quero assinar o Noden. Meu e-mail no app: ${user?.email || ''}`);
+    });
+    const apply = async code => {
+      const { data, error } = await sb.rpc('noden_coupon_apply', { c: code });
+      if (error || !data) return draw(`<div class="nrt-msg bad">${esc(error ? error.message : 'Não consegui aplicar')}</div>`);
+      if (!data.ok) return draw(`<div class="nrt-msg bad">${esc(data.msg)}</div>`);
+      await ping(0); draw(code ? `<div class="nrt-msg">Cupom aplicado!</div>` : '');
+    };
+    el.querySelector('[data-a="cup"]')?.addEventListener('click', () => { const c = el.querySelector('#nrtCup').value.trim(); if (c) apply(c); });
+    el.querySelector('#nrtCup')?.addEventListener('keydown', e => { if (e.key === 'Enter') { const c = e.target.value.trim(); if (c) apply(c); } });
+    el.querySelector('[data-a="nocup"]')?.addEventListener('click', () => apply(''));
+  };
+  draw();
+}
+function openLink(u) {
+  try { if (isExe && window.nodenOpen) { window.nodenOpen(u); return; } } catch (e) {}
+  const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+}
+const fdate = t => t ? new Date(t).toLocaleDateString('pt-BR') : '';
+function planText() {
+  if (!acc) return 'Verificando…';
+  if (acc.admin) return 'Você é o dono do app: sincronização sempre ligada';
+  if (acc.access === 'blocked') return 'Conta bloqueada: sincronização desligada';
+  const disc = acc.discount ? ` · você tem <b>${acc.discount}% de desconto</b>` : '';
+  if (!acc.charge) return 'Sincronização grátis' + disc;
+  if (acc.access === 'free') return 'Sincronização liberada (cortesia)';
+  if (acc.access === 'paid' && acc.sync) return acc.paid_until ? 'Assinatura ativa até ' + fdate(acc.paid_until) + disc : 'Noden Pro para sempre';
+  if (acc.access === 'trial' && acc.sync) { const d = Math.max(1, Math.ceil((Date.parse(acc.trial_until) - Date.now()) / DAY)); return `Teste grátis: falta${d === 1 ? '' : 'm'} ${d} dia${d === 1 ? '' : 's'}` + disc; }
+  return '<b>Sincronização pausada</b>: o app funciona neste aparelho, mas não sincroniza' + disc;
+}
+function planButtons() {
+  if (!acc || acc.admin || !acc.charge || acc.access === 'free' || acc.access === 'blocked' || (acc.access === 'paid' && !acc.paid_until && acc.sync)) return '';
+  const show = !acc.sync || acc.access === 'trial' || (acc.paid_until && Date.parse(acc.paid_until) - Date.now() < 15 * DAY);
+  return (show ? `<button class="sm out" data-rt="plans">${acc.sync ? 'Ver planos' : 'Assinar'}</button>` : '') +
+    (!acc.sync ? '<button class="sm out" data-rt="recheck">Já paguei, verificar</button>' : '');
+}
+setInterval(() => { if (!document.hidden) ping(1); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) ping(0); });
+addEventListener('online', () => ping(0));
+
+/* ---------- painel do dono ---------- */
+const fmtMin = m => { m = +m || 0; if (m < 60) return m + ' min'; const h = Math.floor(m / 60), r = m % 60; return h + ' h' + (r ? ' ' + String(r).padStart(2, '0') + ' min' : ''); };
+const ago = t => {
+  if (!t) return 'nunca';
+  const s = (Date.now() - Date.parse(t)) / 1000;
+  if (s < 90) return 'agora'; if (s < 3600) return `há ${Math.round(s / 60)} min`; if (s < 86400) return `há ${Math.round(s / 3600)} h`;
+  if (s < 30 * 86400) { const d = Math.round(s / 86400); return `há ${d} dia${d === 1 ? '' : 's'}`; }
+  return fdate(t);
+};
+const fdt = t => t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+function cliStatus(c, charge) {
+  const now = Date.now();
+  if (c.access === 'blocked') return ['Bloqueado', 'bad'];
+  if (c.access === 'free') return ['Cortesia', 'ok'];
+  if (c.access === 'paid' && !c.paid_until) return ['Pro para sempre', 'ok'];
+  if (c.access === 'paid') return Date.parse(c.paid_until) > now ? ['Pagando até ' + fdate(c.paid_until), 'ok'] : ['Pagamento vencido', charge ? 'bad' : 'mid'];
+  if (c.trial_until && Date.parse(c.trial_until) > now) { const d = Math.ceil((Date.parse(c.trial_until) - now) / DAY); return [`Teste · ${d} dia${d === 1 ? '' : 's'}`, 'mid']; }
+  return ['Teste acabou', charge ? 'bad' : 'mid'];
+}
+const admCss = document.createElement('style');
+admCss.textContent = `
+#nrt-adm{position:fixed;inset:0;z-index:2147483050;background:var(--bg,#121212);color:var(--ink,#eee);overflow:auto;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-overflow-scrolling:touch}
+#nrt-adm .w{max-width:960px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 60px}
+#nrt-adm .hd{display:flex;align-items:center;gap:8px;position:sticky;top:0;background:var(--bg,#121212);padding:8px 0;z-index:2}
+#nrt-adm .hd b{font-size:20px;flex:1}
+#nrt-adm .bt{all:unset;cursor:pointer;border:1px solid var(--line,#333);border-radius:9px;padding:7px 12px;font-weight:600;white-space:nowrap}
+#nrt-adm .bt.pri{background:var(--acc,#fff);color:var(--on,#000);border-color:transparent}
+#nrt-adm .bt.bad{color:#ff8a8a;border-color:rgba(255,100,100,.4)}
+#nrt-adm .acard{border:1px solid var(--line,#333);border-radius:12px;padding:14px;margin:12px 0}
+#nrt-adm h3{margin:0 0 8px;font-size:15px}
+#nrt-adm .seg{display:inline-flex;border:1px solid var(--line,#333);border-radius:9px;padding:3px;gap:3px}
+#nrt-adm .seg button{all:unset;cursor:pointer;padding:6px 12px;border-radius:7px;color:var(--mute,#999);font-weight:600}
+#nrt-adm .seg button.on{background:var(--acc,#fff);color:var(--on,#000)}
+#nrt-adm .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
+#nrt-adm label{display:block;font-size:12px;color:var(--mute,#999);margin-bottom:4px}
+#nrt-adm input,#nrt-adm select,#nrt-adm textarea{box-sizing:border-box;width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--line,#333);background:var(--side,#1b1b1b);color:inherit;font:inherit}
+#nrt-adm .hint{color:var(--mute,#999);font-size:12.5px;margin:6px 0 0}
+#nrt-adm .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+#nrt-adm .st{border:1px solid var(--line,#333);border-radius:10px;padding:10px}
+#nrt-adm .st b{display:block;font-size:22px}
+#nrt-adm .st small{color:var(--mute,#999)}
+#nrt-adm .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 8px}
+#nrt-adm .tools input{flex:1;min-width:180px}
+#nrt-adm .tools select{width:auto}
+#nrt-adm .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#nrt-adm .chips button{all:unset;cursor:pointer;border:1px solid var(--line,#333);border-radius:99px;padding:4px 11px;font-size:13px;color:var(--mute,#999)}
+#nrt-adm .chips button.on{border-color:var(--acc,#fff);color:var(--ink,#eee)}
+#nrt-adm .row{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;width:100%;padding:11px 12px;border-bottom:1px solid var(--line,#333)}
+#nrt-adm .row:hover{background:var(--hov,rgba(255,255,255,.04))}
+#nrt-adm .row .nm{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nrt-adm .row .sub{color:var(--mute,#999);font-size:12.5px;grid-column:1/-1}
+#nrt-adm .bd{font-size:12px;font-weight:650;padding:2px 8px;border-radius:99px;white-space:nowrap;align-self:start}
+#nrt-adm .bd.ok{background:rgba(70,200,120,.15);color:#6fdc9a}
+#nrt-adm .bd.mid{background:rgba(240,180,60,.15);color:#f1c36a}
+#nrt-adm .bd.bad{background:rgba(240,80,80,.15);color:#ff8f8f}
+#nrt-adm .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13.5px}
+#nrt-adm .kv span{color:var(--mute,#999)}
+#nrt-adm .bars{display:flex;align-items:flex-end;gap:2px;height:70px;margin-top:8px;border-bottom:1px solid var(--line,#333)}
+#nrt-adm .bars i{flex:1;background:var(--acc,#fff);opacity:.8;border-radius:2px 2px 0 0;min-height:1px}
+#nrt-adm .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#nrt-adm .empty{padding:30px;text-align:center;color:var(--mute,#999)}
+#nrt-adm .pplan{border-top:1px solid var(--line,#333);padding-top:10px;margin-top:10px}
+#nrt-adm .pplan>b{font-size:14px}
+#nrt-adm .cup{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line,#333);font-size:13.5px}
+#nrt-adm .cupp{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}
+#nrt-adm .cupp label{display:flex;gap:6px;align-items:center;color:var(--ink,#eee);font-size:14px;margin:0}
+#nrt-adm .cupp input{width:auto}
+`;
+document.documentElement.appendChild(admCss);
+
+let adm = null; // {set, list, q, f, sort, open}
+async function adminPanel() {
+  if (!acc?.admin) { toast('Só o dono do app abre o painel'); return; }
+  let el = document.getElementById('nrt-adm');
+  if (!el) { el = document.createElement('div'); el.id = 'nrt-adm'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Painel do dono'); document.documentElement.appendChild(el); }
+  adm = adm || { q: '', f: 'all', sort: 'm30' };
+  el.innerHTML = '<div class="w"><div class="hd"><b>Painel do dono</b><button class="bt" data-x>Fechar</button></div><p class="empty">Carregando…</p></div>';
+  el.querySelector('[data-x]').onclick = () => el.remove();
+  await admLoad();
+}
+async function admLoad() {
+  const el = document.getElementById('nrt-adm'); if (!el) return;
+  try {
+    const [s, c, k] = await Promise.all([sb.from('noden_settings').select('*').eq('id', 1).single(), sb.rpc('noden_admin_clients'), sb.rpc('noden_admin_coupons')]);
+    if (s.error) throw s.error; if (c.error) throw c.error;
+    adm.set = s.data; adm.list = c.data || []; adm.cup = k.error ? null : (k.data || []);
+  } catch (e) {
+    el.querySelector('.w').innerHTML = `<div class="hd"><b>Painel do dono</b><button class="bt" data-x>Fechar</button></div><p class="empty">Não consegui carregar: ${esc(e.message || e)}</p>`;
+    el.querySelector('[data-x]').onclick = () => el.remove(); return;
+  }
+  admDraw();
+}
+const dtl = t => { if (!t) return ''; const d = new Date(t); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
+function admDraw() {
+  const el = document.getElementById('nrt-adm'); if (!el || !adm.set) return;
+  const S = adm.set, L = adm.list, now = Date.now(), charge = S.charge_sync;
+  const st = c => cliStatus(c, charge);
+  const cnt = {
+    all: L.length, act: L.filter(c => c.last_seen && now - Date.parse(c.last_seen) < 7 * DAY).length,
+    trial: L.filter(c => c.access === 'trial' && c.trial_until && Date.parse(c.trial_until) > now).length,
+    paid: L.filter(c => c.access === 'paid' && c.paid_until && Date.parse(c.paid_until) > now).length,
+    life: L.filter(c => c.access === 'paid' && !c.paid_until).length,
+    free: L.filter(c => c.access === 'free').length, off: L.filter(c => !c.can_sync).length
+  };
+  const F = { all: () => true, trial: c => c.access === 'trial' && Date.parse(c.trial_until) > now, paid: c => c.access === 'paid' && c.paid_until && Date.parse(c.paid_until) > now, life: c => c.access === 'paid' && !c.paid_until, free: c => c.access === 'free', off: c => !c.can_sync, blocked: c => c.access === 'blocked' };
+  const SORT = { m30: (a, b) => b.minutes_30d - a.minutes_30d, tot: (a, b) => b.total_minutes - a.total_minutes, last: (a, b) => Date.parse(b.last_seen || 0) - Date.parse(a.last_seen || 0), new: (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at), old: (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) };
+  const q = adm.q.trim().toLowerCase();
+  const rows = L.filter(F[adm.f] || F.all).filter(c => !q || (c.email || '').toLowerCase().includes(q) || (c.name || '').toLowerCase().includes(q) || (c.note || '').toLowerCase().includes(q)).sort(SORT[adm.sort]);
+  const sc = el.scrollTop;
+  el.innerHTML = `<div class="w">
+  <div class="hd"><b>Painel do dono</b><button class="bt" data-a="reload">Atualizar</button><button class="bt" data-x>Fechar</button></div>
+  <div class="acard"><h3>Cobrança da sincronização</h3>
+    <div class="seg" role="group" aria-label="Cobrar pela sincronização"><button data-ch="0" class="${!charge ? 'on' : ''}">Desligada</button><button data-ch="1" class="${charge ? 'on' : ''}">Ligada</button></div>
+    <p class="hint">${charge ? 'Ligada: sincroniza quem está no teste, pagando, com Pro para sempre ou cortesia. Os outros continuam usando o app no aparelho, sem sincronizar.' : 'Desligada: todo mundo sincroniza de graça (menos quem você bloquear).'}</p>
+    <div class="g2">
+      <div><label for="as_t">Dias de teste para contas novas</label><input id="as_t" type="number" min="0" max="365" value="${S.trial_days}"></div>
+      <div><label for="as_s">Contato de suporte (WhatsApp ou e-mail)</label><input id="as_s" placeholder="21 99999-9999 ou voce@gmail.com" value="${esc(S.support)}"></div>
+    </div>
+    <div class="acts"><button class="bt pri" data-a="saveset">Salvar</button></div>
+  </div>
+  <div class="acard"><h3>Planos e preços</h3><p class="hint" style="margin:0 0 4px">Deixe o preço vazio para esconder o plano. Cada plano pode ter um link de pagamento (Mercado Pago, etc.) e um link para o preço de promoção.</p>
+    ${PLANS.map(([k, n]) => `<div class="pplan"><b>${n}</b><div class="g2">
+      <div><label for="pp_${k}">Preço (R$)</label><input id="pp_${k}" inputmode="decimal" placeholder="${k === 'month' ? '9,90' : k === 'year' ? '89,90' : '199,90'}" value="${S['price_' + k] == null ? '' : (+S['price_' + k]).toFixed(2).replace('.', ',')}"></div>
+      <div><label for="pl_${k}">Link de pagamento</label><input id="pl_${k}" type="url" placeholder="https://mpago.la/…" value="${esc(S['link_' + k] || '')}"></div>
+      <div><label for="pm_${k}">Preço na promoção (R$)</label><input id="pm_${k}" inputmode="decimal" placeholder="vazio = sem promoção" value="${S['promo_' + k] == null ? '' : (+S['promo_' + k]).toFixed(2).replace('.', ',')}"></div>
+      <div><label for="pk_${k}">Link do preço de promoção</label><input id="pk_${k}" type="url" placeholder="https://mpago.la/…" value="${esc(S['plink_' + k] || '')}"></div>
+    </div></div>`).join('')}
+    <div class="g2"><div><label for="pr_lb">Nome da promoção</label><input id="pr_lb" placeholder="Black Friday" value="${esc(S.promo_label || '')}"></div>
+      <div><label for="pr_un">Promoção acaba em (vazio = sem fim)</label><input id="pr_un" type="datetime-local" value="${dtl(S.promo_until)}"></div></div>
+    ${S.promo_until && !promoOn(S) ? '<p class="hint">Essa promoção já acabou: os clientes veem o preço normal.</p>' : ''}
+    <div class="acts"><button class="bt pri" data-a="saveplans">Salvar planos</button></div>
+  </div>
+  <div class="acard"><h3>Cupons</h3>
+    ${adm.cup == null ? '<p class="hint">Rode o SQL novo no Supabase para usar cupons.</p>' : (adm.cup.length ? adm.cup.map(c => `<div class="cup"><span><b>${esc(c.code)}</b> · ${c.percent}% · ${c.plans.map(x => ({ month: 'mensal', year: 'anual', life: 'definitivo' }[x])).join(', ')}${c.until ? ' · até ' + fdate(c.until) : ''} · usado ${c.uses}${c.max_uses ? '/' + c.max_uses : ''}${c.until && Date.parse(c.until) < Date.now() ? ' · <i>vencido</i>' : ''}</span><span class="acts" style="margin:0"><button class="bt" data-cp="${esc(c.code)}" data-act="${c.active ? 0 : 1}">${c.active ? 'Pausar' : 'Ativar'}</button><button class="bt bad" data-cd="${esc(c.code)}">Apagar</button></span></div>`).join('') : '<p class="hint">Nenhum cupom ainda.</p>')}
+    ${adm.cup == null ? '' : `<div class="g2" style="margin-top:12px">
+      <div><label for="cn_c">Código</label><input id="cn_c" placeholder="NATAL20" autocapitalize="characters"></div>
+      <div><label for="cn_p">Desconto (%)</label><input id="cn_p" type="number" min="1" max="100" placeholder="20"></div>
+      <div><label for="cn_u">Válido até (vazio = sem fim)</label><input id="cn_u" type="date"></div>
+      <div><label for="cn_m">Limite de pessoas (vazio = sem limite)</label><input id="cn_m" type="number" min="1" placeholder="100"></div>
+    </div>
+    <div class="cupp" role="group" aria-label="Planos do cupom">${PLANS.map(([k, n]) => `<label><input type="checkbox" data-cpl="${k}" checked> ${n}</label>`).join('')}</div>
+    <div class="acts"><button class="bt pri" data-a="newcup">Criar cupom</button></div>`}
+  </div>
+  <div class="stats">
+    ${[['all', 'Clientes'], ['act', 'Usaram em 7 dias'], ['trial', 'Em teste'], ['paid', 'Pagando'], ['life', 'Pro para sempre'], ['free', 'Cortesia'], ['off', 'Sem sincronizar']].map(([k, l]) => `<div class="st"><b>${cnt[k]}</b><small>${l}</small></div>`).join('')}
+  </div>
+  <div class="tools"><input id="as_q" type="search" placeholder="Buscar por e-mail, nome ou observação" value="${esc(adm.q)}" aria-label="Buscar cliente">
+    <select id="as_o" aria-label="Ordenar">${[['m30', 'Mais uso (30 dias)'], ['tot', 'Mais uso (total)'], ['last', 'Último acesso'], ['new', 'Mais novos'], ['old', 'Mais antigos']].map(([k, l]) => `<option value="${k}" ${adm.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+  <div class="chips">${[['all', 'Todos'], ['trial', 'Teste'], ['paid', 'Pagando'], ['life', 'Pro para sempre'], ['free', 'Cortesia'], ['off', 'Sem sincronizar'], ['blocked', 'Bloqueados']].map(([k, l]) => `<button data-f="${k}" class="${adm.f === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <div class="acard" style="padding:0">${rows.length ? rows.map(c => { const [t, k] = st(c); return `<button class="row" data-u="${c.user_id}"><span class="nm">${esc(c.name || c.email)}${c.name ? ` <small style="color:var(--mute,#999);font-weight:400">${esc(c.email)}</small>` : ''}</span><span class="bd ${k}">${esc(t)}</span><span class="sub">30 dias: ${fmtMin(c.minutes_30d)} em ${c.days_30d} dia${c.days_30d === 1 ? '' : 's'} · total ${fmtMin(c.total_minutes)} · último acesso ${ago(c.last_seen)}${c.discount ? ` · ${c.discount}% desconto` : ''}${c.coupon ? ` · cupom ${esc(c.coupon)}` : ''}</span></button>`; }).join('') : '<p class="empty">Nenhum cliente aqui.</p>'}</div>
+  </div>`;
+  el.scrollTop = sc;
+  el.querySelector('[data-x]').onclick = () => el.remove();
+  el.querySelector('[data-a="reload"]').onclick = () => admLoad();
+  el.querySelectorAll('[data-ch]').forEach(b => b.onclick = async () => {
+    const on = b.dataset.ch === '1'; if (on === charge) return;
+    if (!confirm(on ? 'Ligar a cobrança? Quem não estiver no teste, pagando ou com cortesia vai parar de sincronizar.' : 'Desligar a cobrança? Todo mundo volta a sincronizar de graça.')) return;
+    const { error } = await sb.from('noden_settings').update({ charge_sync: on, updated_at: new Date().toISOString() }).eq('id', 1);
+    if (error) return toast('Não consegui mudar: ' + error.message);
+    toast(on ? 'Cobrança ligada' : 'Cobrança desligada'); admLoad(); ping(0);
+  });
+  el.querySelector('[data-a="saveset"]').onclick = async () => {
+    const v = { trial_days: Math.max(0, Math.min(365, parseInt(el.querySelector('#as_t').value, 10) || 0)), support: el.querySelector('#as_s').value.trim(), updated_at: new Date().toISOString() };
+    const { error } = await sb.from('noden_settings').update(v).eq('id', 1);
+    if (error) return toast('Não consegui salvar: ' + error.message);
+    toast('Salvo'); admLoad();
+  };
+  el.querySelector('[data-a="saveplans"]').onclick = async () => {
+    const v = { updated_at: new Date().toISOString(), promo_label: el.querySelector('#pr_lb').value.trim() };
+    const un = el.querySelector('#pr_un').value; v.promo_until = un ? new Date(un).toISOString() : null;
+    for (const [k, n] of PLANS) {
+      const raw = el.querySelector('#pp_' + k).value, rp = el.querySelector('#pm_' + k).value;
+      v['price_' + k] = numBR(raw); v['promo_' + k] = numBR(rp);
+      if (raw.trim() && v['price_' + k] == null) return toast(`Preço do ${n.toLowerCase()} inválido`);
+      if (rp.trim() && v['promo_' + k] == null) return toast(`Preço de promoção do ${n.toLowerCase()} inválido`);
+      if (v['promo_' + k] != null && v['price_' + k] != null && v['promo_' + k] >= v['price_' + k]) return toast(`A promoção do ${n.toLowerCase()} precisa ser menor que o preço normal`);
+      for (const [f, id] of [['link_', '#pl_'], ['plink_', '#pk_']]) { const u = el.querySelector(id + k).value.trim(); if (u && !/^https:\/\//.test(u)) return toast('Os links precisam começar com https://'); v[f + k] = u; }
+    }
+    const { error } = await sb.from('noden_settings').update(v).eq('id', 1);
+    if (error) return toast('Não consegui salvar: ' + error.message);
+    toast('Planos salvos'); admLoad();
+  };
+  el.querySelector('[data-a="newcup"]')?.addEventListener('click', async () => {
+    const code = el.querySelector('#cn_c').value.trim().toUpperCase(), pct = parseInt(el.querySelector('#cn_p').value, 10), un = el.querySelector('#cn_u').value, mx = parseInt(el.querySelector('#cn_m').value, 10);
+    const pl = [...el.querySelectorAll('[data-cpl]')].filter(x => x.checked).map(x => x.dataset.cpl);
+    if (!/^[A-Z0-9_-]{3,30}$/.test(code)) return toast('Código: 3 a 30 letras ou números, sem espaço');
+    if (!(pct >= 1 && pct <= 100)) return toast('Desconto entre 1% e 100%');
+    if (!pl.length) return toast('Marque pelo menos um plano');
+    if ((adm.cup || []).some(c => c.code === code) && !confirm(`O cupom ${code} já existe. Substituir?`)) return;
+    const { error } = await sb.rpc('noden_admin_coupon_save', { c: code, pct, pl, ate: un ? new Date(un + 'T23:59:59').toISOString() : null, maxu: mx > 0 ? mx : null, ativo: true });
+    if (error) return toast('Não consegui criar: ' + error.message);
+    toast('Cupom criado: ' + code); admLoad();
+  });
+  el.querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => {
+    const c = (adm.cup || []).find(x => x.code === b.dataset.cp); if (!c) return;
+    const { error } = await sb.rpc('noden_admin_coupon_save', { c: c.code, pct: c.percent, pl: c.plans, ate: c.until, maxu: c.max_uses, ativo: b.dataset.act === '1' });
+    if (error) return toast(error.message); admLoad();
+  });
+  el.querySelectorAll('[data-cd]').forEach(b => b.onclick = async () => {
+    if (!confirm(`Apagar o cupom ${b.dataset.cd}? Quem já usou perde o desconto dele.`)) return;
+    const { error } = await sb.rpc('noden_admin_coupon_delete', { c: b.dataset.cd });
+    if (error) return toast(error.message); toast('Cupom apagado'); admLoad();
+  });
+  const qi = el.querySelector('#as_q');
+  qi.oninput = () => { adm.q = qi.value; clearTimeout(admDraw.t); admDraw.t = setTimeout(() => { admDraw(); const n = document.querySelector('#as_q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
+  el.querySelector('#as_o').onchange = e => { adm.sort = e.target.value; admDraw(); };
+  el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { adm.f = b.dataset.f; admDraw(); });
+  el.querySelectorAll('[data-u]').forEach(b => b.onclick = () => admClient(b.dataset.u));
+}
+async function admClient(id) {
+  const c = adm.list.find(x => x.user_id === id); if (!c) return;
+  const [t, k] = cliStatus(c, adm.set.charge_sync);
+  const m = overlay('nrt-adm-c', `<div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><b style="font-size:18px">${esc(c.name || c.email)}</b>${c.name ? `<br><span class="nrt-h">${esc(c.email)}</span>` : ''}</div><span class="nrt-bd ${k}">${esc(t)}</span></div>
+    <div class="nrt-kv">
+      <span>Conta criada</span><b>${fdt(c.created_at)}</b>
+      <span>Primeiro uso</span><b>${fdt(c.first_seen)}</b>
+      <span>Último acesso</span><b>${ago(c.last_seen)}${c.last_seen ? ' (' + fdt(c.last_seen) + ')' : ''}</b>
+      <span>Aparelhos</span><b>${esc((c.platforms || []).join(', ') || '—')}</b>
+      <span>Versão</span><b>${esc(c.app_version || '—')}</b>
+      ${c.coupon ? `<span>Cupom</span><b>${esc(c.coupon)}</b>` : ''}
+      <span>Tempo total</span><b>${fmtMin(c.total_minutes)}</b>
+      <span>Últimos 30 dias</span><b>${fmtMin(c.minutes_30d)} em ${c.days_30d} dia${c.days_30d === 1 ? '' : 's'}</b>
+      ${c.access === 'trial' ? `<span>Teste até</span><b>${fdt(c.trial_until)}</b>` : ''}
+      ${c.access === 'paid' ? `<span>Plano</span><b>${c.paid_until ? 'Pago até ' + fdt(c.paid_until) : 'Pro para sempre'}</b>` : ''}
+    </div>
+    <div class="nrt-bars" aria-label="Uso por dia nos últimos 30 dias"><small class="nrt-h">Carregando uso…</small></div>
+    <label>Liberar sincronização</label>
+    <div class="nrt-acts">
+      ${c.access === 'paid' && !c.paid_until ? '' : '<button class="nrt-sm" data-c="life">Pro para sempre</button>'}<button class="nrt-sm" data-c="m1">Pago +1 mês</button><button class="nrt-sm" data-c="y1">Pago +1 ano</button>
+      <button class="nrt-sm" data-c="t7">Teste +7 dias</button><button class="nrt-sm" data-c="free">Cortesia (grátis)</button>
+      ${c.access === 'blocked' ? '<button class="nrt-sm" data-c="unblock">Desbloquear</button>' : '<button class="nrt-sm bad" data-c="block">Bloquear</button>'}
+    </div>
+    <div class="nrt-row" style="margin-top:6px"><div><label for="ac_until">Pago até (data)</label><input id="ac_until" type="date" value="${c.paid_until ? c.paid_until.slice(0, 10) : ''}"></div><div><label for="ac_disc">Desconto (%)</label><input id="ac_disc" type="number" min="0" max="100" value="${c.discount || 0}"></div></div>
+    <label for="ac_note">Observação (só você vê)</label><textarea id="ac_note" rows="2" style="box-sizing:border-box;width:100%;padding:9px;border-radius:9px;border:1px solid var(--line,#333);background:var(--side,#1b1b1b);color:inherit;font:inherit">${esc(c.note || '')}</textarea>
+    <div id="nrtMsg"></div>
+    <div class="nrt-row"><button class="nrt-sec" data-c="reset">Enviar link de senha nova</button><button class="nrt-pri" data-c="save">Salvar</button></div>
+    <div class="nrt-foot"><span class="nrt-h" style="font-size:12px">Senhas ficam embaralhadas: nem você nem o app conseguem ver.</span><button class="nrt-lnk" data-c="close">Fechar</button></div>`, true);
+  m.style.zIndex = 2147483060;
+  m.onclick = e => { if (e.target === m) closeOv('nrt-adm-c'); };
+  const msg = (x, bad) => { m.querySelector('#nrtMsg').innerHTML = x ? `<div class="nrt-msg${bad ? ' bad' : ''}">${x}</div>` : ''; };
+  const upd = async (v, ok) => {
+    const { error } = await sb.from('noden_profiles').update(v).eq('user_id', id);
+    if (error) { msg('Não consegui salvar: ' + esc(error.message), true); return false; }
+    toast(ok || 'Salvo'); closeOv('nrt-adm-c'); await admLoad(); return true;
+  };
+  const base = x => Math.max(Date.now(), x ? Date.parse(x) : 0);
+  m.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => {
+    const a = b.dataset.c;
+    if (a === 'close') return closeOv('nrt-adm-c');
+    if (a === 'life') { if (confirm(`Dar o Noden Pro para sempre para ${c.email}? A sincronização fica liberada sem data para acabar, mesmo com a cobrança ligada.`)) return upd({ access: 'paid', paid_until: null }, 'Pro para sempre liberado'); return; }
+    const life = c.access === 'paid' && !c.paid_until;
+    if ((a === 'm1' || a === 'y1') && life && !confirm('Essa pessoa tem o Pro para sempre. Trocar por um prazo?')) return;
+    if (a === 'm1') return upd({ access: 'paid', paid_until: new Date(base(c.access === 'paid' && c.paid_until) + 30 * DAY).toISOString() }, 'Pago por mais 1 mês');
+    if (a === 'y1') return upd({ access: 'paid', paid_until: new Date(base(c.access === 'paid' && c.paid_until) + 365 * DAY).toISOString() }, 'Pago por mais 1 ano');
+    if (a === 't7') return upd({ access: 'trial', trial_until: new Date(base(c.trial_until) + 7 * DAY).toISOString() }, '+7 dias de teste');
+    if (a === 'free') return upd({ access: 'free' }, 'Cortesia liberada');
+    if (a === 'block') { if (confirm(`Bloquear ${c.email}? A pessoa para de sincronizar, mas continua usando o app no aparelho.`)) return upd({ access: 'blocked' }, 'Bloqueado'); return; }
+    if (a === 'unblock') return upd({ access: 'trial', trial_until: c.trial_until && Date.parse(c.trial_until) > Date.now() ? c.trial_until : new Date().toISOString() }, 'Desbloqueado');
+    if (a === 'save') {
+      const d = m.querySelector('#ac_until').value, disc = Math.max(0, Math.min(100, parseInt(m.querySelector('#ac_disc').value, 10) || 0));
+      const v = { discount: disc, note: m.querySelector('#ac_note').value.slice(0, 2000) };
+      if (d && d !== (c.paid_until || '').slice(0, 10)) { v.access = 'paid'; v.paid_until = new Date(d + 'T23:59:59').toISOString(); }
+      return upd(v);
+    }
+    if (a === 'reset') {
+      if (!confirm(`Enviar para ${c.email} um link para criar uma senha nova?`)) return;
+      const { error } = await sb.auth.resetPasswordForEmail(c.email, { redirectTo: location.origin + location.pathname });
+      msg(error ? esc(authMsg(error)) : `Link enviado para <b>${esc(c.email)}</b>. Peça para a pessoa olhar a caixa de entrada e o spam.`, !!error);
+    }
+  });
+  try {
+    const { data, error } = await sb.rpc('noden_admin_usage', { target: id }); if (error) throw error;
+    const map = new Map((data || []).map(r => [String(r.day).slice(0, 10), r.minutes]));
+    const days = []; for (let i = 29; i >= 0; i--) { const d = new Date(Date.now() - i * DAY); const key = new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); days.push([key, map.get(key) || 0]); }
+    const mx = Math.max(1, ...days.map(x => x[1]));
+    m.querySelector('.nrt-bars').innerHTML = days.map(([d, v]) => `<i title="${d.split('-').reverse().join('/')}: ${fmtMin(v)}" style="height:${Math.round(v / mx * 100)}%"></i>`).join('');
+  } catch (e) { m.querySelector('.nrt-bars').innerHTML = '<small class="nrt-h">Sem dados de uso.</small>'; }
+}
+const admCss2 = document.createElement('style');
+admCss2.textContent = `
+.nrt-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.nrt-plan{border:1px solid var(--line,#333);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:4px}
+.nrt-plan.best{border-color:var(--acc,#fff)}
+.nrt-plh{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.nrt-tag{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(70,200,120,.15);color:#6fdc9a;white-space:nowrap}
+.nrt-pr{margin-top:6px}.nrt-pr strong{font-size:22px}.nrt-pr s{color:var(--mute,#999);font-size:14px}.nrt-pr small{color:var(--mute,#999)}
+.nrt-plan .nrt-pri{margin-top:auto;padding:10px}
+.nrt-promo{margin-top:12px;padding:9px 12px;border-radius:10px;background:rgba(240,120,40,.15);color:#ffb27a;font-weight:650;font-size:14px}
+.nrt-cup{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}.nrt-cup input{flex:1;min-width:140px;text-transform:uppercase}.nrt-cup input::placeholder{text-transform:none}
+#nrt-plans .nrt-b{max-width:640px}
+.nrt-kv{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:13.5px;margin:14px 0}
+.nrt-kv span{color:var(--mute,#999)}.nrt-kv b{font-weight:600}
+.nrt-bars{display:flex;align-items:flex-end;gap:2px;height:60px;border-bottom:1px solid var(--line,#333);margin-bottom:6px}
+.nrt-bars i{flex:1;background:var(--acc,#fff);opacity:.85;border-radius:2px 2px 0 0;min-height:1px}
+.nrt-acts{display:flex;gap:6px;flex-wrap:wrap}
+.nrt-sm{all:unset;cursor:pointer;border:1px solid var(--line,#333);border-radius:8px;padding:7px 10px;font-size:13px;font-weight:600}
+.nrt-sm.bad{color:#ff8f8f;border-color:rgba(255,100,100,.4)}
+.nrt-bd{font-size:12px;font-weight:650;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.nrt-bd.ok{background:rgba(70,200,120,.15);color:#6fdc9a}.nrt-bd.mid{background:rgba(240,180,60,.15);color:#f1c36a}.nrt-bd.bad{background:rgba(240,80,80,.15);color:#ff8f8f}
+#nrt-adm-c .nrt-b{max-width:520px}
+`;
+document.documentElement.appendChild(admCss2);
+
+async function exportAll() {
+  const out = {};
+  for (const c of ['items', 'events', 'sessions', 'tones', 'fin', 'stock', 'clients', 'os', 'config']) { try { const q = await store.collection(c).get(); out[c] = q.docs.map(d => d.data()); } catch (e) {} }
+  downloads.save({ filename: 'noden-backup-' + new Date().toISOString().slice(0, 10) + '.json', data: JSON.stringify(out, null, 1), mimeType: 'application/json' });
+}
+async function signOut() {
+  if (store.pending() && navigator.onLine) { toast('Enviando o que falta…'); await store.flush(true); }
+  if (store.pending() && !confirm('Ainda tem alterações que não subiram (sem internet). Sair mesmo assim? Elas serão perdidas.')) return;
+  const uid = user?.id; signingOut = true;
+  ['noden-ai', 'noden-lock', 'nrt-acc', 'nrt-upq', 'nrt-paused-at'].forEach(k => LS.del(k));
+  try { await sb.auth.signOut(); } catch (e) {}
+  if (uid) await IDB.delPrefix(uid + ':');
+  try { await caches.delete(BLOB_CACHE); } catch (e) {}
+  location.reload();
+}
+
+/* ---------- atualizações ---------- */
+let swReg = null, upInfo = null;
+if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
+  navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => postCreds());
+}
+function bar(html, actions) {
+  let el = document.getElementById('nrt-bar'); if (!el) { el = document.createElement('div'); el.id = 'nrt-bar'; el.setAttribute('role', 'status'); document.documentElement.appendChild(el); }
+  el.innerHTML = html + actions.map((a, i) => `<button data-i="${i}" class="${a.x ? 'x' : ''}" aria-label="${esc(a.aria || a.t)}">${a.t}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => { const a = actions[+b.dataset.i]; el.remove(); a.fn && a.fn(); });
+}
+function shellInfo() {
+  if (isAndroid) { let code = 0; try { code = +(NodenAndroid.versionCode ? NodenAndroid.versionCode() : NodenAndroid.version()) || 0; } catch (e) {} return { kind: 'apk', code }; }
+  if (isExe && window.nodenExeVersion) return { kind: 'exe' };
+  return null;
+}
+async function checkUpdate(manual) {
+  let v;
+  try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; v = await r.json(); }
+  catch (e) { if (manual) toast('Não consegui procurar agora. Confira a internet.'); return null; }
+  upInfo = v;
+  const sh = shellInfo();
+  // 1) app instalado (APK/EXE) desatualizado: baixa e instala
+  if (sh && sh.kind === 'apk' && v.apk && +v.apk.code > sh.code && typeof NodenAndroid.update === 'function') {
+    bar(`Nova versão do app: <b>Noden ${esc(v.apk.version)}</b>`, [{ t: 'Atualizar', fn: () => { toast('Baixando a atualização…'); NodenAndroid.update(new URL(v.apk.url, location.href).href); } }, { t: '✕', x: 1, aria: 'Depois' }]);
+    return v;
+  }
+  if (sh && sh.kind === 'exe' && v.exe) {
+    let cur = ''; try { cur = await window.nodenExeVersion(); } catch (e) {}
+    if (cur && verGt(v.exe.version, cur)) {
+      bar(`Nova versão do Noden para PC: <b>${esc(v.exe.version)}</b>`, [{ t: 'Atualizar', fn: () => { toast('Baixando a atualização…'); Promise.resolve(window.nodenUpdate(new URL(v.exe.url, location.href).href)).catch(e => toast('Atualização: ' + (e?.message || e))); } }, { t: '✕', x: 1, aria: 'Depois' }]);
+      return v;
+    }
+  }
+  // 2) app web (todas as plataformas)
+  if (verGt(v.version, CFG.version)) {
+    bar(`Nova versão do Noden: <b>${esc(v.version)}</b>`, [{ t: 'Atualizar', fn: applyWebUpdate }, { t: '✕', x: 1, aria: 'Depois' }]);
+  } else if (manual) toast('Você já está na versão mais nova (' + CFG.version + ')');
+  return v;
+}
+async function applyWebUpdate() {
+  toast('Atualizando…');
+  try { await store.flush(true); } catch (e) {}
+  try { if (swReg) await swReg.update(); } catch (e) {}
+  location.reload();
+}
+let NOVS = null;
+async function novs() { if (NOVS) return NOVS; try { const r = await fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) NOVS = await r.json(); } catch (e) {} return NOVS || []; }
+async function novidadesDialog(since) {
+  const all = await novs(); const list = since ? all.filter(v => verGt(v.version, since)) : all;
+  if (!list.length) { if (!since) toast('Sem novidades para mostrar agora'); return; }
+  const el = overlay('nrt-nov', `<b style="font-size:19px">${since ? 'O Noden foi atualizado' : 'Novidades do Noden'}</b>
+    <p class="nrt-h" style="margin-top:2px">${since ? 'Veja o que mudou na versão ' + esc(list[0].version) + (list.length > 1 ? ' e nas anteriores' : '') + '.' : 'Tudo que mudou em cada versão.'}</p>
+    <div class="nrt-novs">${list.map(v => `<section><h4>${esc(v.title || 'Versão ' + v.version)} <small>${esc(v.version)}${v.date ? ' · ' + new Date(v.date + 'T12:00').toLocaleDateString('pt-BR') : ''}</small></h4>
+      ${(v.sections || []).map(sc => `<p class="nrt-novt">${esc(sc.t)}</p><ul>${(sc.items || []).map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}</section>`).join('')}</div>
+    <button class="nrt-pri" data-a="ok">Entendi</button>`, true);
+  el.onclick = e => { if (e.target === el) closeOv('nrt-nov'); };
+  el.querySelector('[data-a="ok"]').onclick = () => closeOv('nrt-nov');
+}
+function whatsNew() {
+  const last = LS.get('nrt-ver', null);
+  LS.set('nrt-ver', CFG.version);
+  if (!last || last === CFG.version) return;
+  if (document.getElementById('nrt-welcome')) return;
+  novidadesDialog(last).catch(() => toast('Noden atualizado para ' + CFG.version));
+}
+
+/* ---------- boas-vindas para quem chega ---------- */
+const WSLIDES = [
+  { i: '👋', t: 'Bem-vindo ao Noden', d: 'Notas, finanças, agenda e planilhas num lugar só, no celular e no PC. Tudo que você escreve fica salvo na hora.' },
+  { i: '✍️', t: 'Escreva do seu jeito', d: 'Digite <b>/</b> numa linha para abrir o menu de blocos. Selecione uma palavra para marcar, mudar a cor ou criar uma subpágina. Dois colchetes ligam uma página na outra.' },
+  { i: '✨', t: 'Uma IA do seu lado', d: 'Abra o painel <b>IA</b> para resumir, organizar, criar páginas e lançar dinheiro. Escolha a IA que preferir. O Gemini tem uso grátis.', btn: ['ai', 'Escolher minha IA'] },
+  { i: '🔄', t: 'Sempre sincronizado', d: 'Use no celular e no PC com a mesma conta. Sem internet também funciona: tudo sobe quando a conexão voltar. Para ver tudo que dá para fazer, abra o <b>Guia do Noden</b>.' }
+];
+function welcome(step = 0) {
+  const sl = WSLIDES[step], last = step === WSLIDES.length - 1;
+  const el = overlay('nrt-welcome', `<div class="nrt-wel"><div class="nrt-weli" aria-hidden="true">${sl.i}</div><b>${sl.t}</b><p>${sl.d}</p>
+    ${sl.btn ? `<button class="nrt-sec" data-a="${sl.btn[0]}" style="margin-top:4px">${sl.btn[1]}</button>` : ''}
+    <div class="nrt-dots" aria-label="Passo ${step + 1} de ${WSLIDES.length}">${WSLIDES.map((_, k) => `<i class="${k === step ? 'on' : ''}"></i>`).join('')}</div></div>
+    <div class="nrt-row">${step ? '<button class="nrt-sec" data-a="back">Voltar</button>' : '<button class="nrt-sec" data-a="skip">Pular</button>'}
+    <button class="nrt-pri" data-a="next">${last ? 'Abrir o guia' : 'Próximo'}</button></div>
+    ${last ? '<div class="nrt-foot" style="justify-content:center"><button class="nrt-lnk" data-a="done">Começar sem o guia</button></div>' : ''}`, true);
+  const end = openGuide => { closeOv('nrt-welcome'); LS.set('nrt-welcomed', 1); if (mode === 'cloud') store.put('_me', 'welcome', { at: Date.now() }); try { window.nodenGuide && window.nodenGuide({ open: openGuide, onlyIfEmpty: !openGuide }); } catch (e) {} };
+  el.querySelector('[data-a="next"]').onclick = () => last ? end(true) : welcome(step + 1);
+  el.querySelector('[data-a="back"]')?.addEventListener('click', () => welcome(step - 1));
+  el.querySelector('[data-a="skip"]')?.addEventListener('click', () => end(false));
+  el.querySelector('[data-a="done"]')?.addEventListener('click', () => end(false));
+  el.querySelector('[data-a="ai"]')?.addEventListener('click', () => aiDialog());
+  setTimeout(() => el.querySelector('[data-a="next"]')?.focus(), 30);
+}
+async function maybeWelcome() {
+  if (LS.get('nrt-welcomed', 0)) return;
+  if (mode === 'cloud') {
+    const fresh = user && user.created_at && Date.now() - Date.parse(user.created_at) < 3 * 864e5;
+    let seen = false; try { const d = await store.collection('_me').doc('welcome').get(); seen = d.exists && !!d.data(); } catch (e) {}
+    if (seen || !fresh) { LS.set('nrt-welcomed', 1); return; }
+  } else if ((window.nodenPageCount ? window.nodenPageCount() : 0) > 0) { LS.set('nrt-welcomed', 1); return; }
+  LS.set('nrt-ver', CFG.version);
+  welcome(0);
+}
+ready.then(() => setTimeout(maybeWelcome, 1800));
+setTimeout(() => { whatsNew(); checkUpdate(); }, 5000);
+setInterval(() => checkUpdate(), 30 * 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (checkUpdate.t || 0) > 10 * 60000) { checkUpdate.t = Date.now(); checkUpdate(); } });
+
+/* ---------- toast próprio (o do app fica dentro do escopo dele) ---------- */
+function toast(t) {
+  let el = document.getElementById('nrt-toast');
+  if (!el) { el = document.createElement('div'); el.id = 'nrt-toast'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:2147483200;background:var(--ink,#eee);color:var(--bg,#111);padding:9px 14px;border-radius:10px;font:14px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100% - 24px);text-align:center;transition:opacity .2s'; document.documentElement.appendChild(el); }
+  el.textContent = t; el.style.opacity = '1'; clearTimeout(toast.t); toast.t = setTimeout(() => { el.style.opacity = '0'; }, 3200);
+}
+
+/* ---------- seção nos Ajustes do app ---------- */
+function settingsHTML() {
+  const acct = mode === 'cloud'
+    ? `<div class="nrt-line"><span>Conectado como <b>${esc(user?.email || '')}</b><br><small class="hint" data-nrt-sync></small></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-rt="sync">Sincronizar agora</button><button class="sm out" data-rt="out">Sair</button></span></div>`
+    : `<div class="nrt-line"><span>Usando sem conta: tudo fica só neste aparelho.</span>${sb ? '<button class="sm out" data-rt="login">Entrar ou criar conta</button>' : ''}</div>`;
+  const pl = mode !== 'cloud' ? '' : `<div class="setg"><b>Plano</b><div class="nrt-line"><span data-nrt-plan>${planText()}</span><span style="display:flex;gap:6px;flex-wrap:wrap" data-nrt-planbtn>${planButtons()}</span></div></div>${acc?.admin ? `<div class="setg"><b>Dono do app</b><div class="nrt-line"><span>Clientes, cobrança e tempo de uso</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-rt="admin">Abrir painel do dono</button>${CH ? '<a class="sm out" href="../" style="text-decoration:none">Sair da beta</a>' : '<a class="sm out" href="beta/" style="text-decoration:none">Testar a versão beta</a>'}</span></div></div>` : ''}`;
+  setTimeout(updSync, 0);
+  return `<div class="nrt-set"><div class="setg"><b>Conta e sincronização</b>${acct}</div>${pl}
+  <div class="setg"><b>Inteligência artificial</b><div class="nrt-line"><span data-nrt-ai>${esc(aiLabel())}</span><button class="sm out" data-rt="ai">${aiGet()?.key ? 'Trocar' : 'Configurar'}</button></div></div>
+  <div class="setg"><b>Módulos extras</b><div class="nrt-line"><span>Oficina: clientes, carros e ordens de serviço</span><button class="sm out" data-rt="mod-ofi">${MODS.ofi ? 'Desligar' : 'Ligar'}</button></div></div>
+  <div class="setg"><b>Atualizações</b><div class="nrt-line"><span>Noden ${esc(CFG.version)}${isAndroid ? ' · app do celular' : isExe ? ' · app do PC' : ''}</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-rt="nov">Novidades</button><button class="sm out" data-rt="upd">Procurar atualização</button></span></div></div>
+  <div class="setg"><b>Ajuda</b><div class="nrt-line"><span>Tudo que dá para fazer no Noden</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-rt="guide">Abrir o guia</button><button class="sm out" data-rt="welcome">Ver boas-vindas</button></span></div></div></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-rt]'); if (!b) return;
+  const a = b.dataset.rt;
+  if (a === 'ai') aiDialog();
+  else if (a === 'out') signOut();
+  else if (a === 'sync') { store.resync(); toast('Sincronizando…'); }
+  else if (a === 'login') { LS.del('noden-rt-mode'); loginUI('in'); }
+  else if (a === 'upd') checkUpdate(true);
+  else if (a === 'nov') novidadesDialog();
+  else if (a === 'guide') { try { window.nodenGuide && window.nodenGuide({ open: true }); } catch (e) {} }
+  else if (a === 'welcome') welcome(0);
+  else if (a === 'mod-ofi') { MODS.ofi = !MODS.ofi; LS.set('noden-mods', MODS); toast(MODS.ofi ? 'Oficina ligada. Reabrindo…' : 'Oficina desligada. Reabrindo…'); setTimeout(() => location.reload(), 900); }
+  else if (a === 'pinreset') pinReset();
+  else if (a === 'admin') adminPanel();
+  else if (a === 'plans') plansDialog();
+  else if (a === 'recheck') { toast('Verificando…'); ping(0).then(x => toast(x && x.sync ? 'Sincronização liberada' : 'Ainda não encontrei o pagamento. Pode levar alguns minutos.')); }
+});
+addEventListener('online', updSync); addEventListener('offline', updSync);
+
+function pinReset() {
+  if (mode !== 'cloud') { toast('Sem conta, o PIN só sai apagando os dados do app neste aparelho.'); return; }
+  const el = overlay('nrt-pin', `<b style="font-size:18px">Tirar o PIN</b><p class="nrt-h" style="margin-top:4px">Confirme a senha da conta <b>${esc(user.email)}</b>.</p><form id="nrtF"><label for="nrtP">Senha da conta</label><input id="nrtP" type="password" autocomplete="current-password"><button class="nrt-pri">Tirar o PIN</button></form><div id="nrtMsg"></div><div class="nrt-foot"><span></span><button class="nrt-lnk" data-a="close">Cancelar</button></div>`, true);
+  el.style.zIndex = 2147483150;
+  el.querySelector('[data-a="close"]').onclick = () => closeOv('nrt-pin');
+  el.querySelector('#nrtF').onsubmit = async e => {
+    e.preventDefault();
+    const { error } = await sb.auth.signInWithPassword({ email: user.email, password: el.querySelector('#nrtP').value });
+    if (error) { el.querySelector('#nrtMsg').innerHTML = `<div class="nrt-msg bad">${esc(authMsg(error))}</div>`; return; }
+    LS.del('noden-lock'); store.put('config', 'lock', null); closeOv('nrt-pin'); toast('PIN removido');
+  };
+}
+
+/* ---------- versão beta (só o dono) ---------- */
+function betaBlock() {
+  const el = overlay('nrt', `${LOGO}<p>Versão de teste do Noden</p></div><div class="nrt-msg">Esta é a versão beta, que só o dono do app usa para testar novidades antes de lançar.</div>
+    <a class="nrt-pri" href="../" style="text-decoration:none">Abrir o Noden normal</a><div class="nrt-foot"><span></span><button class="nrt-lnk" data-a="out">Sair desta conta</button></div>`);
+  el.querySelector('[data-a="out"]').onclick = signOut;
+}
+if (CH) {
+  document.title = 'Noden BETA';
+  const pill = () => { if (document.getElementById('nrt-beta')) return; const b = document.createElement('a'); b.id = 'nrt-beta'; b.href = '../'; b.title = 'Voltar para a versão normal'; b.textContent = 'BETA ' + CFG.version; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(4px + env(safe-area-inset-top));z-index:2147482500;background:#f76b15;color:#fff;font:700 11px/1 system-ui,sans-serif;letter-spacing:.06em;padding:5px 9px;border-radius:99px;text-decoration:none;opacity:.92'; document.documentElement.appendChild(b); };
+  if (document.body) pill(); else document.addEventListener('DOMContentLoaded', pill);
+}
+
+/* ---------- interface pública ---------- */
+let dictation;
+window.NodenRT = {
+  version: CFG.version, cfg: CFG, aiReady: () => { const a = aiGet(); return !!(a && (a.key || a.p === 'custom')); }, settingsHTML, aiDialog, checkUpdate, signOut, ping, adminPanel, plansDialog,
+  mod: k => !!MODS[k], user: () => user, mode: () => mode, blobURL, _sp: null,
+  _upd(kind, v) {
+    if (kind === 'start') bar('Baixando a atualização…', [{ t: '✕', x: 1, aria: 'Esconder' }]);
+    else if (kind === 'progress') bar(`Baixando a atualização… ${v}%`, [{ t: '✕', x: 1, aria: 'Esconder' }]);
+    else if (kind === 'error') { document.getElementById('nrt-bar')?.remove(); if (v) toast('Atualização: ' + v); }
+  }
+};
+dictation = makeDictation();
+const caps = {
+  db: async () => (await ready) === 'cloud' ? { collection: store.collection } : null,
+  sample: async () => sample,
+  assets: async () => assets,
+  downloads: async () => downloads,
+  dictation: async () => dictation,
+  desktop: async () => desktop,
+  user: async () => { await ready; return user ? { id: user.id, email: user.email, name: user.user_metadata?.name || '' } : null; }
+};
+window.claude = { use: name => (caps[name] ? caps[name]() : Promise.resolve(null)) };
+
+boot().catch(e => { console.error(e); mode = 'local'; readyRes('local'); });
+addEventListener('online', () => setTimeout(drainUploads, 1500));
+ready.then(m => { if (m === 'cloud') setTimeout(drainUploads, 3000); });
+})();
