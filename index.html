@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#121212"><meta name="mobile-web-app-capable" content="yes"><script src="config.js?v=2.0.1"></script><script src="supabase.js?v=2.0.1"></script><script src="runtime.js?v=2.0.1"></script>
+<title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#121212"><meta name="mobile-web-app-capable" content="yes"><script src="config.js?v=2.0.2"></script><script src="supabase.js?v=2.0.2"></script><script src="runtime.js?v=2.0.2"></script>
 <meta name="description" content="Noden: notas, finanças e agenda com IA, sincronizado entre celular e PC.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -55,6 +55,15 @@ a.alink{color:inherit;text-decoration:underline;text-underline-offset:3px;cursor
 .sheetpg .mdt .shn{position:sticky;left:0;z-index:1;width:40px;min-width:40px}
 .sheetpg .mdt .shx{left:0;z-index:3}
 @media (max-width:760px){.sheetpg .mdt th[data-r],.sheetpg .mdt td{min-width:92px}.sheetpg .mdts{max-height:calc(100dvh - 210px)}}
+/* ---------- cor do texto ---------- */
+.tc-red{color:#e5484d}.tc-orange{color:#f76b15}.tc-yellow{color:#d4a20a}.tc-green{color:#30a46c}.tc-blue{color:#3e8ed0}.tc-purple{color:#8e4ec6}.tc-pink{color:#d6409f}.tc-gray{color:#8b8d98}
+.tcsw{font-weight:800;text-decoration:underline;text-decoration-color:#e5484d;text-decoration-thickness:3px;text-underline-offset:2px;width:18px;text-align:center}
+#colPick{position:fixed;z-index:71;display:flex;gap:4px;padding:6px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#colPick[hidden]{display:none}
+@media (max-width:600px){#selBtn{max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}#selBtn::-webkit-scrollbar{display:none}#selBtn button{flex:none}}
+#colPick button{width:34px;height:34px;min-height:0;padding:0;border-radius:8px;border:1px solid transparent;background:none;display:grid;place-items:center;font:800 17px system-ui,sans-serif;cursor:pointer}
+#colPick button:hover,#colPick button.on{border-color:var(--line);background:var(--hov)}
+#colPick .nocol{color:var(--mute);font-size:14px}
 </style>
 
 <style>
@@ -2719,6 +2728,95 @@ addEventListener('dragover',e=>{if(filesIn(e)){e.preventDefault();e.dataTransfer
 addEventListener('drop',e=>{const f=e.dataTransfer?.files?.[0];if(!f)return;const p=P(cur);
 if(/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)){e.preventDefault();const empty=p&&!String(p.body).trim();pdfDlg({file:f,...(empty?{into:p.id}:{parent:p?p.id:null})});return}
 if(isSheet(p)&&/\.(xlsx|xls|ods|csv|tsv)$/i.test(f.name)){e.preventDefault();shImport(f)}});
+
+/* ---------- cor do texto: {red}texto{/} ---------- */
+const TCOL=[['red','Vermelho'],['orange','Laranja'],['yellow','Amarelo'],['green','Verde'],['blue','Azul'],['purple','Roxo'],['pink','Rosa'],['gray','Cinza']];
+const TCK=TCOL.map(x=>x[0]).join('|'),TCRX=new RegExp('\\{('+TCK+')\\}([^\\n]*?)\\{\\/\\}','g');
+const _inlineTC=inline;inline=function(s){return _inlineTC(String(s).replace(TCRX,'<span class="tc tc-$1">$2</span>'))};
+const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function colorWord(info,c){const w=info.txt.trim();if(!w)return;let line=L[info.i]??'';const wrap=x=>c?`{${c}}${x}{/}`:x;
+if(info.s!=null){const a=line.slice(info.s,info.e),lead=a.match(/^\s*/)[0],tr=a.match(/\s*$/)[0];let before=line.slice(0,info.s),after=line.slice(info.e);
+const m=before.match(new RegExp('\\{('+TCK+')\\}$'));if(m&&after.startsWith('{/}')){before=before.slice(0,-m[0].length);after=after.slice(3)}line=before+lead+wrap(w)+tr+after}
+else{const m=line.match(new RegExp('\\{('+TCK+')\\}'+reEsc(w)+'\\{\\/\\}','i'));
+if(m)line=line.replace(m[0],wrap(m[0].replace(/^\{\w+\}/,'').slice(0,-3)));
+else{const k=fnFree(line,w);if(k<0){toast('Não achei esse trecho');return}line=line.slice(0,k)+wrap(line.slice(k,k+w.length))+line.slice(k+w.length)}}
+L[info.i]=line;saveL();ei=-1;ta=null;hideSel();try{getSelection().removeAllRanges()}catch(e){}renderBlocks();try{localStorage.setItem('noden-lastcol',c||'')}catch(e){}}
+selBtn.querySelector('[data-sel="hl"]').insertAdjacentHTML('afterend','<button data-sel="cor" title="Cor do texto" aria-haspopup="true"><span class="tcsw" aria-hidden="true">A</span><span>Cor</span></button>');
+const colPick=document.createElement('div');colPick.id='colPick';colPick.setAttribute('role','menu');colPick.setAttribute('aria-label','Cor do texto');colPick.hidden=true;
+colPick.innerHTML=TCOL.map(([k,n])=>`<button role="menuitem" data-col="${k}" title="${n}" aria-label="${n}"><span class="tc-${k}">A</span></button>`).join('')+'<button role="menuitem" data-col="" title="Sem cor" aria-label="Sem cor" class="nocol">✕</button>';
+document.body.appendChild(colPick);
+colPick.addEventListener('pointerdown',e=>e.preventDefault());
+colPick.addEventListener('click',e=>{const b=e.target.closest('[data-col]');if(!b||!selInfo)return;colorWord(selInfo,b.dataset.col)});
+function colShow(){const r=selBtn.getBoundingClientRect();colPick.hidden=false;const w=colPick.offsetWidth,h=colPick.offsetHeight;let y=r.bottom+6;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-6);colPick.style.left=Math.min(Math.max(8,r.left),innerWidth-w-8)+'px';colPick.style.top=y+'px';const last=(()=>{try{return localStorage.getItem('noden-lastcol')}catch(e){return''}})();colPick.querySelectorAll('[data-col]').forEach(b=>b.classList.toggle('on',!!last&&b.dataset.col===last))}
+const _selClickTC=selBtn.onclick;selBtn.onclick=e=>{const b=e.target.closest('[data-sel]');if(b&&b.dataset.sel==='cor'){if(!selInfo)return;colPick.hidden?colShow():colPick.hidden=true;return}colPick.hidden=true;return _selClickTC(e)};
+const _hideSelTC=hideSel;hideSel=function(){_hideSelTC.apply(this,arguments);colPick.hidden=true};
+
+/* ---------- guia do Noden (página criada para quem chega) ---------- */
+const GUIDE_TITLE='Guia do Noden';
+const GUIDE_MD=`Bem-vindo! Esta página mostra tudo que dá para fazer no Noden. Pode editar, riscar o que já aprendeu ou apagar quando quiser.
+
+## Começando
+- [ ] Toque em qualquer linha para escrever. O Noden salva sozinho.
+- [ ] Digite **/** numa linha vazia para abrir o menu de blocos (títulos, listas, tabelas, calendário e muito mais).
+- [ ] No PC, clique com o botão direito num espaço vazio para abrir o mesmo menu.
+- [ ] Use o **+** do lado de "Páginas" para criar uma página nova.
+- [ ] Toque no botão redondo **+** no canto da tela para lançar dinheiro, marcar um evento ou capturar uma ideia rápida.
+
+## Escrever e formatar
+- Comece a linha com # e espaço para um título grande (## médio, ### pequeno).
+- Comece com - e espaço para uma lista, ou 1. para lista numerada.
+- Uma tarefa começa com - [ ] e vira uma caixinha de marcar.
+- Comece com > para uma citação.
+- Dois asteriscos de cada lado deixam em **negrito**, um de cada lado em *itálico*.
+- Dois sinais de igual de cada lado viram ==marca-texto==, e dois tils de cada lado ficam ~~riscados~~.
+- **Selecione uma palavra** para ver as opções: criar subpágina, marcar, {blue}mudar a cor{/}, criar nota ou nota ligada.
+- Apagar tudo de uma linha e apertar apagar de novo remove também o bloco de cima (tabela, divisor, código).
+
+## Páginas ligadas
+- Digite dois colchetes abrindo para ligar outra página pelo nome. Se ela não existir, o Noden cria.
+- Digite @ e escolha uma página para conectar as duas: elas aparecem ligadas no Cérebro.
+- Arraste páginas na barra lateral para organizar uma dentro da outra.
+- O **Cérebro** mostra todas as suas páginas como um mapa de ideias.
+- Use a busca (lupa, ou Ctrl+K no PC) para achar qualquer coisa.
+
+## Tabelas e planilhas
+- No menu **/** escolha **Tabela** para uma tabela simples, ou desenhe com barras e traços.
+- Fórmulas em português: =SOMA(B2:B10), =MEDIA, =MIN, =MAX, =CONT, =ARRED e =SE.
+- No **⋯** de uma página vazia, **Transformar em planilha** deixa a página inteira igual ao Excel.
+- Na planilha dá para importar e baixar arquivos do Excel e CSV.
+- A **Planilha de finanças** lança as linhas direto nas Finanças.
+
+## PDF vira página
+- No **⋯** da página, **Transformar PDF em página**, ou arraste o PDF para a janela no PC.
+- O texto vira uma página editável com títulos e listas, e o PDF original fica guardado junto.
+- Páginas escaneadas podem ser lidas pela IA.
+
+## Finanças, agenda e mais
+- **Finanças**: entradas, saídas, saldo, metas do mês e contas separadas (ex.: Pessoal e Negócio).
+- **Agenda**: eventos com aviso e despertador, até com o app fechado no celular.
+- **Estoque**: produtos, quantidades e aviso quando estiver acabando.
+- **Captura**: anote rápido e organize depois.
+- **Notas fiscais**: lance por foto ou pelo XML.
+- **Notas flutuantes**: notas livres que você arrasta pela tela.
+- **Flashcards**: escreva pergunta, dois pontos duas vezes e a resposta, e revise depois.
+- **Cronômetro de estudo**: marca quanto tempo você estudou.
+
+## Inteligência artificial
+- Abra o painel **IA** (canto de cima) para conversar sobre a página aberta.
+- Ela resume, organiza em tópicos, cria subpáginas, monta tabelas, lança dinheiro e marca eventos.
+- Escolha a IA em **Ajustes → Inteligência artificial**: Gemini (tem uso grátis), ChatGPT, Claude, OpenRouter ou outra.
+
+## Sua conta
+- Tudo sincroniza entre celular e PC, e funciona sem internet: o que você fizer sobe quando a conexão voltar.
+- Ninguém além de você vê suas notas.
+- Em **Ajustes** você muda o tema e a cor de destaque, coloca um PIN, baixa um backup e vê seu plano.
+- Quando sair uma versão nova, aparece o botão **Atualizar**. As novidades ficam em **Ajustes → Novidades**.
+
+Teste o flashcard abaixo, tocando nele para ver a resposta.
+O que é o Noden :: o seu segundo cérebro, no celular e no PC`;
+function nodenGuide(o={}){const ex=[...pages.values()].find(p=>p.title===GUIDE_TITLE);if(ex){if(o.open!==false)go(ex.id);return ex}
+if(o.onlyIfEmpty&&pages.size>0)return null;const p=newPage({title:GUIDE_TITLE,body:GUIDE_MD,icon:'i:book'});touch(p);renderTree();if(o.open!==false)go(p.id);return p}
+window.nodenGuide=nodenGuide;window.nodenPageCount=()=>pages.size;
 
 /* ---------- início ---------- */
 updCtx();renderTree();renderPage();appIcon();setTimeout(nativeAlarms,2500);

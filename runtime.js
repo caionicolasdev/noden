@@ -78,6 +78,14 @@ css.textContent = `
 .nrt-pv button b{display:block;font-size:14px}
 .nrt-pv button small{color:var(--mute,#9a9a9a)}
 .nrt-pv button.on{border-color:var(--acc,#fff);background:var(--soft,#262626)}
+.nrt-novs{max-height:min(60vh,520px);overflow:auto;margin:12px -4px 4px;padding:0 4px}
+.nrt-novs section{border-top:1px solid var(--line,#333);padding:10px 0}
+.nrt-novs h4{margin:0 0 4px;font-size:15px}.nrt-novs h4 small{color:var(--mute,#999);font-weight:500;font-size:12px;margin-left:4px}
+.nrt-novt{margin:8px 0 2px;font-weight:650;font-size:13px;color:var(--mute,#999)}
+.nrt-novs ul{margin:0;padding-left:20px}.nrt-novs li{margin:3px 0;font-size:14px}
+.nrt-wel{text-align:center;padding:6px 4px 2px}.nrt-wel b{display:block;font-size:20px;margin:6px 0}.nrt-wel p{margin:0;color:var(--mute,#aaa);font-size:15px;line-height:1.5}
+.nrt-weli{font-size:44px;line-height:1}
+.nrt-dots{display:flex;gap:6px;justify-content:center;margin:16px 0 2px}.nrt-dots i{width:7px;height:7px;border-radius:50%;background:var(--line,#444)}.nrt-dots i.on{background:var(--acc,#fff);width:18px;border-radius:4px}
 .nrt-ck{display:flex!important;gap:8px;align-items:center;color:inherit!important}
 .nrt-ck input{width:auto}
 #nrt-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:2147482000;display:flex;gap:10px;align-items:center;
@@ -1231,15 +1239,61 @@ async function applyWebUpdate() {
   try { if (swReg) await swReg.update(); } catch (e) {}
   location.reload();
 }
+let NOVS = null;
+async function novs() { if (NOVS) return NOVS; try { const r = await fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) NOVS = await r.json(); } catch (e) {} return NOVS || []; }
+async function novidadesDialog(since) {
+  const all = await novs(); const list = since ? all.filter(v => verGt(v.version, since)) : all;
+  if (!list.length) { if (!since) toast('Sem novidades para mostrar agora'); return; }
+  const el = overlay('nrt-nov', `<b style="font-size:19px">${since ? 'O Noden foi atualizado' : 'Novidades do Noden'}</b>
+    <p class="nrt-h" style="margin-top:2px">${since ? 'Veja o que mudou na versão ' + esc(list[0].version) + (list.length > 1 ? ' e nas anteriores' : '') + '.' : 'Tudo que mudou em cada versão.'}</p>
+    <div class="nrt-novs">${list.map(v => `<section><h4>${esc(v.title || 'Versão ' + v.version)} <small>${esc(v.version)}${v.date ? ' · ' + new Date(v.date + 'T12:00').toLocaleDateString('pt-BR') : ''}</small></h4>
+      ${(v.sections || []).map(sc => `<p class="nrt-novt">${esc(sc.t)}</p><ul>${(sc.items || []).map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}</section>`).join('')}</div>
+    <button class="nrt-pri" data-a="ok">Entendi</button>`, true);
+  el.onclick = e => { if (e.target === el) closeOv('nrt-nov'); };
+  el.querySelector('[data-a="ok"]').onclick = () => closeOv('nrt-nov');
+}
 function whatsNew() {
   const last = LS.get('nrt-ver', null);
   LS.set('nrt-ver', CFG.version);
   if (!last || last === CFG.version) return;
-  fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(v => {
-    const notes = (v.notes || []).slice(0, 4).map(n => `• ${esc(n)}`).join('<br>');
-    bar(`<span><b>Noden atualizado para ${esc(CFG.version)}</b>${notes ? '<br><small>' + notes + '</small>' : ''}</span>`, [{ t: 'OK' }]);
-  }).catch(() => toast('Noden atualizado para ' + CFG.version));
+  if (document.getElementById('nrt-welcome')) return;
+  novidadesDialog(last).catch(() => toast('Noden atualizado para ' + CFG.version));
 }
+
+/* ---------- boas-vindas para quem chega ---------- */
+const WSLIDES = [
+  { i: '👋', t: 'Bem-vindo ao Noden', d: 'Notas, finanças, agenda e planilhas num lugar só, no celular e no PC. Tudo que você escreve fica salvo na hora.' },
+  { i: '✍️', t: 'Escreva do seu jeito', d: 'Digite <b>/</b> numa linha para abrir o menu de blocos. Selecione uma palavra para marcar, mudar a cor ou criar uma subpágina. Dois colchetes ligam uma página na outra.' },
+  { i: '✨', t: 'Uma IA do seu lado', d: 'Abra o painel <b>IA</b> para resumir, organizar, criar páginas e lançar dinheiro. Escolha a IA que preferir. O Gemini tem uso grátis.', btn: ['ai', 'Escolher minha IA'] },
+  { i: '🔄', t: 'Sempre sincronizado', d: 'Use no celular e no PC com a mesma conta. Sem internet também funciona: tudo sobe quando a conexão voltar. Para ver tudo que dá para fazer, abra o <b>Guia do Noden</b>.' }
+];
+function welcome(step = 0) {
+  const sl = WSLIDES[step], last = step === WSLIDES.length - 1;
+  const el = overlay('nrt-welcome', `<div class="nrt-wel"><div class="nrt-weli" aria-hidden="true">${sl.i}</div><b>${sl.t}</b><p>${sl.d}</p>
+    ${sl.btn ? `<button class="nrt-sec" data-a="${sl.btn[0]}" style="margin-top:4px">${sl.btn[1]}</button>` : ''}
+    <div class="nrt-dots" aria-label="Passo ${step + 1} de ${WSLIDES.length}">${WSLIDES.map((_, k) => `<i class="${k === step ? 'on' : ''}"></i>`).join('')}</div></div>
+    <div class="nrt-row">${step ? '<button class="nrt-sec" data-a="back">Voltar</button>' : '<button class="nrt-sec" data-a="skip">Pular</button>'}
+    <button class="nrt-pri" data-a="next">${last ? 'Abrir o guia' : 'Próximo'}</button></div>
+    ${last ? '<div class="nrt-foot" style="justify-content:center"><button class="nrt-lnk" data-a="done">Começar sem o guia</button></div>' : ''}`, true);
+  const end = openGuide => { closeOv('nrt-welcome'); LS.set('nrt-welcomed', 1); if (mode === 'cloud') store.put('_me', 'welcome', { at: Date.now() }); try { window.nodenGuide && window.nodenGuide({ open: openGuide, onlyIfEmpty: !openGuide }); } catch (e) {} };
+  el.querySelector('[data-a="next"]').onclick = () => last ? end(true) : welcome(step + 1);
+  el.querySelector('[data-a="back"]')?.addEventListener('click', () => welcome(step - 1));
+  el.querySelector('[data-a="skip"]')?.addEventListener('click', () => end(false));
+  el.querySelector('[data-a="done"]')?.addEventListener('click', () => end(false));
+  el.querySelector('[data-a="ai"]')?.addEventListener('click', () => aiDialog());
+  setTimeout(() => el.querySelector('[data-a="next"]')?.focus(), 30);
+}
+async function maybeWelcome() {
+  if (LS.get('nrt-welcomed', 0)) return;
+  if (mode === 'cloud') {
+    const fresh = user && user.created_at && Date.now() - Date.parse(user.created_at) < 3 * 864e5;
+    let seen = false; try { const d = await store.collection('_me').doc('welcome').get(); seen = d.exists && !!d.data(); } catch (e) {}
+    if (seen || !fresh) { LS.set('nrt-welcomed', 1); return; }
+  } else if ((window.nodenPageCount ? window.nodenPageCount() : 0) > 0) { LS.set('nrt-welcomed', 1); return; }
+  LS.set('nrt-ver', CFG.version);
+  welcome(0);
+}
+ready.then(() => setTimeout(maybeWelcome, 1800));
 setTimeout(() => { whatsNew(); checkUpdate(); }, 5000);
 setInterval(() => checkUpdate(), 30 * 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (checkUpdate.t || 0) > 10 * 60000) { checkUpdate.t = Date.now(); checkUpdate(); } });
@@ -1261,7 +1315,8 @@ function settingsHTML() {
   return `<div class="nrt-set"><div class="setg"><b>Conta e sincronização</b>${acct}</div>${pl}
   <div class="setg"><b>Inteligência artificial</b><div class="nrt-line"><span data-nrt-ai>${esc(aiLabel())}</span><button class="sm out" data-rt="ai">${aiGet()?.key ? 'Trocar' : 'Configurar'}</button></div></div>
   <div class="setg"><b>Módulos extras</b><div class="nrt-line"><span>Oficina: clientes, carros e ordens de serviço</span><button class="sm out" data-rt="mod-ofi">${MODS.ofi ? 'Desligar' : 'Ligar'}</button></div></div>
-  <div class="setg"><b>Atualizações</b><div class="nrt-line"><span>Noden ${esc(CFG.version)}${isAndroid ? ' · app do celular' : isExe ? ' · app do PC' : ''}</span><button class="sm out" data-rt="upd">Procurar atualização</button></div></div></div>`;
+  <div class="setg"><b>Atualizações</b><div class="nrt-line"><span>Noden ${esc(CFG.version)}${isAndroid ? ' · app do celular' : isExe ? ' · app do PC' : ''}</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-rt="nov">Novidades</button><button class="sm out" data-rt="upd">Procurar atualização</button></span></div></div>
+  <div class="setg"><b>Ajuda</b><div class="nrt-line"><span>Tudo que dá para fazer no Noden</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-rt="guide">Abrir o guia</button><button class="sm out" data-rt="welcome">Ver boas-vindas</button></span></div></div></div>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-rt]'); if (!b) return;
@@ -1271,6 +1326,9 @@ document.addEventListener('click', e => {
   else if (a === 'sync') { store.resync(); toast('Sincronizando…'); }
   else if (a === 'login') { LS.del('noden-rt-mode'); loginUI('in'); }
   else if (a === 'upd') checkUpdate(true);
+  else if (a === 'nov') novidadesDialog();
+  else if (a === 'guide') { try { window.nodenGuide && window.nodenGuide({ open: true }); } catch (e) {} }
+  else if (a === 'welcome') welcome(0);
   else if (a === 'mod-ofi') { MODS.ofi = !MODS.ofi; LS.set('noden-mods', MODS); toast(MODS.ofi ? 'Oficina ligada. Reabrindo…' : 'Oficina desligada. Reabrindo…'); setTimeout(() => location.reload(), 900); }
   else if (a === 'pinreset') pinReset();
   else if (a === 'admin') adminPanel();
