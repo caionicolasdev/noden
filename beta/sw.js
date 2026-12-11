@@ -1,7 +1,7 @@
 /* Noden service worker: abre sem internet, pega versão nova quando tem internet,
    e entrega fotos/toques (/_blob/ID) do aparelho ou da nuvem da pessoa. */
 const CH = '-beta';
-const V = 'noden' + CH + '-2.0.6-beta';
+const V = 'noden' + CH + '-2.0.7-beta';
 const BLOBS = 'noden-blobs' + CH;
 const MINE = CH ? /^noden-beta-\d/ : /^noden-\d/;
 const CORE = ['./', 'index.html', 'config.js', 'runtime.js', 'supabase.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'wordmark.png', 'splash.gif', 'splash-end.png', 'splash-last.png'];

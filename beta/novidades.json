@@ -1,5 +1,30 @@
 [
  {
+  "version": "2.0.7",
+  "date": "2026-12-11",
+  "title": "Noden Estúdio",
+  "sections": [
+   {
+    "t": "Estúdio",
+    "items": [
+     "Novo editor de design: apresentações, posts, stories, folhas A4, logos, banners e capas de vídeo",
+     "Modelos prontos em 8 temas, formas, linhas e setas, molduras e grades de fotos, mais de 2 mil ícones e QR code",
+     "Texto com 20 fontes, cores, sombra, contorno e fundo; fotos com enquadrar, filtros e ajustes",
+     "Camadas, agrupar, alinhar, travar, transparência, guias que encaixam e desfazer",
+     "Kit da marca com suas cores, letras e logos",
+     "Abra pelo botão Estúdio nas Ferramentas ou digite / numa página"
+    ]
+   },
+   {
+    "t": "Seus dados",
+    "items": [
+     "Quem guarda tudo só no aparelho recebe um lembrete para fazer backup",
+     "Quando o teste grátis acaba, o app mostra até quando a cópia na nuvem fica guardada"
+    ]
+   }
+  ]
+ },
+ {
   "version": "2.0.6",
   "date": "2026-12-11",
   "title": "Botão voltar do celular",

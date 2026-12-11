@@ -502,6 +502,7 @@ const assets = {
 /* ---------- downloads ---------- */
 const downloads = {
   async save({ filename, data, mimeType }) {
+    if (/^noden-backup-/.test(filename || '')) LS.set('nrt-bk-last', Date.now());
     let blob = data instanceof Blob ? data : (data instanceof ArrayBuffer || ArrayBuffer.isView(data)) ? new Blob([data], { type: mimeType || 'application/octet-stream' }) : new Blob([String(data ?? '')], { type: mimeType || 'text/plain;charset=utf-8' });
     const u = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = u; a.download = filename || 'arquivo'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
@@ -825,7 +826,8 @@ function onAcc(was, now) {
   if (was && was.sync === false && now.sync) { toast('Sincronização liberada'); store.resync(); drainUploads(); }
   if (now.sync === false && Date.now() - (LS.get('nrt-paused-at', 0) || 0) > 12 * 36e5) {
     LS.set('nrt-paused-at', Date.now());
-    bar(`<span><b>Sincronização pausada.</b> O Noden continua funcionando neste aparelho; para sincronizar com os outros, ${now.access === 'blocked' ? 'fale com o suporte' : 'assine'}.</span>`,
+    const ku = cloudUntil();
+    bar(`<span><b>Sincronização pausada.</b> O Noden continua funcionando neste aparelho; para sincronizar com os outros, ${now.access === 'blocked' ? 'fale com o suporte' : 'assine'}.${ku > Date.now() ? ` A cópia na nuvem fica guardada até ${fdate(ku)}.` : ''}</span>`,
       [...(now.access !== 'blocked' ? [{ t: 'Ver planos', fn: () => plansDialog() }] : []), { t: '✕', x: 1, aria: 'Fechar' }]);
   }
 }
@@ -903,8 +905,12 @@ function planText() {
   if (acc.access === 'free') return 'Sincronização liberada (cortesia)';
   if (acc.access === 'paid' && acc.sync) return acc.paid_until ? 'Assinatura ativa até ' + fdate(acc.paid_until) + disc : 'Noden Pro para sempre';
   if (acc.access === 'trial' && acc.sync) { const d = Math.max(1, Math.ceil((Date.parse(acc.trial_until) - Date.now()) / DAY)); return `Teste grátis: falta${d === 1 ? '' : 'm'} ${d} dia${d === 1 ? '' : 's'}` + disc; }
-  return '<b>Sincronização pausada</b>: o app funciona neste aparelho, mas não sincroniza' + disc;
+  return '<b>Sincronização pausada</b>: o app funciona neste aparelho, mas não sincroniza' + disc + cloudKeep();
 }
+/* teste acabou sem assinatura: a cópia na nuvem fica guardada 30 dias e depois é apagada (o aparelho continua com tudo) */
+const KEEP_DAYS = 30;
+function cloudUntil() { return acc && acc.access === 'trial' && acc.charge && !acc.sync && acc.trial_until ? Date.parse(acc.trial_until) + KEEP_DAYS * DAY : 0; }
+function cloudKeep() { const t = cloudUntil(); if (!t) return ''; return t > Date.now() ? `<br>A cópia na nuvem fica guardada até <b>${fdate(t)}</b>. Depois disso, suas notas ficam só neste aparelho.` : '<br>A cópia na nuvem já foi apagada ou será apagada em breve. Suas notas continuam neste aparelho.'; }
 function planButtons() {
   if (!acc || acc.admin || !acc.charge || acc.access === 'free' || acc.access === 'blocked' || (acc.access === 'paid' && !acc.paid_until && acc.sync)) return '';
   const show = !acc.sync || acc.access === 'trial' || (acc.paid_until && Date.parse(acc.paid_until) - Date.now() < 15 * DAY);
@@ -1217,6 +1223,24 @@ admCss2.textContent = `
 #nrt-adm-c .nrt-b{max-width:520px}
 `;
 document.documentElement.appendChild(admCss2);
+
+/* ---------- lembrete de backup para quem guarda só neste aparelho ---------- */
+function backupReminder() {
+  const onlyHere = mode !== 'cloud' || (acc && acc.sync === false && !acc.admin);
+  if (!onlyHere) return;
+  const now = Date.now(), first = LS.get('nrt-bk-first', 0);
+  if (!first) { LS.set('nrt-bk-first', now); return; }
+  if (now - first < 3 * DAY) return;
+  if (now - Math.max(LS.get('nrt-bk-last', 0), LS.get('nrt-bk-ask', 0)) < 14 * DAY) return;
+  if (document.getElementById('nrt-bar') || document.querySelector('#modBox .mod')) return;
+  LS.set('nrt-bk-ask', now);
+  bar(`<span><b>Suas notas estão só neste aparelho.</b> Se ele quebrar ou você limpar o navegador, elas se perdem. Faça um backup de vez em quando${sb ? ' ou assine para guardar na nuvem' : ''}.</span>`,
+    [{ t: 'Fazer backup', fn: () => { try { window.saveBackup(); } catch (e) { toast('Abra Ajustes → Seus dados para fazer o backup'); } } },
+     ...(sb && mode === 'cloud' && acc && acc.access !== 'blocked' ? [{ t: 'Ver planos', fn: () => plansDialog() }] : []),
+     { t: '✕', x: 1, aria: 'Fechar' }]);
+}
+setTimeout(backupReminder, 90000);
+setInterval(() => { if (!document.hidden) backupReminder(); }, 6 * 36e5);
 
 async function exportAll() {
   const out = {};
