@@ -68,6 +68,7 @@ css.textContent = `
 .nrt-pri,.nrt-sec{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;cursor:pointer;padding:12px;border-radius:10px;font-weight:650;margin-top:14px}
 .nrt-pri{background:var(--acc,#fff);color:var(--on,#000)}
 .nrt-pri[disabled]{opacity:.5;pointer-events:none}
+button.nrt-pri:hover,a.nrt-pri:hover{background:var(--acc,#fff);filter:brightness(.9)}button.nrt-sec:hover{background:var(--hov,rgba(255,255,255,.06))}button.nrt-lnk:hover{background:none;color:var(--ink,#eee)}#nrt-tip button.nrt-pri:hover{background:var(--acc,#fff)}
 .nrt-sec{border:1px solid var(--line,#333)}
 .nrt-row{display:flex;gap:8px}.nrt-row>*{flex:1}
 .nrt-lnk{all:unset;cursor:pointer;color:var(--mute,#9a9a9a);font-size:13px;text-decoration:underline;text-underline-offset:3px}
@@ -91,6 +92,9 @@ css.textContent = `
 .nrt-welm .nrt-b{position:relative;max-width:460px}
 .nrt-x{all:unset;cursor:pointer;position:absolute;right:12px;top:10px;width:30px;height:30px;display:grid;place-items:center;border-radius:8px;color:var(--mute,#999);font-size:15px}.nrt-x:hover{background:var(--hov,rgba(255,255,255,.06))}
 .mk{margin:2px auto 14px;max-width:340px;border:1px solid var(--line,#333);border-radius:14px;padding:14px;background:var(--side,#1a1a1a);text-align:left;font-size:13px;color:var(--ink,#eee);min-height:120px;box-sizing:border-box}
+.mk-i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-3px}
+.mk-tiles .mk-i{width:22px;height:22px}.mk-menu b .mk-i{width:15px;height:15px}.mk-chip .mk-i,.mk-card .mk-i{width:14px;height:14px}.mk-arrows .mk-i{width:26px;height:26px}
+.nrt-promo .mk-i{width:16px;height:16px;vertical-align:-2px}
 .mk-hello{display:grid;place-items:center;gap:12px;text-align:center}.mk-logo svg{width:46px;height:46px}
 .mk-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}.mk-tiles span{display:grid;gap:2px;place-items:center;font-size:20px;border:1px solid var(--line,#333);border-radius:10px;padding:8px 2px}.mk-tiles i{font-style:normal;font-size:10.5px;color:var(--mute,#999)}
 .mk-line{font-size:14px;padding:4px 2px}.mk-line.big{font-size:15px}.mk-cur{font-weight:800;color:var(--acc,#fff);animation:mkb 1s steps(2) infinite}.mk-ph{color:var(--mute,#777);margin-left:4px}
@@ -858,7 +862,7 @@ async function plansDialog() {
     }).join('');
     const anyPromo = PLANS.some(([k]) => { const i = priceInfo(S, k); return i && i.promo; });
     const el = overlay('nrt-plans', `<b style="font-size:19px">Planos do Noden</b><p class="nrt-h" style="margin-top:4px">Sincronize suas notas entre celular e PC. Sem plano, o Noden continua funcionando no aparelho.</p>
-      ${anyPromo ? `<div class="nrt-promo">🔥 ${esc(S.promo_label || 'Promoção')}${S.promo_until ? ' · até ' + fdt(S.promo_until) : ''}</div>` : ''}
+      ${anyPromo ? `<div class="nrt-promo"><svg class="mk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 1-6 1-9z"/></svg> ${esc(S.promo_label || 'Promoção')}${S.promo_until ? ' · até ' + fdt(S.promo_until) : ''}</div>` : ''}
       ${cards ? `<div class="nrt-plans">${cards}</div>` : `<div class="nrt-msg">Os planos ainda não foram cadastrados.</div><button class="nrt-pri" data-buy="ask">Falar com o suporte</button>`}
       <div class="nrt-cup">${acc?.coupon && acc.coupon_pct ? `<span>Cupom <b>${esc(acc.coupon)}</b> aplicado: ${acc.coupon_pct}%${acc.coupon_plans && acc.coupon_plans.length < 3 ? ' (' + acc.coupon_plans.map(x => ({ month: 'mensal', year: 'anual', life: 'definitivo' }[x])).join(', ') + ')' : ''}</span><button class="nrt-lnk" data-a="nocup">tirar</button>`
         : `<input id="nrtCup" placeholder="Tem cupom?" autocomplete="off" autocapitalize="characters" aria-label="Código do cupom"><button class="nrt-sec" data-a="cup" style="margin:0;width:auto;padding:10px 14px">Aplicar</button>`}</div>
@@ -1297,15 +1301,17 @@ function whatsNew() {
 }
 
 /* ---------- boas-vindas para quem chega ---------- */
-/* desenhos simples do app, feitos com HTML, para cada passo */
+/* desenhos simples do app, feitos com HTML, para cada passo (ícones iguais aos do app) */
+const IC = { note: 'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5', money: 'M3 6h18v12H3zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6 9v.01M18 15v.01', cal: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4', grid: 'M3 4h18v16H3zM3 9.5h18M3 15h18M9 4v16M15 4v16', doc: 'M6 3h9l4 4v14H6zM14 3v5h5', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2', box: 'M4 4h16v16H4z', list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01', fire: 'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 1-6 1-9z', sync: 'M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4' };
+const ic = (k, c = '') => `<svg class="mk-i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 const MK = {
-  hello: `<div class="mk mk-hello"><div class="mk-logo"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#nlogo"/></svg></div><div class="mk-tiles"><span>📝<i>Notas</i></span><span>💰<i>Finanças</i></span><span>📅<i>Agenda</i></span><span>📊<i>Planilhas</i></span></div></div>`,
-  slash: `<div class="mk"><div class="mk-line"><span class="mk-cur">/</span><span class="mk-ph">digite para filtrar…</span></div><div class="mk-menu"><div class="on"><b>H1</b>Título 1</div><div><b>•</b>Lista</div><div><b>☐</b>Tarefa</div><div><b>▦</b>Tabela</div><div><b>📅</b>Calendário</div></div></div>`,
+  hello: `<div class="mk mk-hello"><div class="mk-logo"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#nlogo"/></svg></div><div class="mk-tiles"><span>${ic('note')}<i>Notas</i></span><span>${ic('money')}<i>Finanças</i></span><span>${ic('cal')}<i>Agenda</i></span><span>${ic('grid')}<i>Planilhas</i></span></div></div>`,
+  slash: `<div class="mk"><div class="mk-line"><span class="mk-cur">/</span><span class="mk-ph">digite para filtrar…</span></div><div class="mk-menu"><div class="on"><b>H1</b>Título 1</div><div><b>${ic('list')}</b>Lista</div><div><b>${ic('box')}</b>Tarefa</div><div><b>${ic('grid')}</b>Tabela</div><div><b>${ic('cal')}</b>Calendário</div></div></div>`,
   select: `<div class="mk"><div class="mk-line big">O turbo aumenta a <span class="mk-sel">potência</span> do motor</div><div class="mk-bar"><span>Subpágina</span><span>Marcar</span><span class="on"><u>A</u> Cor</span><span>Nota</span></div><div class="mk-cols"><i style="background:#e5484d"></i><i style="background:#f76b15"></i><i style="background:#30a46c"></i><i style="background:#3e8ed0"></i><i style="background:#8e4ec6"></i></div></div>`,
-  link: `<div class="mk mk-links"><span class="mk-chip">📄 Projeto</span><svg viewBox="0 0 120 40" aria-hidden="true"><path d="M5 20 C 40 0, 80 40, 115 20" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="4 4"/></svg><span class="mk-chip">📄 Ideias</span><div class="mk-line" style="margin-top:12px">Ver as ideias em <span class="mk-wl">Ideias</span></div></div>`,
-  tools: `<div class="mk mk-tools"><div class="mk-card"><small>Saldo do mês</small><b style="color:#30a46c">R$ 2.350,00</b><div class="mk-bars"><i style="height:60%"></i><i style="height:35%"></i><i style="height:80%"></i><i style="height:50%"></i></div></div><div class="mk-card mk-grid"><span></span><span>A</span><span>B</span><span>1</span><span>Luz</span><span>200</span><span>2</span><span>Total</span><span class="f">=SOMA</span></div><div class="mk-card"><small>Amanhã · 9:00</small><b>⏰ Cliente</b><small>📄 PDF vira página</small></div></div>`,
+  link: `<div class="mk mk-links"><span class="mk-chip">${ic('doc')} Projeto</span><svg viewBox="0 0 120 40" aria-hidden="true"><path d="M5 20 C 40 0, 80 40, 115 20" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="4 4"/></svg><span class="mk-chip">${ic('doc')} Ideias</span><div class="mk-line" style="margin-top:12px">Ver as ideias em <span class="mk-wl">Ideias</span></div></div>`,
+  tools: `<div class="mk mk-tools"><div class="mk-card"><small>Saldo do mês</small><b style="color:#30a46c">R$ 2.350,00</b><div class="mk-bars"><i style="height:60%"></i><i style="height:35%"></i><i style="height:80%"></i><i style="height:50%"></i></div></div><div class="mk-card mk-grid"><span></span><span>A</span><span>B</span><span>1</span><span>Luz</span><span>200</span><span>2</span><span>Total</span><span class="f">=SOMA</span></div><div class="mk-card"><small>Amanhã · 9:00</small><b>${ic('clock')} Cliente</b><small>${ic('doc')} PDF vira página</small></div></div>`,
   ai: `<div class="mk mk-ai"><div class="mk-msg me">Resume esta página</div><div class="mk-msg">Claro! São 3 pontos principais: …</div><div class="mk-pills"><span>Gemini</span><span>ChatGPT</span><span>Claude</span><span>+</span></div></div>`,
-  sync: `<div class="mk mk-sync"><div class="mk-phone"><i></i><i></i><i></i></div><div class="mk-arrows">⇄</div><div class="mk-pc"><i></i><i></i><i></i><i></i></div><div class="mk-keys"><kbd>Ctrl</kbd>+<kbd>K</kbd> busca · <kbd>Alt</kbd>+<kbd>N</kbd> lançar · botão <kbd>+</kbd> rápido</div></div>`
+  sync: `<div class="mk mk-sync"><div class="mk-phone"><i></i><i></i><i></i></div><div class="mk-arrows">${ic('sync')}</div><div class="mk-pc"><i></i><i></i><i></i><i></i></div><div class="mk-keys"><kbd>Ctrl</kbd>+<kbd>K</kbd> busca · <kbd>Alt</kbd>+<kbd>N</kbd> lançar · botão <kbd>+</kbd> rápido</div></div>`
 };
 const WSLIDES = [
   { mk: 'hello', t: 'Bem-vindo ao Noden', d: 'Notas, finanças, agenda e planilhas num lugar só. Tudo que você escreve fica salvo na hora, no celular e no PC.' },
@@ -1342,7 +1348,7 @@ const $q = s => document.querySelector(s);
 const narrow = () => innerWidth <= 760;
 let TT = null; // {i, pc, t}
 const TOUR = [
-  { t: 'Crie sua primeira página', d: () => narrow() && !vis($q('#newRoot')) ? 'Toque no menu ☰ e depois no <b>+</b> ao lado de “Páginas”.' : 'Toque no <b>+</b> ao lado de “Páginas”.', el: () => vis($q('#newRoot')) ? $q('#newRoot') : $q('#menuBtn'), start: () => { TT.pc = window.nodenPageCount ? window.nodenPageCount() : 0; }, done: () => (window.nodenPageCount ? window.nodenPageCount() : 0) > TT.pc && vis($q('#pageView')) },
+  { t: 'Crie sua primeira página', d: () => narrow() && !vis($q('#newRoot')) ? 'Toque no menu (os três tracinhos no canto) e depois no <b>+</b> ao lado de “Páginas”.' : 'Toque no <b>+</b> ao lado de “Páginas”.', el: () => vis($q('#newRoot')) ? $q('#newRoot') : $q('#menuBtn'), start: () => { TT.pc = window.nodenPageCount ? window.nodenPageCount() : 0; }, done: () => (window.nodenPageCount ? window.nodenPageCount() : 0) > TT.pc && vis($q('#pageView')) },
   { t: 'Dê um nome', d: 'Escreva o nome da página, por exemplo “Minhas ideias”.', el: () => $q('#title'), done: () => ($q('#title')?.value || '').trim().length >= 3 && document.activeElement !== $q('#title'), next: true },
   { t: 'Abra o menu /', d: 'Toque na primeira linha embaixo do título e digite <b>/</b>.', el: () => $q('#blocks'), done: () => vis($q('#pop')) && $q('#pop').querySelectorAll('[data-mi]').length > 0 },
   { t: 'Escolha um bloco', d: 'Escolha <b>Lista</b>, por exemplo. Dá para filtrar digitando.', el: () => $q('#pop'), done: () => !vis($q('#pop')) },
