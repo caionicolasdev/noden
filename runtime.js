@@ -776,15 +776,69 @@ function onAcc(was, now) {
   if (was && was.sync === false && now.sync) { toast('Sincronização liberada'); store.resync(); drainUploads(); }
   if (now.sync === false && Date.now() - (LS.get('nrt-paused-at', 0) || 0) > 12 * 36e5) {
     LS.set('nrt-paused-at', Date.now());
-    const buy = buyLink();
     bar(`<span><b>Sincronização pausada.</b> O Noden continua funcionando neste aparelho; para sincronizar com os outros, ${now.access === 'blocked' ? 'fale com o suporte' : 'assine'}.</span>`,
-      [...(buy && now.access !== 'blocked' ? [{ t: 'Assinar', fn: () => openLink(buy) }] : []), { t: '✕', x: 1, aria: 'Fechar' }]);
+      [...(now.access !== 'blocked' ? [{ t: 'Ver planos', fn: () => plansDialog() }] : []), { t: '✕', x: 1, aria: 'Fechar' }]);
   }
 }
-function buyLink() {
-  if (!acc || !acc.buy_url) return '';
-  const u = acc.buy_url;
-  return u + (u.includes('?') ? '&' : '?') + 'email=' + encodeURIComponent(user?.email || '') + (acc.discount ? '&desconto=' + acc.discount : '');
+const PLANS = [['month', 'Mensal', 'por mês'], ['year', 'Anual', 'por ano'], ['life', 'Definitivo', 'pagamento único']];
+const money = v => v == null || v === '' ? '' : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const numBR = x => { x = String(x ?? '').trim().replace(/^R\$\s*/, ''); if (!x) return null; const n = parseFloat(/,/.test(x) ? x.replace(/\./g, '').replace(',', '.') : x); return isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null; };
+const promoOn = S => !S.promo_until || Date.parse(S.promo_until) > Date.now();
+function priceInfo(S, k) {
+  const base = S['price_' + k] == null ? null : +S['price_' + k]; if (base == null) return null;
+  const pv = S['promo_' + k] == null ? null : +S['promo_' + k], promo = pv != null && pv < base && promoOn(S), cur = promo ? pv : base;
+  const cp = acc && acc.coupon_pct && (!acc.coupon_plans || acc.coupon_plans.includes(k)) ? +acc.coupon_pct : 0, dp = +(acc?.discount || 0), pct = Math.max(cp, dp);
+  return { base, promo, cur, pct, fin: Math.round(cur * (100 - pct)) / 100, why: !pct ? '' : cp >= dp ? 'cupom ' + acc.coupon : 'seu desconto', link: pct ? '' : (promo && S['plink_' + k]) || S['link_' + k] || '' };
+}
+function contactBuy(S, txt) {
+  const sp = String(S.support || '').trim(), d = sp.replace(/\D/g, '');
+  if (/^https?:\/\//.test(sp)) return openLink(sp);
+  if (sp.includes('@')) return openLink(`mailto:${sp}?subject=${encodeURIComponent('Assinatura do Noden')}&body=${encodeURIComponent(txt)}`);
+  if (d.length >= 10) return openLink(`https://wa.me/${d.length <= 11 ? '55' + d : d}?text=${encodeURIComponent(txt)}`);
+  toast('Ainda não tem contato para pagamento. Tente mais tarde.');
+}
+async function plansDialog() {
+  let S;
+  try { const r = await sb.from('noden_settings').select('*').eq('id', 1).single(); if (r.error) throw r.error; S = r.data; }
+  catch (e) { toast('Precisa de internet para ver os planos'); return; }
+  await ping(0);
+  const draw = (msgHTML) => {
+    const pm = S.price_month == null ? null : +S.price_month;
+    const cards = PLANS.map(([k, n, per]) => {
+      const i = priceInfo(S, k); if (!i) return '';
+      const save = k === 'year' && pm ? Math.round((1 - i.fin / (pm * 12)) * 100) : 0;
+      return `<div class="nrt-plan${k === 'year' ? ' best' : ''}"><div class="nrt-plh"><b>${n}</b>${save >= 5 ? `<span class="nrt-tag">economize ${save}%</span>` : ''}</div>
+        <div class="nrt-pr">${i.promo || i.pct ? `<s>${money(i.base)}</s> ` : ''}<strong>${money(i.fin)}</strong> <small>${per}</small></div>
+        ${k === 'year' ? `<small class="nrt-h">equivale a ${money(i.fin / 12)} por mês</small>` : ''}${i.pct ? `<small class="nrt-h">${i.pct}% de desconto (${esc(i.why)})</small>` : ''}
+        <button class="nrt-pri" data-buy="${k}">Assinar ${n.toLowerCase()}</button></div>`;
+    }).join('');
+    const anyPromo = PLANS.some(([k]) => { const i = priceInfo(S, k); return i && i.promo; });
+    const el = overlay('nrt-plans', `<b style="font-size:19px">Planos do Noden</b><p class="nrt-h" style="margin-top:4px">Sincronize suas notas entre celular e PC. Sem plano, o Noden continua funcionando no aparelho.</p>
+      ${anyPromo ? `<div class="nrt-promo">🔥 ${esc(S.promo_label || 'Promoção')}${S.promo_until ? ' · até ' + fdt(S.promo_until) : ''}</div>` : ''}
+      ${cards ? `<div class="nrt-plans">${cards}</div>` : `<div class="nrt-msg">Os planos ainda não foram cadastrados.</div><button class="nrt-pri" data-buy="ask">Falar com o suporte</button>`}
+      <div class="nrt-cup">${acc?.coupon && acc.coupon_pct ? `<span>Cupom <b>${esc(acc.coupon)}</b> aplicado: ${acc.coupon_pct}%${acc.coupon_plans && acc.coupon_plans.length < 3 ? ' (' + acc.coupon_plans.map(x => ({ month: 'mensal', year: 'anual', life: 'definitivo' }[x])).join(', ') + ')' : ''}</span><button class="nrt-lnk" data-a="nocup">tirar</button>`
+        : `<input id="nrtCup" placeholder="Tem cupom?" autocomplete="off" autocapitalize="characters" aria-label="Código do cupom"><button class="nrt-sec" data-a="cup" style="margin:0;width:auto;padding:10px 14px">Aplicar</button>`}</div>
+      <div id="nrtMsg">${msgHTML || ''}</div>
+      <p class="nrt-h" style="font-size:12.5px;margin-top:10px">Pague com o mesmo e-mail da sua conta (${esc(user?.email || '')}). Depois de pagar, a liberação pode levar algumas horas: toque em “Já paguei, verificar” nos Ajustes.</p>
+      <div class="nrt-foot"><span></span><button class="nrt-lnk" data-a="close">Fechar</button></div>`, true);
+    el.onclick = e => { if (e.target === el) closeOv('nrt-plans'); };
+    el.querySelector('[data-a="close"]').onclick = () => closeOv('nrt-plans');
+    el.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
+      const k = b.dataset.buy, i = k === 'ask' ? null : priceInfo(S, k), n = (PLANS.find(x => x[0] === k) || [])[1] || '';
+      if (i && i.link) return openLink(i.link);
+      contactBuy(S, i ? `Olá! Quero assinar o Noden no plano ${n.toLowerCase()} por ${money(i.fin)}${i.pct ? ` (${i.pct}% de desconto${acc.coupon && i.why.startsWith('cupom') ? ', cupom ' + acc.coupon : ''})` : ''}. Meu e-mail no app: ${user?.email || ''}` : `Olá! Quero assinar o Noden. Meu e-mail no app: ${user?.email || ''}`);
+    });
+    const apply = async code => {
+      const { data, error } = await sb.rpc('noden_coupon_apply', { c: code });
+      if (error || !data) return draw(`<div class="nrt-msg bad">${esc(error ? error.message : 'Não consegui aplicar')}</div>`);
+      if (!data.ok) return draw(`<div class="nrt-msg bad">${esc(data.msg)}</div>`);
+      await ping(0); draw(code ? `<div class="nrt-msg">Cupom aplicado!</div>` : '');
+    };
+    el.querySelector('[data-a="cup"]')?.addEventListener('click', () => { const c = el.querySelector('#nrtCup').value.trim(); if (c) apply(c); });
+    el.querySelector('#nrtCup')?.addEventListener('keydown', e => { if (e.key === 'Enter') { const c = e.target.value.trim(); if (c) apply(c); } });
+    el.querySelector('[data-a="nocup"]')?.addEventListener('click', () => apply(''));
+  };
+  draw();
 }
 function openLink(u) {
   try { if (isExe && window.nodenOpen) { window.nodenOpen(u); return; } } catch (e) {}
@@ -800,13 +854,12 @@ function planText() {
   if (acc.access === 'free') return 'Sincronização liberada (cortesia)';
   if (acc.access === 'paid' && acc.sync) return acc.paid_until ? 'Assinatura ativa até ' + fdate(acc.paid_until) + disc : 'Noden Pro para sempre';
   if (acc.access === 'trial' && acc.sync) { const d = Math.max(1, Math.ceil((Date.parse(acc.trial_until) - Date.now()) / DAY)); return `Teste grátis: falta${d === 1 ? '' : 'm'} ${d} dia${d === 1 ? '' : 's'}` + disc; }
-  return '<b>Sincronização pausada</b>: o app funciona neste aparelho, mas não sincroniza' + (acc.price ? ` · ${esc(acc.price)}` : '') + disc;
+  return '<b>Sincronização pausada</b>: o app funciona neste aparelho, mas não sincroniza' + disc;
 }
 function planButtons() {
-  if (!acc || acc.admin || !acc.charge || acc.access === 'free' || acc.access === 'blocked') return '';
-  const buy = buyLink();
-  const showBuy = buy && (!acc.sync || acc.access === 'trial' || (acc.paid_until && Date.parse(acc.paid_until) - Date.now() < 7 * DAY));
-  return (showBuy ? `<a class="sm out" href="${esc(buy)}" target="_blank" rel="noopener" style="text-decoration:none">${acc.sync ? 'Assinar' : 'Assinar agora'}</a>` : '') +
+  if (!acc || acc.admin || !acc.charge || acc.access === 'free' || acc.access === 'blocked' || (acc.access === 'paid' && !acc.paid_until && acc.sync)) return '';
+  const show = !acc.sync || acc.access === 'trial' || (acc.paid_until && Date.parse(acc.paid_until) - Date.now() < 15 * DAY);
+  return (show ? `<button class="sm out" data-rt="plans">${acc.sync ? 'Ver planos' : 'Assinar'}</button>` : '') +
     (!acc.sync ? '<button class="sm out" data-rt="recheck">Já paguei, verificar</button>' : '');
 }
 setInterval(() => { if (!document.hidden) ping(1); }, 60000);
@@ -874,6 +927,12 @@ admCss.textContent = `
 #nrt-adm .bars i{flex:1;background:var(--acc,#fff);opacity:.8;border-radius:2px 2px 0 0;min-height:1px}
 #nrt-adm .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 #nrt-adm .empty{padding:30px;text-align:center;color:var(--mute,#999)}
+#nrt-adm .pplan{border-top:1px solid var(--line,#333);padding-top:10px;margin-top:10px}
+#nrt-adm .pplan>b{font-size:14px}
+#nrt-adm .cup{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line,#333);font-size:13.5px}
+#nrt-adm .cupp{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}
+#nrt-adm .cupp label{display:flex;gap:6px;align-items:center;color:var(--ink,#eee);font-size:14px;margin:0}
+#nrt-adm .cupp input{width:auto}
 `;
 document.documentElement.appendChild(admCss);
 
@@ -890,15 +949,16 @@ async function adminPanel() {
 async function admLoad() {
   const el = document.getElementById('nrt-adm'); if (!el) return;
   try {
-    const [s, c] = await Promise.all([sb.from('noden_settings').select('*').eq('id', 1).single(), sb.rpc('noden_admin_clients')]);
+    const [s, c, k] = await Promise.all([sb.from('noden_settings').select('*').eq('id', 1).single(), sb.rpc('noden_admin_clients'), sb.rpc('noden_admin_coupons')]);
     if (s.error) throw s.error; if (c.error) throw c.error;
-    adm.set = s.data; adm.list = c.data || [];
+    adm.set = s.data; adm.list = c.data || []; adm.cup = k.error ? null : (k.data || []);
   } catch (e) {
     el.querySelector('.w').innerHTML = `<div class="hd"><b>Painel do dono</b><button class="bt" data-x>Fechar</button></div><p class="empty">Não consegui carregar: ${esc(e.message || e)}</p>`;
     el.querySelector('[data-x]').onclick = () => el.remove(); return;
   }
   admDraw();
 }
+const dtl = t => { if (!t) return ''; const d = new Date(t); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
 function admDraw() {
   const el = document.getElementById('nrt-adm'); if (!el || !adm.set) return;
   const S = adm.set, L = adm.list, now = Date.now(), charge = S.charge_sync;
@@ -922,11 +982,32 @@ function admDraw() {
     <p class="hint">${charge ? 'Ligada: sincroniza quem está no teste, pagando, com Pro para sempre ou cortesia. Os outros continuam usando o app no aparelho, sem sincronizar.' : 'Desligada: todo mundo sincroniza de graça (menos quem você bloquear).'}</p>
     <div class="g2">
       <div><label for="as_t">Dias de teste para contas novas</label><input id="as_t" type="number" min="0" max="365" value="${S.trial_days}"></div>
-      <div><label for="as_p">Preço (aparece para o cliente)</label><input id="as_p" placeholder="R$ 9,90 por mês" value="${esc(S.price)}"></div>
-      <div><label for="as_u">Link de pagamento</label><input id="as_u" type="url" placeholder="https://mpago.la/…" value="${esc(S.buy_url)}"></div>
-      <div><label for="as_s">Contato de suporte</label><input id="as_s" placeholder="WhatsApp ou e-mail" value="${esc(S.support)}"></div>
+      <div><label for="as_s">Contato de suporte (WhatsApp ou e-mail)</label><input id="as_s" placeholder="21 99999-9999 ou voce@gmail.com" value="${esc(S.support)}"></div>
     </div>
     <div class="acts"><button class="bt pri" data-a="saveset">Salvar</button></div>
+  </div>
+  <div class="acard"><h3>Planos e preços</h3><p class="hint" style="margin:0 0 4px">Deixe o preço vazio para esconder o plano. Cada plano pode ter um link de pagamento (Mercado Pago, etc.) e um link para o preço de promoção.</p>
+    ${PLANS.map(([k, n]) => `<div class="pplan"><b>${n}</b><div class="g2">
+      <div><label for="pp_${k}">Preço (R$)</label><input id="pp_${k}" inputmode="decimal" placeholder="${k === 'month' ? '9,90' : k === 'year' ? '89,90' : '199,90'}" value="${S['price_' + k] == null ? '' : (+S['price_' + k]).toFixed(2).replace('.', ',')}"></div>
+      <div><label for="pl_${k}">Link de pagamento</label><input id="pl_${k}" type="url" placeholder="https://mpago.la/…" value="${esc(S['link_' + k] || '')}"></div>
+      <div><label for="pm_${k}">Preço na promoção (R$)</label><input id="pm_${k}" inputmode="decimal" placeholder="vazio = sem promoção" value="${S['promo_' + k] == null ? '' : (+S['promo_' + k]).toFixed(2).replace('.', ',')}"></div>
+      <div><label for="pk_${k}">Link do preço de promoção</label><input id="pk_${k}" type="url" placeholder="https://mpago.la/…" value="${esc(S['plink_' + k] || '')}"></div>
+    </div></div>`).join('')}
+    <div class="g2"><div><label for="pr_lb">Nome da promoção</label><input id="pr_lb" placeholder="Black Friday" value="${esc(S.promo_label || '')}"></div>
+      <div><label for="pr_un">Promoção acaba em (vazio = sem fim)</label><input id="pr_un" type="datetime-local" value="${dtl(S.promo_until)}"></div></div>
+    ${S.promo_until && !promoOn(S) ? '<p class="hint">Essa promoção já acabou: os clientes veem o preço normal.</p>' : ''}
+    <div class="acts"><button class="bt pri" data-a="saveplans">Salvar planos</button></div>
+  </div>
+  <div class="acard"><h3>Cupons</h3>
+    ${adm.cup == null ? '<p class="hint">Rode o SQL novo no Supabase para usar cupons.</p>' : (adm.cup.length ? adm.cup.map(c => `<div class="cup"><span><b>${esc(c.code)}</b> · ${c.percent}% · ${c.plans.map(x => ({ month: 'mensal', year: 'anual', life: 'definitivo' }[x])).join(', ')}${c.until ? ' · até ' + fdate(c.until) : ''} · usado ${c.uses}${c.max_uses ? '/' + c.max_uses : ''}${c.until && Date.parse(c.until) < Date.now() ? ' · <i>vencido</i>' : ''}</span><span class="acts" style="margin:0"><button class="bt" data-cp="${esc(c.code)}" data-act="${c.active ? 0 : 1}">${c.active ? 'Pausar' : 'Ativar'}</button><button class="bt bad" data-cd="${esc(c.code)}">Apagar</button></span></div>`).join('') : '<p class="hint">Nenhum cupom ainda.</p>')}
+    ${adm.cup == null ? '' : `<div class="g2" style="margin-top:12px">
+      <div><label for="cn_c">Código</label><input id="cn_c" placeholder="NATAL20" autocapitalize="characters"></div>
+      <div><label for="cn_p">Desconto (%)</label><input id="cn_p" type="number" min="1" max="100" placeholder="20"></div>
+      <div><label for="cn_u">Válido até (vazio = sem fim)</label><input id="cn_u" type="date"></div>
+      <div><label for="cn_m">Limite de pessoas (vazio = sem limite)</label><input id="cn_m" type="number" min="1" placeholder="100"></div>
+    </div>
+    <div class="cupp" role="group" aria-label="Planos do cupom">${PLANS.map(([k, n]) => `<label><input type="checkbox" data-cpl="${k}" checked> ${n}</label>`).join('')}</div>
+    <div class="acts"><button class="bt pri" data-a="newcup">Criar cupom</button></div>`}
   </div>
   <div class="stats">
     ${[['all', 'Clientes'], ['act', 'Usaram em 7 dias'], ['trial', 'Em teste'], ['paid', 'Pagando'], ['life', 'Pro para sempre'], ['free', 'Cortesia'], ['off', 'Sem sincronizar']].map(([k, l]) => `<div class="st"><b>${cnt[k]}</b><small>${l}</small></div>`).join('')}
@@ -934,7 +1015,7 @@ function admDraw() {
   <div class="tools"><input id="as_q" type="search" placeholder="Buscar por e-mail, nome ou observação" value="${esc(adm.q)}" aria-label="Buscar cliente">
     <select id="as_o" aria-label="Ordenar">${[['m30', 'Mais uso (30 dias)'], ['tot', 'Mais uso (total)'], ['last', 'Último acesso'], ['new', 'Mais novos'], ['old', 'Mais antigos']].map(([k, l]) => `<option value="${k}" ${adm.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
   <div class="chips">${[['all', 'Todos'], ['trial', 'Teste'], ['paid', 'Pagando'], ['life', 'Pro para sempre'], ['free', 'Cortesia'], ['off', 'Sem sincronizar'], ['blocked', 'Bloqueados']].map(([k, l]) => `<button data-f="${k}" class="${adm.f === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-  <div class="acard" style="padding:0">${rows.length ? rows.map(c => { const [t, k] = st(c); return `<button class="row" data-u="${c.user_id}"><span class="nm">${esc(c.name || c.email)}${c.name ? ` <small style="color:var(--mute,#999);font-weight:400">${esc(c.email)}</small>` : ''}</span><span class="bd ${k}">${esc(t)}</span><span class="sub">30 dias: ${fmtMin(c.minutes_30d)} em ${c.days_30d} dia${c.days_30d === 1 ? '' : 's'} · total ${fmtMin(c.total_minutes)} · último acesso ${ago(c.last_seen)}${c.discount ? ` · ${c.discount}% desconto` : ''}</span></button>`; }).join('') : '<p class="empty">Nenhum cliente aqui.</p>'}</div>
+  <div class="acard" style="padding:0">${rows.length ? rows.map(c => { const [t, k] = st(c); return `<button class="row" data-u="${c.user_id}"><span class="nm">${esc(c.name || c.email)}${c.name ? ` <small style="color:var(--mute,#999);font-weight:400">${esc(c.email)}</small>` : ''}</span><span class="bd ${k}">${esc(t)}</span><span class="sub">30 dias: ${fmtMin(c.minutes_30d)} em ${c.days_30d} dia${c.days_30d === 1 ? '' : 's'} · total ${fmtMin(c.total_minutes)} · último acesso ${ago(c.last_seen)}${c.discount ? ` · ${c.discount}% desconto` : ''}${c.coupon ? ` · cupom ${esc(c.coupon)}` : ''}</span></button>`; }).join('') : '<p class="empty">Nenhum cliente aqui.</p>'}</div>
   </div>`;
   el.scrollTop = sc;
   el.querySelector('[data-x]').onclick = () => el.remove();
@@ -947,12 +1028,47 @@ function admDraw() {
     toast(on ? 'Cobrança ligada' : 'Cobrança desligada'); admLoad(); ping(0);
   });
   el.querySelector('[data-a="saveset"]').onclick = async () => {
-    const v = { trial_days: Math.max(0, Math.min(365, parseInt(el.querySelector('#as_t').value, 10) || 0)), price: el.querySelector('#as_p').value.trim(), buy_url: el.querySelector('#as_u').value.trim(), support: el.querySelector('#as_s').value.trim(), updated_at: new Date().toISOString() };
-    if (v.buy_url && !/^https:\/\//.test(v.buy_url)) return toast('O link de pagamento precisa começar com https://');
+    const v = { trial_days: Math.max(0, Math.min(365, parseInt(el.querySelector('#as_t').value, 10) || 0)), support: el.querySelector('#as_s').value.trim(), updated_at: new Date().toISOString() };
     const { error } = await sb.from('noden_settings').update(v).eq('id', 1);
     if (error) return toast('Não consegui salvar: ' + error.message);
     toast('Salvo'); admLoad();
   };
+  el.querySelector('[data-a="saveplans"]').onclick = async () => {
+    const v = { updated_at: new Date().toISOString(), promo_label: el.querySelector('#pr_lb').value.trim() };
+    const un = el.querySelector('#pr_un').value; v.promo_until = un ? new Date(un).toISOString() : null;
+    for (const [k, n] of PLANS) {
+      const raw = el.querySelector('#pp_' + k).value, rp = el.querySelector('#pm_' + k).value;
+      v['price_' + k] = numBR(raw); v['promo_' + k] = numBR(rp);
+      if (raw.trim() && v['price_' + k] == null) return toast(`Preço do ${n.toLowerCase()} inválido`);
+      if (rp.trim() && v['promo_' + k] == null) return toast(`Preço de promoção do ${n.toLowerCase()} inválido`);
+      if (v['promo_' + k] != null && v['price_' + k] != null && v['promo_' + k] >= v['price_' + k]) return toast(`A promoção do ${n.toLowerCase()} precisa ser menor que o preço normal`);
+      for (const [f, id] of [['link_', '#pl_'], ['plink_', '#pk_']]) { const u = el.querySelector(id + k).value.trim(); if (u && !/^https:\/\//.test(u)) return toast('Os links precisam começar com https://'); v[f + k] = u; }
+    }
+    const { error } = await sb.from('noden_settings').update(v).eq('id', 1);
+    if (error) return toast('Não consegui salvar: ' + error.message);
+    toast('Planos salvos'); admLoad();
+  };
+  el.querySelector('[data-a="newcup"]')?.addEventListener('click', async () => {
+    const code = el.querySelector('#cn_c').value.trim().toUpperCase(), pct = parseInt(el.querySelector('#cn_p').value, 10), un = el.querySelector('#cn_u').value, mx = parseInt(el.querySelector('#cn_m').value, 10);
+    const pl = [...el.querySelectorAll('[data-cpl]')].filter(x => x.checked).map(x => x.dataset.cpl);
+    if (!/^[A-Z0-9_-]{3,30}$/.test(code)) return toast('Código: 3 a 30 letras ou números, sem espaço');
+    if (!(pct >= 1 && pct <= 100)) return toast('Desconto entre 1% e 100%');
+    if (!pl.length) return toast('Marque pelo menos um plano');
+    if ((adm.cup || []).some(c => c.code === code) && !confirm(`O cupom ${code} já existe. Substituir?`)) return;
+    const { error } = await sb.rpc('noden_admin_coupon_save', { c: code, pct, pl, ate: un ? new Date(un + 'T23:59:59').toISOString() : null, maxu: mx > 0 ? mx : null, ativo: true });
+    if (error) return toast('Não consegui criar: ' + error.message);
+    toast('Cupom criado: ' + code); admLoad();
+  });
+  el.querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => {
+    const c = (adm.cup || []).find(x => x.code === b.dataset.cp); if (!c) return;
+    const { error } = await sb.rpc('noden_admin_coupon_save', { c: c.code, pct: c.percent, pl: c.plans, ate: c.until, maxu: c.max_uses, ativo: b.dataset.act === '1' });
+    if (error) return toast(error.message); admLoad();
+  });
+  el.querySelectorAll('[data-cd]').forEach(b => b.onclick = async () => {
+    if (!confirm(`Apagar o cupom ${b.dataset.cd}? Quem já usou perde o desconto dele.`)) return;
+    const { error } = await sb.rpc('noden_admin_coupon_delete', { c: b.dataset.cd });
+    if (error) return toast(error.message); toast('Cupom apagado'); admLoad();
+  });
   const qi = el.querySelector('#as_q');
   qi.oninput = () => { adm.q = qi.value; clearTimeout(admDraw.t); admDraw.t = setTimeout(() => { admDraw(); const n = document.querySelector('#as_q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
   el.querySelector('#as_o').onchange = e => { adm.sort = e.target.value; admDraw(); };
@@ -969,6 +1085,7 @@ async function admClient(id) {
       <span>Último acesso</span><b>${ago(c.last_seen)}${c.last_seen ? ' (' + fdt(c.last_seen) + ')' : ''}</b>
       <span>Aparelhos</span><b>${esc((c.platforms || []).join(', ') || '—')}</b>
       <span>Versão</span><b>${esc(c.app_version || '—')}</b>
+      ${c.coupon ? `<span>Cupom</span><b>${esc(c.coupon)}</b>` : ''}
       <span>Tempo total</span><b>${fmtMin(c.total_minutes)}</b>
       <span>Últimos 30 dias</span><b>${fmtMin(c.minutes_30d)} em ${c.days_30d} dia${c.days_30d === 1 ? '' : 's'}</b>
       ${c.access === 'trial' ? `<span>Teste até</span><b>${fdt(c.trial_until)}</b>` : ''}
@@ -1029,6 +1146,16 @@ async function admClient(id) {
 }
 const admCss2 = document.createElement('style');
 admCss2.textContent = `
+.nrt-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.nrt-plan{border:1px solid var(--line,#333);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:4px}
+.nrt-plan.best{border-color:var(--acc,#fff)}
+.nrt-plh{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.nrt-tag{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(70,200,120,.15);color:#6fdc9a;white-space:nowrap}
+.nrt-pr{margin-top:6px}.nrt-pr strong{font-size:22px}.nrt-pr s{color:var(--mute,#999);font-size:14px}.nrt-pr small{color:var(--mute,#999)}
+.nrt-plan .nrt-pri{margin-top:auto;padding:10px}
+.nrt-promo{margin-top:12px;padding:9px 12px;border-radius:10px;background:rgba(240,120,40,.15);color:#ffb27a;font-weight:650;font-size:14px}
+.nrt-cup{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}.nrt-cup input{flex:1;min-width:140px;text-transform:uppercase}.nrt-cup input::placeholder{text-transform:none}
+#nrt-plans .nrt-b{max-width:640px}
 .nrt-kv{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:13.5px;margin:14px 0}
 .nrt-kv span{color:var(--mute,#999)}.nrt-kv b{font-weight:600}
 .nrt-bars{display:flex;align-items:flex-end;gap:2px;height:60px;border-bottom:1px solid var(--line,#333);margin-bottom:6px}
@@ -1147,6 +1274,7 @@ document.addEventListener('click', e => {
   else if (a === 'mod-ofi') { MODS.ofi = !MODS.ofi; LS.set('noden-mods', MODS); toast(MODS.ofi ? 'Oficina ligada. Reabrindo…' : 'Oficina desligada. Reabrindo…'); setTimeout(() => location.reload(), 900); }
   else if (a === 'pinreset') pinReset();
   else if (a === 'admin') adminPanel();
+  else if (a === 'plans') plansDialog();
   else if (a === 'recheck') { toast('Verificando…'); ping(0).then(x => toast(x && x.sync ? 'Sincronização liberada' : 'Ainda não encontrei o pagamento. Pode levar alguns minutos.')); }
 });
 addEventListener('online', updSync); addEventListener('offline', updSync);
@@ -1167,7 +1295,7 @@ function pinReset() {
 /* ---------- interface pública ---------- */
 let dictation;
 window.NodenRT = {
-  version: CFG.version, cfg: CFG, aiReady: () => { const a = aiGet(); return !!(a && (a.key || a.p === 'custom')); }, settingsHTML, aiDialog, checkUpdate, signOut, ping, adminPanel,
+  version: CFG.version, cfg: CFG, aiReady: () => { const a = aiGet(); return !!(a && (a.key || a.p === 'custom')); }, settingsHTML, aiDialog, checkUpdate, signOut, ping, adminPanel, plansDialog,
   mod: k => !!MODS[k], user: () => user, mode: () => mode, blobURL, _sp: null,
   _upd(kind, v) {
     if (kind === 'start') bar('Baixando a atualização…', [{ t: '✕', x: 1, aria: 'Esconder' }]);
