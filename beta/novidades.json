@@ -1,6 +1,6 @@
 [
  {
-  "version": "2.0.8",
+  "version": "2.0.9",
   "date": "2026-12-11",
   "title": "Noden Estúdio",
   "sections": [
@@ -8,18 +8,41 @@
     "t": "Estúdio",
     "items": [
      "Novo editor de design: apresentações, posts, stories, folhas A4, logos, banners e capas de vídeo",
-     "Modelos prontos em 8 temas, formas, linhas e setas, molduras e grades de fotos, mais de 2 mil ícones e QR code",
-     "Texto com 20 fontes, cores, sombra, contorno e fundo; fotos com enquadrar, filtros e ajustes",
-     "Camadas, agrupar, alinhar, travar, transparência, guias que encaixam e desfazer",
-     "Kit da marca com suas cores, letras e logos",
-     "Abra pelo Estúdio no menu lateral: ele abre como um app à parte, com o botão Voltar ao Noden"
+     "Abre pelo Estúdio no menu lateral, como um app à parte, com o botão Voltar ao Noden",
+     "22 temas e mais de 45 modelos, como agenda, linha do tempo, equipe, currículo, cardápio, certificado e vaga",
+     "Mais de 40 formas, decorações feitas à mão, molduras, grades de fotos, celular e notebook com tela, mais de 2 mil ícones e QR code"
+    ]
+   },
+   {
+    "t": "Texto e cores",
+    "items": [
+     "50 fontes separadas por estilo, com busca",
+     "Efeitos prontos: Elevar, Sombra, Neon, Eco, Vazado, Recorte, Falha, Contorno e Fundo",
+     "Paletas prontas, 28 degradês e kit da marca com cores, letras e logos"
+    ]
+   },
+   {
+    "t": "Apresentar e baixar",
+    "items": [
+     "Apresentar em tela cheia, modo apresentador com anotações e cronômetro, ou passando sozinho",
+     "Transições entre páginas e animações nos itens",
+     "Baixar em PNG (com fundo transparente), JPG, PDF ou PowerPoint com textos editáveis",
+     "Links nos itens funcionam na apresentação e no PDF"
+    ]
+   },
+   {
+    "t": "Importar e IA",
+    "items": [
+     "Importar PowerPoint (.pptx), PDF ou foto",
+     "IA cria uma página ou uma apresentação inteira a partir de uma descrição",
+     "Transforme uma nota em slides, com IA ou sem IA",
+     "Ideias de títulos e reescrever textos (mais curto, mais formal, em inglês…)"
     ]
    },
    {
     "t": "Menu /",
     "items": [
-     "Os blocos do menu / ficam em ordem alfabética",
-     "Os que você mais usa sobem para o topo"
+     "Os blocos ficam em ordem alfabética e os que você mais usa sobem para o topo"
     ]
    },
    {
