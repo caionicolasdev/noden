@@ -1,12 +1,7 @@
 {
- "version": "2.0.4-beta",
+ "version": "2.0.5-beta",
  "date": "2026-12-11",
- "notes": [
-  "Boas-vindas nova, com desenhos do app em cada passo",
-  "Tour na prática: o Noden mostra na tela onde tocar",
-  "Guia e tour em Ajustes → Ajuda",
-  "Contas novas precisam de senha com pelo menos 8 caracteres"
- ],
+ "notes": [],
  "apk": null,
  "exe": null
 }
