@@ -1,7 +1,9 @@
 /* Noden service worker: abre sem internet, pega versão nova quando tem internet,
    e entrega fotos/toques (/_blob/ID) do aparelho ou da nuvem da pessoa. */
-const V = 'noden-2.0.2';
-const BLOBS = 'noden-blobs';
+const CH = '';
+const V = 'noden' + CH + '-2.0.3';
+const BLOBS = 'noden-blobs' + CH;
+const MINE = CH ? /^noden-beta-\d/ : /^noden-\d/;
 const CORE = ['./', 'index.html', 'config.js', 'runtime.js', 'supabase.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'wordmark.png', 'splash.gif', 'splash-end.png', 'splash-last.png'];
 let cred = null;
 
@@ -9,13 +11,13 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => Promise.all(CORE.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== BLOBS && k.startsWith('noden-')).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && MINE.test(k)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('message', e => { if (e.data && e.data.type === 'cred') cred = e.data.cred; });
 
 async function getCred() {
   if (cred) return cred;
-  try { const r = await (await caches.open(BLOBS)).match(self.location.origin + '/__nrt_cred'); if (r) cred = await r.json(); } catch (e) {}
+  try { const r = await (await caches.open(BLOBS)).match(self.location.origin + '/__nrt_cred' + CH); if (r) cred = await r.json(); } catch (e) {}
   return cred;
 }
 async function blob(id) {

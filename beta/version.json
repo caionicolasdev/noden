@@ -2,10 +2,10 @@
  "version": "2.0.3-beta",
  "date": "2026-12-10",
  "notes": [
-  "Mude a cor de palavras: selecione o texto e toque em Cor (8 cores)",
-  "A última cor usada fica marcada para repetir rápido",
-  "Mensagem de boas-vindas na primeira vez",
-  "Página Guia do Noden com tudo que dá para fazer"
+  "Boas-vindas nova, com desenhos do app em cada passo",
+  "Tour na prática: o Noden mostra na tela onde tocar",
+  "Guia e tour em Ajustes → Ajuda",
+  "Contas novas precisam de senha com pelo menos 8 caracteres"
  ],
  "apk": null,
  "exe": null

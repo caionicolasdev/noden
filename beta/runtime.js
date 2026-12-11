@@ -1422,7 +1422,7 @@ function settingsHTML() {
   <div class="setg"><b>Inteligência artificial</b><div class="nrt-line"><span data-nrt-ai>${esc(aiLabel())}</span><button class="sm out" data-rt="ai">${aiGet()?.key ? 'Trocar' : 'Configurar'}</button></div></div>
   <div class="setg"><b>Módulos extras</b><div class="nrt-line"><span>Oficina: clientes, carros e ordens de serviço</span><button class="sm out" data-rt="mod-ofi">${MODS.ofi ? 'Desligar' : 'Ligar'}</button></div></div>
   <div class="setg"><b>Atualizações</b><div class="nrt-line"><span>Noden ${esc(CFG.version)}${isAndroid ? ' · app do celular' : isExe ? ' · app do PC' : ''}</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-rt="nov">Novidades</button><button class="sm out" data-rt="upd">Procurar atualização</button></span></div></div>
-  <div class="setg"><b>Ajuda</b><div class="nrt-line"><span>Tudo que dá para fazer no Noden</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-rt="guide">Abrir o guia</button><button class="sm out" data-rt="welcome">Ver boas-vindas</button><button class="sm out" data-rt="tour">Fazer o tour</button></span></div></div></div>`;
+  <div class="setg"><b>Ajuda</b><div class="nrt-line"><span>Tudo que dá para fazer no Noden</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-rt="guide">Abrir o guia</button>${CH ? '<button class="sm out" data-rt="welcome">Ver boas-vindas</button>' : ''}<button class="sm out" data-rt="tour">Fazer o tour</button></span></div></div></div>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-rt]'); if (!b) return;
