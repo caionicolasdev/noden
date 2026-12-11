@@ -1,5 +1,33 @@
 [
  {
+  "version": "2.0.4",
+  "date": "2026-12-11",
+  "title": "Ajustes organizados e menu das páginas",
+  "sections": [
+   {
+    "t": "Ajustes",
+    "items": [
+     "Ajustes divididos em seções: Aparência, Conta e plano, IA, Segurança, Seus dados, Módulos e Ajuda",
+     "No PC, as seções ficam num menu à esquerda; no celular, numa lista que você toca para abrir"
+    ]
+   },
+   {
+    "t": "Páginas",
+    "items": [
+     "Botão ⋯ em cada página da lista lateral: apagar, renomear, duplicar, mover e favoritar",
+     "Também abre com o botão direito do mouse ou segurando o dedo na página",
+     "Apagar manda para a lixeira e dá para desfazer"
+    ]
+   },
+   {
+    "t": "Sincronização",
+    "items": [
+     "Botão Sincronizar nas Ferramentas, com um pontinho quando há alterações para enviar"
+    ]
+   }
+  ]
+ },
+ {
   "version": "2.0.3",
   "date": "2026-12-11",
   "title": "Boas-vindas novas e tour",

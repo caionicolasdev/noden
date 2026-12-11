@@ -439,6 +439,7 @@ const store = (() => {
 
 let syncEl = null;
 function updSync() {
+  try { syncTileUpd(); } catch (e) {}
   const n = store.pending();
   document.querySelectorAll('[data-nrt-sync]').forEach(el => {
     el.textContent = mode !== 'cloud' ? 'Salvando só neste aparelho' : !syncOK() ? 'Sincronização pausada: salvando só neste aparelho' : !n ? 'Tudo sincronizado' : navigator.onLine ? `Enviando ${n} alteraç${n === 1 ? 'ão' : 'ões'}…` : `${n} alteraç${n === 1 ? 'ão esperando' : 'ões esperando'} internet`;
@@ -1456,6 +1457,170 @@ function pinReset() {
     LS.del('noden-lock'); store.put('config', 'lock', null); closeOv('nrt-pin'); toast('PIN removido');
   };
 }
+
+/* ---------- Ajustes organizados por seção (menu à esquerda no PC, lista no celular) ---------- */
+const CFGP = {
+  pal: 'M12 3a9 9 0 1 0 0 18c1 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4.2-4-7.6-9-7.6zM7.5 11.5h.01M10 7.5h.01M14.5 7.5h.01M17 11h.01',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1.4-3.4 4.4-5 8-5s6.6 1.6 8 5',
+  spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z',
+  lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  db: 'M12 3c4.4 0 8 1.3 8 3s-3.6 3-8 3-8-1.3-8-3 3.6-3 8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
+  grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0',
+  chev: 'M9 6l6 6-6 6', back: 'M15 6l-6 6 6 6', x: 'M6 6l12 12M18 6L6 18'
+};
+const cfgI = (k, c = '') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${CFGP[k]}"/></svg>`;
+const CFG_SECS = [
+  ['ap', 'Aparência', 'Tema, cores e tamanho do texto', 'pal', ['Tema', 'Cor de destaque', 'Tamanho do texto', 'Animação de abertura']],
+  ['ct', 'Conta e plano', 'Sua conta, sincronização e assinatura', 'user', ['Conta e sincronização', 'Plano', 'Dono do app']],
+  ['ia', 'Inteligência artificial', 'Escolha a IA que responde no Noden', 'spark', ['Inteligência artificial']],
+  ['sg', 'Segurança', 'Proteja o Noden com um PIN', 'lock', ['Bloqueio com PIN']],
+  ['dd', 'Seus dados', 'Backup, restauração e lixeira', 'db', ['Seus dados']],
+  ['md', 'Módulos', 'Ligue só o que você usa', 'grid', ['Módulos extras']],
+  ['av', 'Avisos do celular', 'Permissões de notificação e alarme', 'bell', []],
+  ['sb', 'Atualizações e ajuda', 'Versão, novidades, guia e tour', 'info', ['Atualizações', 'Ajuda']]
+];
+const cfgS = { sec: 'ap', open: false, top: {} };
+const cfgNarrow = () => innerWidth < 720;
+function cfgLayout(card, fresh) {
+  if (!card || card.classList.contains('nrt-cfg')) return;
+  if (fresh) cfgS.open = false;
+  const groups = [...card.querySelectorAll('.setg')].filter(g => !g.parentElement.closest('.setg'));
+  const tip = [...card.children].find(el => el.matches('p.hint'));
+  const panels = {};
+  for (const g of groups) {
+    const t = (g.querySelector(':scope>b')?.textContent || '').trim();
+    const s = CFG_SECS.find(x => x[4].includes(t)) || CFG_SECS.find(x => x[0] === 'av');
+    (panels[s[0]] = panels[s[0]] || []).push(g);
+  }
+  const secs = CFG_SECS.filter(s => panels[s[0]]);
+  if (!panels[cfgS.sec]) cfgS.sec = secs[0][0];
+  card.classList.add('nrt-cfg'); card.closest('.mod')?.classList.add('nrt-cfgm');
+  card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Ajustes');
+  const top = document.createElement('div'); top.className = 'nrt-cfg-top';
+  top.innerHTML = `<button class="nrt-cfg-back" aria-label="Voltar para os Ajustes">${cfgI('back')}</button><h3>Ajustes</h3><button class="nrt-cfg-x" data-x aria-label="Fechar">${cfgI('x')}</button>`;
+  const body = document.createElement('div'); body.className = 'nrt-cfg-body';
+  const nav = document.createElement('nav'); nav.className = 'nrt-cfg-nav'; nav.setAttribute('aria-label', 'Seções dos Ajustes');
+  nav.innerHTML = secs.map(([k, n, d, i]) => `<button data-cs="${k}">${cfgI(i, 'ci')}<span><b>${n}</b><small>${d}</small></span>${cfgI('chev', 'chev')}</button>`).join('');
+  const main = document.createElement('div'); main.className = 'nrt-cfg-main';
+  for (const [k, n, d] of secs) {
+    const p = document.createElement('section'); p.className = 'nrt-cfg-p'; p.dataset.cp = k;
+    p.innerHTML = `<h4>${n}</h4><p class="sub">${d}</p>`;
+    for (const g of panels[k]) { p.appendChild(g); if (panels[k].length === 1 && g.querySelector(':scope>b')?.textContent.trim() === n) g.classList.add('solo'); }
+    if (k === 'ap' && tip) p.appendChild(tip);
+    main.appendChild(p);
+  }
+  [...card.children].forEach(el => el.remove());
+  card.append(top, body); body.append(nav, main);
+  const show = () => {
+    const nar = cfgNarrow(), list = nar && !cfgS.open;
+    card.classList.toggle('m-list', list); card.classList.toggle('m-panel', nar && !list);
+    nav.querySelectorAll('[data-cs]').forEach(b => b.setAttribute('aria-current', String(!nar && b.dataset.cs === cfgS.sec)));
+    main.querySelectorAll('[data-cp]').forEach(p => { p.hidden = p.dataset.cp !== cfgS.sec; });
+    top.querySelector('h3').textContent = nar && !list ? secs.find(s => s[0] === cfgS.sec)[1] : 'Ajustes';
+    main.scrollTop = cfgS.top[cfgS.sec] || 0;
+  };
+  nav.addEventListener('click', e => { const b = e.target.closest('[data-cs]'); if (!b) return; cfgS.top[cfgS.sec] = main.scrollTop; cfgS.sec = b.dataset.cs; cfgS.open = true; cfgS.top[cfgS.sec] = 0; show(); });
+  top.querySelector('.nrt-cfg-back').addEventListener('click', () => { cfgS.open = false; show(); });
+  main.addEventListener('scroll', () => { cfgS.top[cfgS.sec] = main.scrollTop; }, { passive: true });
+  card._cfgShow = show; show();
+}
+function cfgWatch() {
+  const mb = document.getElementById('modBox'); if (!mb || mb._cfgW) return; mb._cfgW = 1;
+  new MutationObserver(ms => {
+    const card = mb.querySelector('.mod>.card'); if (!card || !card.querySelector('.thg')) return;
+    const fresh = !ms.some(m => [...m.removedNodes].some(n => n.nodeType === 1 && (n.matches('.nrt-cfgm') || n.querySelector?.('.nrt-cfg'))));
+    cfgLayout(card, fresh);
+  }).observe(mb, { childList: true });
+  addEventListener('resize', () => { const c = mb.querySelector('.nrt-cfg'); if (c && c._cfgShow) c._cfgShow(); });
+}
+function openSettingsAt(sec) { cfgS.sec = sec; document.getElementById('setBtn')?.click(); cfgS.open = true; const c = document.querySelector('#modBox .nrt-cfg'); if (c && c._cfgShow) c._cfgShow(); }
+
+/* ---------- botão Sincronizar nas Ferramentas ---------- */
+let syncBusy = false;
+function syncTileAdd() {
+  const g = document.querySelector('#tools .tgrid'); if (!g || g.querySelector('[data-nrt-synct]')) return;
+  const b = document.createElement('button'); b.className = 'tile nrt-synct'; b.dataset.nrtSynct = '1';
+  b.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 13a8 8 0 0 0 14.6 4.5M19.5 3v4h-4M4.5 21v-4h4"/></svg><span>Sincronizar</span><i class="nrt-sdot" aria-hidden="true"></i>';
+  b.addEventListener('click', syncTap); g.appendChild(b); syncTileUpd();
+}
+function syncTileUpd() {
+  const b = document.querySelector('[data-nrt-synct]'); if (!b) return;
+  const n = store.pending(), st = mode !== 'cloud' ? 'local' : !syncOK() ? 'pause' : n ? 'pend' : 'ok';
+  b.dataset.st = st;
+  const t = st === 'local' ? 'Sincronizar: entre na sua conta para levar suas notas para outros aparelhos' : st === 'pause' ? 'Sincronização pausada: veja seu plano' : st === 'pend' ? `Sincronizar: ${n} alteraç${n === 1 ? 'ão' : 'ões'} para enviar` : 'Sincronizar: tudo em dia';
+  b.title = t; b.setAttribute('aria-label', t);
+}
+async function syncTap() {
+  const b = document.querySelector('[data-nrt-synct]');
+  if (mode !== 'cloud') { if (sb) { LS.del('noden-rt-mode'); loginUI('in'); } else toast('Sincronização não está disponível aqui'); return; }
+  if (!syncOK()) { toast('Sincronização pausada'); openSettingsAt('ct'); return; }
+  if (!navigator.onLine) { toast('Sem internet: suas alterações sobem quando a conexão voltar'); return; }
+  if (syncBusy) return; syncBusy = true; b && b.classList.add('spin');
+  const t0 = Date.now();
+  try { await store.resync(); } catch (e) {}
+  setTimeout(() => {
+    syncBusy = false; b && b.classList.remove('spin'); syncTileUpd();
+    const n = store.pending();
+    toast(!syncOK() ? 'Sincronização pausada' : n ? `Ainda enviando ${n} alteraç${n === 1 ? 'ão' : 'ões'}…` : 'Tudo sincronizado');
+  }, Math.max(0, 700 - (Date.now() - t0)));
+}
+const cfgCss = document.createElement('style');
+cfgCss.textContent = `
+#modBox .card.nrt-cfg{width:min(880px,100%);height:min(660px,88vh);max-height:none;padding:0;display:flex;flex-direction:column;gap:0;overflow:hidden}
+.nrt-cfg-top{display:flex;align-items:center;gap:6px;padding:12px 12px 12px 22px;border-bottom:1px solid var(--line);flex:none}
+.nrt-cfg-top h3{margin:0;flex:1;font-size:18px}
+.nrt-cfg-top button{width:36px;height:36px;min-height:0;padding:0;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--mute)}
+.nrt-cfg-top button:hover{background:var(--hov);color:var(--ink)}
+.nrt-cfg-top svg,.nrt-cfg-nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nrt-cfg-back{display:none!important}
+.nrt-cfg-body{flex:1;min-height:0;display:flex}
+.nrt-cfg-nav{width:262px;flex:none;padding:10px;display:flex;flex-direction:column;gap:2px;overflow:auto;border-right:1px solid var(--line)}
+.nrt-cfg-nav button{display:flex;align-items:center;gap:10px;justify-content:flex-start;width:100%;min-height:38px;padding:0 10px;border:0;border-radius:8px;background:none;color:var(--mute);font-size:14.5px;text-align:left}
+.nrt-cfg-nav button:hover{background:var(--hov);color:var(--ink)}
+.nrt-cfg-nav button[aria-current=true]{background:var(--hov);color:var(--ink)}
+.nrt-cfg-nav button[aria-current=true] b{font-weight:600}
+.nrt-cfg-nav span{display:grid;min-width:0}.nrt-cfg-nav b{font-weight:500}
+.nrt-cfg-nav small,.nrt-cfg-nav .chev{display:none}
+.nrt-cfg-main{flex:1;min-width:0;overflow:auto;padding:22px 28px 32px}
+.nrt-cfg-p[hidden]{display:none}
+.nrt-cfg-p>h4{margin:0;font-size:20px;font-weight:600}
+.nrt-cfg-p>.sub{margin:3px 0 12px;color:var(--mute);font-size:14px}
+.nrt-cfg-p>.setg{padding:18px 0;border-top:1px solid var(--line);gap:10px}
+.nrt-cfg-p>.setg:first-of-type{border-top:0;padding-top:8px}
+.nrt-cfg-p>.setg>b{font-size:15px;font-weight:600}
+.nrt-cfg-p>.setg.solo>b{display:none}
+.nrt-cfg-p>p.hint{margin:4px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+.nrt-cfg .nrt-line{display:flex;justify-content:space-between;gap:10px 16px;align-items:center;flex-wrap:wrap}
+.nrt-cfg .nrt-line>span:first-child{flex:1 1 220px;min-width:0}
+@media (max-width:719px){
+ #modBox .mod.nrt-cfgm{padding:0}
+ #modBox .card.nrt-cfg{width:100%;height:100%;height:100dvh;border-radius:0;border:0}
+ .nrt-cfg-top{padding:10px 8px 10px 16px}
+ .nrt-cfg.m-panel .nrt-cfg-top{padding-left:6px}
+ .nrt-cfg.m-panel .nrt-cfg-back{display:grid!important}
+ .nrt-cfg.m-list .nrt-cfg-main,.nrt-cfg.m-panel .nrt-cfg-nav{display:none}
+ .nrt-cfg-nav{width:100%;border-right:0;padding:6px 8px}
+ .nrt-cfg-nav button{min-height:62px;color:var(--ink);gap:14px;padding:0 10px}
+ .nrt-cfg-nav button+button{border-top:1px solid var(--line);border-radius:0}
+ .nrt-cfg-nav .ci{width:21px;height:21px;color:var(--mute)}
+ .nrt-cfg-nav b{font-size:15.5px}
+ .nrt-cfg-nav small{display:block;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .nrt-cfg-nav .chev{display:block;margin-left:auto;color:var(--mute)}
+ .nrt-cfg-main{padding:6px 18px 40px}
+ .nrt-cfg-p>h4{display:none}
+}
+.tile.nrt-synct{position:relative}.tile.nrt-synct span{font-size:9.6px;letter-spacing:-.05em;overflow:visible;text-overflow:clip}
+.nrt-sdot{position:absolute;top:9px;right:calc(50% - 15px);width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px var(--side,var(--bg));display:none}
+.nrt-synct[data-st=pend] .nrt-sdot{display:block}
+.nrt-synct[data-st=pause] .nrt-sdot,.nrt-synct[data-st=local] .nrt-sdot{display:block;background:var(--mute)}
+.nrt-synct.spin svg{animation:nrtspin .8s linear infinite}
+@keyframes nrtspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.nrt-synct.spin svg{animation-duration:2.4s}}
+`;
+document.head.appendChild(cfgCss);
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { cfgWatch(); syncTileAdd(); }); else { cfgWatch(); syncTileAdd(); }
 
 /* ---------- versão beta (só o dono) ---------- */
 function betaBlock() {
