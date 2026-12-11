@@ -63,7 +63,7 @@ h2{font-size:clamp(30px,4.2vw,48px);line-height:1.1;margin:12px 0 16px;font-weig
 .txt p{color:var(--mute);margin:0 0 16px}
 .ticks{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .ticks li{display:flex;gap:10px;align-items:flex-start}
-.ticks svg{width:20px;height:20px;flex:none;margin-top:2px;fill:none;stroke:var(--green);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ticks svg.bh{width:22px;height:22px;flex:none;margin-top:1px;overflow:visible;filter:drop-shadow(0 0 4px rgba(111,220,154,.35))}
 .pic{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#000;box-shadow:0 30px 80px rgba(0,0,0,.5)}
 .pic img{display:block;width:100%;height:auto}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:44px}
@@ -71,7 +71,12 @@ h2{font-size:clamp(30px,4.2vw,48px);line-height:1.1;margin:12px 0 16px;font-weig
 .cell svg{width:26px;height:26px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .cell b{display:block;margin:12px 0 4px;font-size:16px}.cell p{margin:0;color:var(--mute);font-size:14.5px}
 .phones{display:flex;gap:26px;justify-content:center;margin-top:48px;flex-wrap:wrap}
-.phones .phone{position:static;width:260px}
+.phones{align-items:flex-end}.phones .phone{position:static;width:240px}
+.monitor{width:min(620px,100%);display:flex;flex-direction:column;align-items:center}
+.monitor .scr{width:100%;border:10px solid #1c1c20;border-bottom-width:22px;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 30px 70px rgba(0,0,0,.7)}
+.monitor .scr img{display:block;width:100%;height:auto}
+.monitor .neck{width:84px;height:46px;background:linear-gradient(#26262b,#17171a);clip-path:polygon(18% 0,82% 0,100% 100%,0 100%)}
+.monitor .base{width:220px;height:10px;border-radius:6px 6px 3px 3px;background:#26262b;box-shadow:0 8px 20px rgba(0,0,0,.6)}
 .trust{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:40px}
 /* planos */
 .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:40px}
@@ -121,6 +126,15 @@ footer .wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}footer a{co
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="bhd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3e8ed0"/><stop offset=".5" stop-color="#9ff0c4"/><stop offset="1" stop-color="#30a46c"/></linearGradient>
+<radialGradient id="bhc" cx=".5" cy=".5" r=".5"><stop offset=".62" stop-color="#000"/><stop offset=".8" stop-color="#6fdc9a"/><stop offset="1" stop-color="#6fdc9a" stop-opacity="0"/></radialGradient>
+<symbol id="bh" viewBox="0 0 24 24"><g transform="rotate(-24 12 12)">
+<path d="M2.2 12a9.8 3.4 0 0 1 19.6 0" fill="none" stroke="url(#bhd)" stroke-width="1.5" opacity=".55"/>
+<circle cx="12" cy="12" r="5.6" fill="url(#bhc)"/>
+<path d="M21.8 12a9.8 3.4 0 0 1-19.6 0" fill="none" stroke="url(#bhd)" stroke-width="1.7"/>
+<circle cx="12" cy="12" r="3.6" fill="#000"/></g>
+<circle cx="19.6" cy="4.6" r=".9" fill="#9ff0c4"/></symbol></defs></svg>
 <a class="skip" href="#main">Pular para o conteúdo</a>
 <header id="top"><div class="wrap nav">
   <a class="brand" href="#"><img src="img/icon.png" alt="" width="28" height="28">Noden</a>
@@ -156,9 +170,9 @@ footer .wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}footer a{co
     <div class="txt"><span class="kicker">Escrever</span><h3>Escreva do seu jeito</h3>
       <p>Digite <b>/</b> e escolha o que criar. Selecione uma palavra para marcar, mudar a cor ou prender uma nota nela.</p>
       <ul class="ticks">
-        <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Títulos, listas, tarefas, citações e código</li>
-        <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Cores no texto e marca-texto</li>
-        <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Flashcards para estudar</li>
+        <li><svg class="bh" viewBox="0 0 24 24" aria-hidden="true"><use href="#bh"/></svg>Títulos, listas, tarefas, citações e código</li>
+        <li><svg class="bh" viewBox="0 0 24 24" aria-hidden="true"><use href="#bh"/></svg>Cores no texto e marca-texto</li>
+        <li><svg class="bh" viewBox="0 0 24 24" aria-hidden="true"><use href="#bh"/></svg>Flashcards para estudar</li>
       </ul></div>
     <div class="pic"><img src="img/select.webp" width="1800" height="1040" alt="Selecionando uma palavra: barra com Subpágina, Marcar, Cor e Nota, e a paleta de cores aberta" loading="lazy"></div>
   </div>
@@ -167,9 +181,9 @@ footer .wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}footer a{co
     <div class="txt"><span class="kicker">Planilhas</span><h3>Planilhas de verdade</h3>
       <p>Transforme qualquer página numa planilha igual ao Excel, com fórmulas em português.</p>
       <ul class="ticks">
-        <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>SOMA, MEDIA, MIN, MAX, SE e mais</li>
-        <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Importa e baixa arquivos do Excel e CSV</li>
-        <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Planilha de finanças que lança sozinha</li>
+        <li><svg class="bh" viewBox="0 0 24 24" aria-hidden="true"><use href="#bh"/></svg>SOMA, MEDIA, MIN, MAX, SE e mais</li>
+        <li><svg class="bh" viewBox="0 0 24 24" aria-hidden="true"><use href="#bh"/></svg>Importa e baixa arquivos do Excel e CSV</li>
+        <li><svg class="bh" viewBox="0 0 24 24" aria-hidden="true"><use href="#bh"/></svg>Planilha de finanças que lança sozinha</li>
       </ul></div>
     <div class="pic"><img src="img/sheet.webp" width="2200" height="1416" alt="Página de planilha com orçamento mensal e fórmula de soma" loading="lazy"></div>
   </div>
@@ -178,9 +192,9 @@ footer .wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}footer a{co
     <div class="txt"><span class="kicker">Conexões</span><h3>Suas ideias, conectadas</h3>
       <p>Ligue uma página na outra e veja tudo como um mapa no <b>Cérebro</b>. Ache qualquer coisa com a busca.</p>
       <ul class="ticks">
-        <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Páginas dentro de páginas, sem limite</li>
-        <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Notas flutuantes e notas ligadas</li>
-        <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>PDF vira página editável</li>
+        <li><svg class="bh" viewBox="0 0 24 24" aria-hidden="true"><use href="#bh"/></svg>Páginas dentro de páginas, sem limite</li>
+        <li><svg class="bh" viewBox="0 0 24 24" aria-hidden="true"><use href="#bh"/></svg>Notas flutuantes e notas ligadas</li>
+        <li><svg class="bh" viewBox="0 0 24 24" aria-hidden="true"><use href="#bh"/></svg>PDF vira página editável</li>
       </ul></div>
     <div class="pic"><img src="img/brain.webp" width="2200" height="1416" alt="Cérebro: mapa com as páginas e as ligações entre elas" loading="lazy"></div>
   </div>
@@ -202,9 +216,9 @@ footer .wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}footer a{co
     <div class="txt"><span class="kicker">Inteligência artificial</span><h2 style="font-size:clamp(28px,3.6vw,42px)">A IA que você escolher, dentro das suas notas.</h2>
       <p>O painel de IA vê a página aberta e faz o trabalho por você: resume, organiza em tópicos, cria subpáginas e tabelas, lança dinheiro e marca eventos.</p>
       <ul class="ticks">
-        <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Gemini (tem uso grátis), ChatGPT, Claude, OpenRouter ou outra</li>
-        <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Lê foto de nota fiscal e páginas escaneadas</li>
-        <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Usa a sua própria chave: você controla o gasto</li>
+        <li><svg class="bh" viewBox="0 0 24 24" aria-hidden="true"><use href="#bh"/></svg>Gemini (tem uso grátis), ChatGPT, Claude, OpenRouter ou outra</li>
+        <li><svg class="bh" viewBox="0 0 24 24" aria-hidden="true"><use href="#bh"/></svg>Lê foto de nota fiscal e páginas escaneadas</li>
+        <li><svg class="bh" viewBox="0 0 24 24" aria-hidden="true"><use href="#bh"/></svg>Usa a sua própria chave: você controla o gasto</li>
       </ul></div>
     <div class="pic" style="max-width:420px;justify-self:center"><img src="img/ai.webp" width="760" height="1160" alt="Painel da IA resumindo a página Plano de estudos" loading="lazy"></div>
   </div>
@@ -213,10 +227,10 @@ footer .wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}footer a{co
 <section id="celular"><div class="wrap" style="text-align:center">
   <span class="kicker">Celular e PC</span>
   <h2>Comece no celular, termine no PC.</h2>
-  <p class="sub" style="margin:0 auto">A mesma conta nos dois. O que você muda num aparece no outro na hora, e o botão + lança dinheiro, eventos e ideias de qualquer lugar.</p>
+  <p class="sub" style="margin:0 auto">A mesma conta no celular e no computador. O que você muda num aparece no outro na hora.</p>
   <div class="phones reveal">
     <div class="phone"><img src="img/phone.webp" width="780" height="1688" alt="Página no celular" loading="lazy"></div>
-    <div class="phone"><img src="img/phone2.webp" width="780" height="1688" alt="Menu rápido do celular com evento, captura e lançar dinheiro" loading="lazy"></div>
+    <div class="monitor"><div class="scr"><img src="img/hero.webp" width="2200" height="1375" alt="O mesmo Noden no computador, com as mesmas páginas" loading="lazy"></div><div class="neck" aria-hidden="true"></div><div class="base" aria-hidden="true"></div></div>
   </div>
 </div></section>
 
