@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#121212"><meta name="mobile-web-app-capable" content="yes"><script>(function(){var P="beta:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script><script src="config.js?v=2.0.7-beta"></script><script src="supabase.js?v=2.0.7-beta"></script><script src="runtime.js?v=2.0.7-beta"></script>
+<title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#121212"><meta name="mobile-web-app-capable" content="yes"><script>(function(){var P="beta:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script><script src="config.js?v=2.0.8-beta"></script><script src="supabase.js?v=2.0.8-beta"></script><script src="runtime.js?v=2.0.8-beta"></script>
 <meta name="description" content="Noden: notas, finanças e agenda com IA, sincronizado entre celular e PC.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -66,7 +66,8 @@ a.alink{color:inherit;text-decoration:underline;text-underline-offset:3px;cursor
 #colPick .nocol{color:var(--mute);font-size:14px}
 .tmore .i{width:18px;height:18px;stroke-width:3}.tr.tmo{background:var(--hov)}.trmn .danger{color:var(--acc)}.trmn hr{border:0;border-top:1px solid var(--line);margin:4px 0}.trmn .pml{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.trmn button{display:flex;align-items:center;gap:10px}.trmn button .i{width:17px;height:17px;flex:none;color:var(--mute)}.trmn .danger .i{color:var(--acc)}
 /* ---------- Noden Estúdio ---------- */
-body.stmode #scroller,body.stmode #capFab{display:none!important}
+body.stapp .shell>.side,body.stapp .main>.top,body.stapp #scroller,body.stapp #capFab,body.stapp #fabMenu,body.stapp .aip,body.stapp #nrt-beta,body.stapp #nrt-betam,body.stapp .scrim{display:none!important}
+body.stapp .shell,body.stapp .shell.ai{grid-template-columns:minmax(0,1fr)!important}body.stapp .shell>.main{grid-column:1}
 .st{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;background:var(--side);color:var(--ink)}
 .st[hidden]{display:none}
 .st .si{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -285,8 +286,34 @@ body.stmode #scroller,body.stmode #capFab{display:none!important}
 .st-rot{width:calc(28px*var(--k));height:calc(28px*var(--k));top:calc(-46px*var(--k))}
 .st-pop{max-width:calc(100% - 16px)}
 }
-@media(min-width:761px){body.stmode .shell{grid-template-columns:0 minmax(0,1fr)}body.stmode .shell.ai{grid-template-columns:0 minmax(0,1fr) 380px}body.stmode .side{position:fixed;inset:0 auto 0 0;width:280px;z-index:45;transform:translateX(-104%);transition:transform .2s}body.stmode .shell.nav .side{transform:none;box-shadow:20px 0 40px rgba(0,0,0,.25)}body.stmode .shell.nav .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:44}body.stmode .menuBtn{display:inline-flex}body.stmode .shell>.main{grid-column:2}}
-body.stmode #topTitle{visibility:hidden}
+
+/* cabeçalho e início do Estúdio */
+.st-top{padding-top:max(6px,env(safe-area-inset-top))}
+.st-top>.st-back,.st-top>.st-brand{display:none!important}
+.st.st-medit .st-top>.st-back{display:grid!important}
+.st.st-mhome .st-top>.st-brand{display:flex!important}
+.st.st-mhome .st-title,.st.st-mhome .st-fmt,.st.st-mhome .st-pgi,.st.st-mhome [data-a="undo"],.st.st-mhome [data-a="redo"],.st.st-mhome .st-body{display:none!important}
+.st-brand{align-items:center;gap:9px;padding:4px 6px;font-size:16px}
+.st-brand .si{width:24px;height:24px;color:var(--acc)}
+.st-brand i{font-style:normal;color:var(--acc)}
+.st .st-top>button.st-exit{width:auto;padding:0 12px;gap:8px;display:inline-flex;align-items:center;border:1px solid var(--line);margin-left:4px;font-size:13.5px;white-space:nowrap}
+.st-exit .si{width:20px;height:20px;stroke:none;fill:currentColor}
+.st-homev{flex:1;min-height:0;overflow-y:auto;background:var(--bg)}
+.st-hwrap{max-width:1080px;margin:0 auto;padding:28px clamp(16px,4vw,40px) 80px}
+.st-hwrap h1{font-size:clamp(26px,4vw,38px);letter-spacing:-.02em;margin:6px 0 4px}
+.st-hwrap .st-fmts{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.st-hwrap .st-custom .st-big{width:auto;margin:0}
+.st-mh{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-top:12px}.st-mh .st-sub{flex:1}.st-mh .st-search{max-width:280px;min-height:38px}
+.st-hwrap .st-mine{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.st-card{position:relative}
+.st-copen{display:grid;justify-items:start;gap:5px;width:100%;border:0;background:none;padding:8px;border-radius:12px;text-align:left;color:var(--ink)}
+.st-copen:hover{background:var(--hov)}
+.st-cth{display:grid;place-items:center;width:100%;aspect-ratio:16/10;background:var(--side);border-radius:8px;overflow:hidden}
+.st-copen b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.st-copen small{font-size:12px;color:var(--mute)}
+.st-cm{position:absolute;top:14px;right:14px;width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:8px;background:var(--bg);color:var(--ink);padding:0;opacity:0;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.st-card:hover .st-cm,.st-cm:focus-visible{opacity:1}
+@media(hover:none){.st-cm{opacity:.9}}
+@media(max-width:759px){.st-exit span{display:none}.st .st-top>button.st-exit{width:36px;padding:0;justify-content:center}.st.st-medit .st-top>button.st-exit{display:none}.st-hwrap .st-fmts{grid-template-columns:repeat(2,minmax(0,1fr))}.st-hwrap .st-mine{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.st-mh .st-search{max-width:none}}
 </style>
 
 <style>
@@ -1213,7 +1240,7 @@ if(x.fc){L[i]='Pergunta :: Resposta';saveL();ta.value=L[i];ta.parentElement.clas
 if(x.sub){const t=uniq('Nova página');const c=newPage({title:t,parent:cur});L[i]='[['+t+']]';saveL();ei=-1;ta=null;go(c.id);setTimeout(()=>{titleEl.focus();titleEl.select()},40);return}
 L[i]=x.v;saveL();ta.value=x.v;ta.parentElement.className='blk editing t-'+btype(x.v);ta.setSelectionRange(x.v.length,x.v.length);grow(ta);if(x.v.endsWith('['))checkMenus()}
 function checkMenus(){if(!ta)return;const v=ta.value,pos=ta.selectionStart;let m;
-if(m=v.match(/^\/([\p{L}\d ]{0,24})$/u)){const q=norm(m[1]);const qw=q.split(/\s+/).filter(Boolean),xs=SLASH.filter(x=>{const h=norm(x.l+' '+x.d+' '+(x.l==='Tabela'?'planilha excel':''));return qw.every(w=>h.includes(w))}).sort((a,b)=>(norm(b.l).startsWith(qw[0]||'')?1:0)-(norm(a.l).startsWith(qw[0]||'')?1:0));if(xs.length){showMenu(xs.map(x=>({l:x.l,d:x.d,f:()=>applySlash(x)})));return}}
+if(m=v.match(/^\/([\p{L}\d ]{0,24})$/u)){const q=norm(m[1]);const qw=q.split(/\s+/).filter(Boolean),xs=SLASH.filter(x=>{const h=norm(x.l+' '+x.d+' '+(x.l==='Tabela'?'planilha excel':''));return qw.every(w=>h.includes(w))}).sort(slashSort(qw[0]||''));if(xs.length){showMenu(xs.map(x=>({l:x.l,d:x.d,f:()=>applySlash(x)})));return}}
 const before=v.slice(0,pos);if(m=before.match(/(\[\[|@\[)([^\[\]\n]{0,40})$/)){const q=norm(m[2]),k=m[1],len=m[0].length;
 const xs=[...pages.values()].filter(p=>p.id!==cur&&norm(p.title).includes(q)).sort((a,b)=>b.updated-a.updated).slice(0,6).map(p=>({l:iconTxt(p)+tname(p),d:anc(p.id).map(tname).join(' › ')||'Página principal',f:()=>insRef(k,len,p.title)}));
 const typed=m[2].trim();if(typed&&!byTitle(typed))xs.push({l:'Criar “'+typed+'”',d:k==='[['?'Nova subpágina desta página':'Nova página conectada',f:()=>{const np=newPage({title:cap(typed),parent:k==='[['?cur:null});insRef(k,len,np.title);renderTree();renderKids()}});
@@ -3130,7 +3157,7 @@ const stUndoBtns=()=>{const r=$('#studio');if(!r)return;r.querySelector('[data-a
 /* ---------- abrir e fechar o Estúdio ---------- */
 const ST_TABS=[['tpl','Modelos'],['el','Elementos'],['txt','Texto'],['img','Fotos'],['brand','Marca'],['bg','Fundo'],['layers','Camadas'],['pages','Páginas']];
 function stRoot(){let r=$('#studio');if(r)return r;r=document.createElement('div');r.id='studio';r.className='st';r.hidden=true;
-r.innerHTML=`<div class="st-top"><input class="st-title" placeholder="Design sem título" aria-label="Nome do design" maxlength="120"><button class="st-fmt" data-a="resize" title="Mudar o tamanho do design"></button><span class="st-sp"></span><span class="st-pgi"><button data-a="prevpg" aria-label="Página anterior">${sI('chev','flip')}</button><b></b><button data-a="nextpg" aria-label="Próxima página">${sI('chev')}</button></span><button data-a="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">${sI('undo')}</button><button data-a="redo" title="Refazer (Ctrl+Y)" aria-label="Refazer">${sI('redo')}</button></div>
+r.innerHTML=`<div class="st-top"><button class="st-back" data-a="home" title="Voltar para o início do Estúdio" aria-label="Voltar para o início do Estúdio">${sI('chev','flip')}</button><span class="st-brand">${sI('el')}<b>Noden <i>Estúdio</i></b></span><input class="st-title" placeholder="Design sem título" aria-label="Nome do design" maxlength="120"><button class="st-fmt" data-a="resize" title="Mudar o tamanho do design"></button><span class="st-sp"></span><span class="st-pgi"><button data-a="prevpg" aria-label="Página anterior">${sI('chev','flip')}</button><b></b><button data-a="nextpg" aria-label="Próxima página">${sI('chev')}</button></span><button data-a="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">${sI('undo')}</button><button data-a="redo" title="Refazer (Ctrl+Y)" aria-label="Refazer">${sI('redo')}</button><button class="st-exit" data-a="exit" title="Voltar ao Noden" aria-label="Voltar ao Noden"><svg class="si" viewBox="0 0 24 24" aria-hidden="true"><use href="#nlogo"/></svg><span>Voltar ao Noden</span></button></div><section class="st-homev" hidden></section>
 <div class="st-body"><nav class="st-rail" aria-label="Ferramentas do Estúdio">${ST_TABS.map(([k,n])=>`<button data-a="tab" data-v="${k}" class="st-rt${k==='pages'?' st-mob':''}">${sI(k)}<span>${n}</span></button>`).join('')}</nav>
 <aside class="st-panel" hidden><div class="st-ph"><b></b><button data-a="pclose" aria-label="Fechar painel">${sI('x')}</button></div><div class="st-pc"></div></aside>
 <div class="st-center"><div class="st-tb" role="toolbar" aria-label="Opções do elemento"></div><div class="st-stage"><div class="st-wrap"><div class="st-pg" tabindex="-1"></div><div class="st-ov"></div></div></div>
@@ -3140,8 +3167,13 @@ $('#main').appendChild(r);stWire(r);return r}
 function stOpen(p){if(!p.design||!Array.isArray(p.design.pages)){const f=stFmt('slide');p.design=stNewDesign('slide',f.w,f.h)}
 const d=JSON.parse(JSON.stringify(p.design));d.pages.forEach(pg=>{pg.id=pg.id||uid();pg.els=(pg.els||[]).filter(e=>e&&e.id)});
 ST={id:p.id,d,pi:0,sel:new Set(),z:1,fit:true,tab:null,hist:[JSON.stringify(d)],hi:0,saved:p.design,edit:null,crop:null};
-const r=stRoot();r.hidden=false;document.body.classList.add('stmode');shell.classList.remove('nav');if(shell.classList.contains('ai')&&innerWidth>760)toggleAI(false);r.querySelector('.st-title').value=p.title||'';stPanel(innerWidth>=760?(d.pages.length===1&&!d.pages[0].els.length?'tpl':null):null);stRender();stThumbs();stUndoBtns();stFmtLabel();requestAnimationFrame(()=>stZoomFit())}
-function stClose(){if(!ST)return;stEditEnd();stSave(true);ST=null;const r=$('#studio');if(r){r.hidden=true;r.querySelector('.st-pg').innerHTML='';r.querySelector('.st-ov').innerHTML='';stPopClose()}document.body.classList.remove('stmode');shell.classList.remove('nav')}
+ST_APP=true;const r=stRoot();stShow('edit');r.querySelector('.st-title').value=p.title||'';stPanel(innerWidth>=760?(d.pages.length===1&&!d.pages[0].els.length?'tpl':null):null);stRender();stThumbs();stUndoBtns();stFmtLabel();requestAnimationFrame(()=>stZoomFit())}
+function stClose(){if(!ST)return;stEditEnd();stSave(true);ST=null;const r=$('#studio');if(r){r.querySelector('.st-pg').innerHTML='';r.querySelector('.st-ov').innerHTML='';stPopClose()}}
+let ST_APP=false;
+function stShow(mode){const r=stRoot();r.hidden=false;r.classList.toggle('st-mhome',mode==='home');r.classList.toggle('st-medit',mode==='edit');r.querySelector('.st-homev').hidden=mode!=='home';document.body.classList.add('stapp');shell.classList.remove('nav');if(mode==='home'){stPopClose();stHomeList()}}
+function stAppOpen(){stopEdit&&stopEdit();hidePanel&&hidePanel();ST_APP=true;if(P(cur)&&P(cur).kind==='design'&&ST){return}if(ST)stClose();stShow('home')}
+function stBackHome(){if(ST)stClose();ST_APP=true;goHome()}
+function stExit(){ST_APP=false;if(ST)stClose();const r=$('#studio');if(r)r.hidden=true;document.body.classList.remove('stapp');goHome()}
 const stFmtLabel=()=>{const f=stFmt(ST.d.fmt);$('#studio .st-fmt').textContent=(f&&f.k!=='custom'?f.n:'Personalizado')+' · '+ST.d.w+' × '+ST.d.h};
 /* ---------- palco ---------- */
 function stRender(){if(!ST)return;const r=$('#studio'),pg=stPg(),el=r.querySelector('.st-pg');
@@ -3378,7 +3410,7 @@ function stResize(f,w,h){const d=ST.d,k=Math.min(w/d.w,h/d.h),ox=(w-d.w*k)/2,oy=
 function stWire(r){
 r.addEventListener('pointerdown',e=>{if(e.target.closest('.st-stage')&&(e.target.closest('.st-pg')||e.target.closest('.st-ov')||e.target.classList.contains('st-stage')||e.target.classList.contains('st-wrap'))){if(!e.target.closest('.st-pg')&&!e.target.closest('.st-ov [data-h],.st-ov .st-crop')){if(!ST)return;stEditEnd();if(ST.crop)stCropEnd();ST.sel=new Set();stOverlay();stToolbar();stPopClose();return}stDown(e)}});
 r.addEventListener('dblclick',e=>{const n=e.target.closest('.st-pg .se');if(!n||!ST)return;const el=stEl(n.dataset.id);if(!el)return;if(el.t==='text')stEditStart(el.id);else if(el.t==='img'&&el.src)stCropStart(el.id);else if(el.t==='img')stPhoto();else if(el.t==='qr')stQRDlg(el)});
-r.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!ST||b.closest('.st-pg .se'))return;const a=b.dataset.a,v=b.dataset.v;stAct(a,v,b,e)});
+r.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&b.dataset.a==='exit'){stExit();return}if(b&&b.dataset.a==='home'){stBackHome();return}if(!ST&&b&&b.closest('.st-homev,.st-pop')){stHomeAct(b.dataset.a,b.dataset.v,b,e);return}if(!b||!ST||b.closest('.st-pg .se'))return;const a=b.dataset.a,v=b.dataset.v;stAct(a,v,b,e)});
 r.addEventListener('input',e=>{const t=e.target;if(!ST)return;if(t.dataset.a2==='isearch'){clearTimeout(t._t);t._t=setTimeout(()=>stIconsFill(t.value),180);return}if(t.dataset.a2==='custom'){const pop=$('#studio .st-pop');stColorApply(pop._k,t.value,false);const hx=pop.querySelector('.st-hex');if(hx)hx.value=t.value;return}if(t.classList.contains('st-hex')){if(/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(t.value))stColorApply($('#studio .st-pop')._k,t.value,false);return}if(t.dataset.a2==='bgcustom'){stPageBg(t.value,false);return}
 const k=t.dataset.k;if(!k)return;let v=t.type==='checkbox'?t.checked:t.type==='range'||t.type==='number'?stN(t.value):t.value;const out=t.parentElement.querySelector('output');if(out)out.textContent=Math.round(v*100)/100+(out.textContent.match(/[%°a-z]+$/)||[''])[0];
 if(k==='cs'){const c=stEl(ST.crop);if(c){c.cs=v;stRenderEls([c]);stOverlay()}return}if(t.type==='checkbox'){stSet(k,v,true);return}if(t.type==='number'&&t.closest('.st-xy')){stSet(k,v,false);return}stSet(k,v,false)});
@@ -3439,23 +3471,34 @@ if(ST.clip){let c;try{c=JSON.parse(ST.clip)}catch(x){c=null}if(Array.isArray(c)&
 if(tx.trim()){e.preventDefault();const u=stU(),w=ST.d.w*.7,s=48*u,c=stLum(stBgMain(stPg().bg))>.55?'#111111':'#ffffff';stAdd({t:'text',txt:tx.trim().slice(0,2000),f:stBrand().fb||'Inter',s,wt:400,al:'left',c,lh:1.3,x:(ST.d.w-w)/2,y:ST.d.h*.4,w,h:s*1.3})}},true);
 document.addEventListener('copy',e=>{if(!ST||$('#studio').hidden)return;const t=e.target;if(t.closest&&t.closest('input,textarea,[contenteditable="true"]'))return;const els=stSelEls();if(!els.length)return;ST.clip=JSON.stringify(els);e.preventDefault();try{e.clipboardData.setData('text/plain','')}catch(x){}},true);
 /* ---------- voltar do celular ---------- */
-const _bsST=backStep;backStep=function(){if(ST&&$('#studio')&&!$('#studio').hidden){if(ST.edit){stEditEnd();return true}if(ST.crop){stCropEnd();return true}const p=$('#studio .st-pop');if(p&&!p.hidden){stPopClose();return true}if(ST.tab&&innerWidth<760){stPanel(null);return true}if(ST.sel.size){ST.sel=new Set();stOverlay();stToolbar();return true}}return _bsST.apply(this,arguments)};
+const _bsST=backStep;backStep=function(){const r=$('#studio');if(r&&!r.hidden){const p=$('#studio .st-pop');if(ST){if(ST.edit){stEditEnd();return true}if(ST.crop){stCropEnd();return true}if(p&&!p.hidden){stPopClose();return true}if(ST.tab&&innerWidth<760){stPanel(null);return true}if(ST.sel.size){ST.sel=new Set();stOverlay();stToolbar();return true}stBackHome();return true}if(modBox.innerHTML.trim()){closeModal();return true}if(p&&!p.hidden){stPopClose();return true}stExit();return true}return _bsST.apply(this,arguments)};
 /* ---------- ligar ao app: página do tipo design ---------- */
 const _rpST=renderPage;renderPage=function(){_rpST.apply(this,arguments);stSync()};
-function stSync(){const p=P(cur),on=!!(p&&p.kind==='design');if(!on){if(ST)stClose();return}if(!ST||ST.id!==p.id){if(ST)stClose();stOpen(p);return}if(p.design&&p.design!==ST.saved&&!ST.edit&&!dirty.has(p.id)){ST.d=JSON.parse(JSON.stringify(p.design));ST.saved=p.design;ST.pi=Math.min(ST.pi,ST.d.pages.length-1);ST.sel=new Set([...ST.sel].filter(id=>stEl(id)));stRender();stThumbs()}}
+function stSync(){const p=P(cur),on=!!(p&&p.kind==='design');if(!on){if(ST)stClose();if(ST_APP)stShow('home');return}if(!ST||ST.id!==p.id){if(ST)stClose();stOpen(p);return}if(p.design&&p.design!==ST.saved&&!ST.edit&&!dirty.has(p.id)){ST.d=JSON.parse(JSON.stringify(p.design));ST.saved=p.design;ST.pi=Math.min(ST.pi,ST.d.pages.length-1);ST.sel=new Set([...ST.sel].filter(id=>stEl(id)));stRender();stThumbs()}}
 const _packST=pack;pack=function(p){const o=_packST(p);if(p&&p.design)o.design=p.design;return o};
 function stNewPage(fmt,w,h,parent){const f=stFmt(fmt)||stFmt('slide');const W=w||f.w,H=h||f.h;const p=newPage({title:fmt==='custom'?'Design':f.n,parent:parent||null,kind:'design',icon:'i:palette'});p.design=stNewDesign(fmt,W,H);touch(p);renderTree();go(p.id);return p}
-function stHome(parent){stopEdit&&stopEdit();hidePanel&&hidePanel();const mine=[...pages.values()].filter(p=>p.kind==='design').sort((a,b)=>b.updated-a.updated).slice(0,12);
-modBox.innerHTML=`<div class="mod"><div class="card st-home" style="width:min(720px,100%)"><div class="st-hh"><span class="st-hlogo">${sI('el')}</span><div><h3>Noden Estúdio</h3><p class="hint">Crie apresentações, posts, stories, cartazes, logos e banners. Tudo fica salvo no seu Noden.</p></div><button data-x class="st-hx" aria-label="Fechar">${sI('x')}</button></div>
-<b class="st-sub">Criar um design</b><div class="st-fmts">${ST_FMT.map(f=>`<button data-fmt="${f.k}"><i style="aspect-ratio:${f.w||4}/${f.h||3}"${f.k==='custom'?' class="cu"':''}></i><b>${f.n}</b><small>${f.d}</small></button>`).join('')}</div><div class="st-custom" hidden><label>Largura<input type="number" id="stCw" value="1200" min="50" max="8000"></label><label>Altura<input type="number" id="stCh" value="800" min="50" max="8000"></label><button data-fmt="custom2" class="pri">Criar</button></div>
-${mine.length?`<b class="st-sub">Seus designs</b><div class="st-mine">${mine.map(p=>`<button data-open="${esc(p.id)}">${p.design&&p.design.pages&&p.design.pages[0]?stThumbHTML(p.design.pages[0],p.design,150):''}<b>${esc(tname(p))}</b><small>${esc((stFmt(p.design&&p.design.fmt)||{n:''}).n)}</small></button>`).join('')}</div>`:''}</div></div>`;
-modBox.querySelector('.card').onclick=e=>{if(e.target.closest('[data-x]'))return closeModal();const o=e.target.closest('[data-open]');if(o){closeModal();go(o.dataset.open);return}const b=e.target.closest('[data-fmt]');if(!b)return;const f=b.dataset.fmt;if(f==='custom'){modBox.querySelector('.st-custom').hidden=false;$('#stCw').focus();return}if(f==='custom2'){const w=Math.round(stN($('#stCw').value)),h=Math.round(stN($('#stCh').value));if(w<50||h<50||w>8000||h>8000){toast('Use entre 50 e 8000');return}closeModal();stNewPage('custom',w,h,parent);return}closeModal();stNewPage(f,0,0,parent)}}
-window.nodenStudio=stHome;window.nodenST=()=>ST;window.nodenSTpage=()=>ST&&P(ST.id);
-/* ferramentas: botão Estúdio */
-(()=>{const g=document.querySelector('#tools .tgrid');if(!g||g.querySelector('[data-st-open]'))return;const b=document.createElement('button');b.className='tile';b.dataset.stOpen='1';b.innerHTML=`<svg class="i" viewBox="0 0 24 24"><path d="${ICONS.palette}"/></svg><span>Estúdio</span>`;b.addEventListener('click',()=>stHome());const sync=g.querySelector('[data-nrt-synct]');g.insertBefore(b,sync||null)})();
-{const k=SLASH.findIndex(x=>x.shp);SLASH.splice(k<0?SLASH.length:k+1,0,{l:'Design do Estúdio',d:'Apresentação, post, cartaz ou logo como subpágina',std:1})}
-let stSlash=null;const _applySlashST=applySlash;applySlash=function(x){if(x&&x.std){const i=ei;L[i]='';saveL();ei=-1;ta=null;renderBlocks();stSlash={from:cur,i};stHome(cur);return}return _applySlashST.apply(this,arguments)};
-const _stNewPage0=stNewPage;stNewPage=function(fmt,w,h,parent){const q=_stNewPage0(fmt,w,h,parent);if(stSlash&&parent&&stSlash.from===parent){const f=P(parent);if(f){const ls=split(f.body);ls[stSlash.i]=`[[${q.title}]]`;f.body=ls.join('\n');touch(f)}}stSlash=null;return q};
+window.nodenStudio=stAppOpen;window.nodenST=()=>ST;window.nodenSTpage=()=>ST&&P(ST.id);
+
+/* ---------- início do Estúdio (parece outro app) ---------- */
+function stHomeList(){const box=$('#studio .st-homev');if(!box||box.hidden)return;const q=norm((box.querySelector('.st-hq')||{}).value||'');const all=[...pages.values()].filter(p=>p.kind==='design').sort((a,b)=>b.updated-a.updated);const mine=q?all.filter(p=>norm(tname(p)).includes(q)):all;
+if(!box.firstChild){box.innerHTML=`<div class="st-hwrap"><h1>O que vamos criar hoje?</h1><p class="st-hint">Apresentações, posts, stories, cartazes, logos e banners. Tudo fica salvo no seu Noden.</p><b class="st-sub">Criar um design</b><div class="st-fmts">${ST_FMT.map(f=>`<button data-a="newfmt" data-v="${f.k}"><i style="aspect-ratio:${f.w||4}/${f.h||3}"${f.k==='custom'?' class="cu"':''}></i><b>${f.n}</b><small>${f.d}</small></button>`).join('')}</div><div class="st-custom" hidden><label>Largura<input type="number" id="stCw" value="1200" min="50" max="8000"></label><label>Altura<input type="number" id="stCh" value="800" min="50" max="8000"></label><button data-a="newcustom" class="st-big pri">Criar</button></div>
+<div class="st-mh"><b class="st-sub">Seus designs</b><input class="st-hq st-search" type="search" placeholder="Buscar nos seus designs" aria-label="Buscar nos seus designs"></div><div class="st-mine"></div></div>`;box.querySelector('.st-hq').addEventListener('input',stHomeList)}
+const tw=innerWidth<760?150:200;box.querySelector('.st-mine').innerHTML=mine.length?mine.map(p=>{const d=p.design&&p.design.pages&&p.design.pages[0]?p.design:null;return`<div class="st-card"><button class="st-copen" data-a="opend" data-v="${esc(p.id)}" aria-label="Abrir ${esc(tname(p))}"><span class="st-cth">${d?stThumbHTML(d.pages[0],d,d.w>=d.h?tw:Math.round(tw*.62*d.w/d.h)):''}</span><b>${esc(tname(p))}</b><small>${esc((stFmt(d&&d.fmt)||{n:'Design'}).n)} · ${d?d.pages.length:0} pág.</small></button><button class="st-cm" data-a="dmenu" data-v="${esc(p.id)}" aria-label="Opções de ${esc(tname(p))}">${sI('more')}</button></div>`}).join(''):`<p class="st-hint">${q?'Nenhum design com esse nome.':'Você ainda não criou nenhum design. Escolha um formato acima para começar.'}</p>`}
+function stHomeAct(a,v,b,ev){
+if(a==='newfmt'){if(v==='custom'){const c=$('#studio .st-custom');c.hidden=false;$('#stCw').focus();return}stNewPage(v);return}
+if(a==='newcustom'){const w=Math.round(stN($('#stCw').value)),h=Math.round(stN($('#stCh').value));if(w<50||h<50||w>8000||h>8000){toast('Use entre 50 e 8000');return}stNewPage('custom',w,h);return}
+if(a==='opend'){go(v);return}
+if(a==='dmenu'){ev.stopPropagation();stPop(b,`<div class="st-list">${stB('dact','swap','Abrir',null,'open:'+v)}<span>Abrir</span>${stB('dact','note','Renomear',null,'ren:'+v)}<span>Renomear</span>${stB('dact','dup','Duplicar',null,'dup:'+v)}<span>Duplicar</span>${stB('dact','trash','Apagar',null,'del:'+v)}<span>Apagar</span></div>`,'props');return}
+if(a==='dact'){stPopClose();const [k,id]=v.split(':');if(k==='open')go(id);if(k==='ren')renDlg(id);if(k==='dup')dupPage(id);if(k==='del')delDlg(id);return}}
+/* páginas do Estúdio não aparecem na lista de páginas: ficam no início do Estúdio */
+const _rtST=renderTree;renderTree=function(){_rtST.apply(this,arguments);if(!norm($('#q').value))document.querySelectorAll('#tree .tr[data-go],#favs .tr[data-go]').forEach(r=>{const p=P(r.dataset.go);if(p&&p.kind==='design')r.remove()});if(ST_APP&&!ST)stHomeList()};
+/* entrada no menu lateral, logo abaixo de Início */
+(()=>{const h=$('#homeBtn');if(!h||$('#studioBtn'))return;const b=document.createElement('button');b.className='nav';b.id='studioBtn';b.innerHTML=`<svg class="i" viewBox="0 0 24 24"><path d="${ICONS.palette}"/></svg>Estúdio`;b.addEventListener('click',()=>stAppOpen());h.after(b)})();
+
+/* ---------- menu /: ordem alfabética e, com o uso, os mais usados sobem ---------- */
+const SL_KEY='noden-slash-use';let slUse=(()=>{try{return JSON.parse(localStorage.getItem(SL_KEY)||'{}')||{}}catch(e){return{}}})();
+const slashSort=first=>(a,b)=>{if(first){const sa=norm(a.l).startsWith(first)?1:0,sb=norm(b.l).startsWith(first)?1:0;if(sa!==sb)return sb-sa}const ua=slUse[a.l]||0,ub=slUse[b.l]||0;if(ua!==ub)return ub-ua;return a.l.localeCompare(b.l,'pt-BR',{sensitivity:'base',numeric:true})};
+const _applySlashSL=applySlash;applySlash=function(x){try{if(x&&x.l){slUse[x.l]=(slUse[x.l]||0)+1;localStorage.setItem(SL_KEY,JSON.stringify(slUse))}}catch(e){}return _applySlashSL.apply(this,arguments)};
 
 /* ---------- início ---------- */
 updCtx();renderTree();renderPage();appIcon();setTimeout(nativeAlarms,2500);
