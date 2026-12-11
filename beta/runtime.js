@@ -84,7 +84,40 @@ css.textContent = `
 .nrt-novs h4{margin:0 0 4px;font-size:15px}.nrt-novs h4 small{color:var(--mute,#999);font-weight:500;font-size:12px;margin-left:4px}
 .nrt-novt{margin:8px 0 2px;font-weight:650;font-size:13px;color:var(--mute,#999)}
 .nrt-novs ul{margin:0;padding-left:20px}.nrt-novs li{margin:3px 0;font-size:14px}
-.nrt-wel{text-align:center;padding:6px 4px 2px}.nrt-wel b{display:block;font-size:20px;margin:6px 0}.nrt-wel p{margin:0;color:var(--mute,#aaa);font-size:15px;line-height:1.5}
+#nrt-beta{all:unset;cursor:pointer;position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:2147482500;background:#f76b15;color:#fff;font:700 11px/1 system-ui,sans-serif;letter-spacing:.05em;padding:6px 10px;border-radius:99px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#nrt-betam{position:fixed;left:10px;bottom:calc(44px + env(safe-area-inset-bottom));z-index:2147482600;background:var(--bg,#161616);border:1px solid var(--line,#333);border-radius:12px;padding:6px;display:grid;min-width:220px;box-shadow:0 14px 40px rgba(0,0,0,.45);font:14px system-ui,sans-serif}
+#nrt-betam button,#nrt-betam a{all:unset;cursor:pointer;padding:10px 12px;border-radius:8px;color:var(--ink,#eee)}#nrt-betam button:hover,#nrt-betam a:hover{background:var(--hov,rgba(255,255,255,.06))}
+#nrt-betam a{color:#f7a26b}
+.nrt-welm .nrt-b{position:relative;max-width:460px}
+.nrt-x{all:unset;cursor:pointer;position:absolute;right:12px;top:10px;width:30px;height:30px;display:grid;place-items:center;border-radius:8px;color:var(--mute,#999);font-size:15px}.nrt-x:hover{background:var(--hov,rgba(255,255,255,.06))}
+.mk{margin:2px auto 14px;max-width:340px;border:1px solid var(--line,#333);border-radius:14px;padding:14px;background:var(--side,#1a1a1a);text-align:left;font-size:13px;color:var(--ink,#eee);min-height:120px;box-sizing:border-box}
+.mk-hello{display:grid;place-items:center;gap:12px;text-align:center}.mk-logo svg{width:46px;height:46px}
+.mk-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}.mk-tiles span{display:grid;gap:2px;place-items:center;font-size:20px;border:1px solid var(--line,#333);border-radius:10px;padding:8px 2px}.mk-tiles i{font-style:normal;font-size:10.5px;color:var(--mute,#999)}
+.mk-line{font-size:14px;padding:4px 2px}.mk-line.big{font-size:15px}.mk-cur{font-weight:800;color:var(--acc,#fff);animation:mkb 1s steps(2) infinite}.mk-ph{color:var(--mute,#777);margin-left:4px}
+@keyframes mkb{50%{opacity:.25}}
+.mk-menu{margin-top:6px;border:1px solid var(--line,#333);border-radius:10px;padding:4px;background:var(--bg,#121212);width:72%}.mk-menu div{padding:5px 8px;border-radius:6px;display:flex;gap:8px;align-items:center}.mk-menu div.on{background:var(--hov,rgba(255,255,255,.08))}.mk-menu b{width:20px;text-align:center;color:var(--mute,#999);font-size:11px}
+.mk-sel{background:rgba(62,142,208,.35);border-radius:3px;padding:0 2px;color:#3e8ed0;font-weight:700}
+.mk-bar{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}.mk-bar span{border:1px solid var(--line,#333);border-radius:8px;padding:4px 7px;font-size:11.5px;background:var(--bg,#121212)}.mk-bar span.on{border-color:var(--acc,#fff)}.mk-bar u{text-decoration-color:#e5484d;text-decoration-thickness:2px}
+.mk-cols{display:flex;gap:6px;margin-top:8px}.mk-cols i{width:18px;height:18px;border-radius:50%}
+.mk-links{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px;color:var(--mute,#999)}.mk-links .mk-line{grid-column:1/-1;color:var(--ink,#eee)}.mk-links svg{width:100%;height:30px}
+.mk-chip{border:1px solid var(--line,#333);border-radius:99px;padding:5px 10px;color:var(--ink,#eee);background:var(--bg,#121212);white-space:nowrap}
+.mk-wl{text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.mk-tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:10px}.mk-card{border:1px solid var(--line,#333);border-radius:10px;padding:8px;background:var(--bg,#121212);display:grid;gap:4px;align-content:start}.mk-card small{color:var(--mute,#999);font-size:10.5px}.mk-card b{font-size:12.5px}
+.mk-bars{display:flex;align-items:flex-end;gap:3px;height:26px}.mk-bars i{flex:1;background:var(--acc,#fff);opacity:.7;border-radius:2px}
+.mk-grid{grid-template-columns:14px 1fr 1fr;gap:0;font-size:10.5px;padding:4px}.mk-grid span{border:1px solid var(--line,#333);padding:2px 3px;margin:-.5px}.mk-grid span:nth-child(-n+3),.mk-grid span:nth-child(3n+1){color:var(--mute,#999);text-align:center}.mk-grid .f{color:#30a46c}
+.mk-ai{display:grid;gap:6px}.mk-msg{max-width:80%;padding:7px 10px;border-radius:12px;background:var(--bg,#121212);border:1px solid var(--line,#333)}.mk-msg.me{justify-self:end;background:var(--acc,#fff);color:var(--on,#000);border-color:transparent}
+.mk-pills{display:flex;gap:4px;flex-wrap:wrap}.mk-pills span{font-size:11px;border:1px solid var(--line,#333);border-radius:99px;padding:3px 8px;color:var(--mute,#aaa)}
+.mk-sync{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:10px}.mk-phone{width:42px;height:74px;border:2px solid var(--ink,#ddd);border-radius:9px;padding:6px 5px;display:grid;gap:4px;align-content:start;box-sizing:border-box}
+.mk-pc{height:62px;border:2px solid var(--ink,#ddd);border-radius:6px;padding:7px;display:grid;gap:5px;align-content:start;box-sizing:border-box}.mk-phone i,.mk-pc i{height:4px;border-radius:2px;background:var(--line,#555)}.mk-pc i:nth-child(2){width:70%}.mk-phone i:nth-child(2){width:60%}
+.mk-arrows{font-size:22px;color:#30a46c;animation:mkb 1.4s ease-in-out infinite}.mk-keys{grid-column:1/-1;color:var(--mute,#999);font-size:11.5px;text-align:center}.mk-keys kbd{font:600 10.5px ui-monospace,monospace;border:1px solid var(--line,#444);border-bottom-width:2px;border-radius:4px;padding:0 4px;color:var(--ink,#eee)}
+#nrt-ring{position:fixed;z-index:2147481000;border-radius:12px;pointer-events:none;box-shadow:0 0 0 3px #f7a26b,0 0 0 9999px rgba(0,0,0,.5);transition:all .18s ease}
+#nrt-tip{position:fixed;z-index:2147481100;width:min(320px,calc(100vw - 20px));background:var(--bg,#161616);color:var(--ink,#eee);border:1px solid var(--line,#333);border-radius:14px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.5);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-sizing:border-box;transition:top .18s,left .18s}
+#nrt-tip>b{display:block;font-size:16px;margin:2px 0 4px}#nrt-tip p b{color:var(--ink,#eee)}#nrt-tip p{margin:0;color:var(--mute,#aaa)}
+#nrt-tip.ok{border-color:#30a46c}#nrt-tip.ok b::after{content:" ✓";color:#30a46c}
+.nrt-tiph{display:flex;justify-content:space-between;align-items:center;color:var(--mute,#999);font-size:12px}
+.nrt-x2{all:unset;cursor:pointer;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;color:var(--mute,#999)}.nrt-x2:hover{background:var(--hov,rgba(255,255,255,.06))}
+.nrt-tipa{display:flex;gap:8px;align-items:center;margin-top:12px}.nrt-tipa .nrt-pri,.nrt-tipa .nrt-sec{margin:0;width:auto;padding:9px 14px}
+.nrt-wel{text-align:center;padding:6px 4px 2px}.nrt-wel>b{display:block;font-size:20px;margin:6px 0}.nrt-wel p b{color:var(--ink,#eee)}.nrt-wel p{margin:0;color:var(--mute,#aaa);font-size:15px;line-height:1.5}
 .nrt-weli{font-size:44px;line-height:1}
 .nrt-dots{display:flex;gap:6px;justify-content:center;margin:16px 0 2px}.nrt-dots i{width:7px;height:7px;border-radius:50%;background:var(--line,#444)}.nrt-dots i.on{background:var(--acc,#fff);width:18px;border-radius:4px}
 .nrt-ck{display:flex!important;gap:8px;align-items:center;color:inherit!important}
@@ -1264,28 +1297,92 @@ function whatsNew() {
 }
 
 /* ---------- boas-vindas para quem chega ---------- */
+/* desenhos simples do app, feitos com HTML, para cada passo */
+const MK = {
+  hello: `<div class="mk mk-hello"><div class="mk-logo"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#nlogo"/></svg></div><div class="mk-tiles"><span>📝<i>Notas</i></span><span>💰<i>Finanças</i></span><span>📅<i>Agenda</i></span><span>📊<i>Planilhas</i></span></div></div>`,
+  slash: `<div class="mk"><div class="mk-line"><span class="mk-cur">/</span><span class="mk-ph">digite para filtrar…</span></div><div class="mk-menu"><div class="on"><b>H1</b>Título 1</div><div><b>•</b>Lista</div><div><b>☐</b>Tarefa</div><div><b>▦</b>Tabela</div><div><b>📅</b>Calendário</div></div></div>`,
+  select: `<div class="mk"><div class="mk-line big">O turbo aumenta a <span class="mk-sel">potência</span> do motor</div><div class="mk-bar"><span>Subpágina</span><span>Marcar</span><span class="on"><u>A</u> Cor</span><span>Nota</span></div><div class="mk-cols"><i style="background:#e5484d"></i><i style="background:#f76b15"></i><i style="background:#30a46c"></i><i style="background:#3e8ed0"></i><i style="background:#8e4ec6"></i></div></div>`,
+  link: `<div class="mk mk-links"><span class="mk-chip">📄 Projeto</span><svg viewBox="0 0 120 40" aria-hidden="true"><path d="M5 20 C 40 0, 80 40, 115 20" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="4 4"/></svg><span class="mk-chip">📄 Ideias</span><div class="mk-line" style="margin-top:12px">Ver as ideias em <span class="mk-wl">Ideias</span></div></div>`,
+  tools: `<div class="mk mk-tools"><div class="mk-card"><small>Saldo do mês</small><b style="color:#30a46c">R$ 2.350,00</b><div class="mk-bars"><i style="height:60%"></i><i style="height:35%"></i><i style="height:80%"></i><i style="height:50%"></i></div></div><div class="mk-card mk-grid"><span></span><span>A</span><span>B</span><span>1</span><span>Luz</span><span>200</span><span>2</span><span>Total</span><span class="f">=SOMA</span></div><div class="mk-card"><small>Amanhã · 9:00</small><b>⏰ Cliente</b><small>📄 PDF vira página</small></div></div>`,
+  ai: `<div class="mk mk-ai"><div class="mk-msg me">Resume esta página</div><div class="mk-msg">Claro! São 3 pontos principais: …</div><div class="mk-pills"><span>Gemini</span><span>ChatGPT</span><span>Claude</span><span>+</span></div></div>`,
+  sync: `<div class="mk mk-sync"><div class="mk-phone"><i></i><i></i><i></i></div><div class="mk-arrows">⇄</div><div class="mk-pc"><i></i><i></i><i></i><i></i></div><div class="mk-keys"><kbd>Ctrl</kbd>+<kbd>K</kbd> busca · <kbd>Alt</kbd>+<kbd>N</kbd> lançar · botão <kbd>+</kbd> rápido</div></div>`
+};
 const WSLIDES = [
-  { i: '👋', t: 'Bem-vindo ao Noden', d: 'Notas, finanças, agenda e planilhas num lugar só, no celular e no PC. Tudo que você escreve fica salvo na hora.' },
-  { i: '✍️', t: 'Escreva do seu jeito', d: 'Digite <b>/</b> numa linha para abrir o menu de blocos. Selecione uma palavra para marcar, mudar a cor ou criar uma subpágina. Dois colchetes ligam uma página na outra.' },
-  { i: '✨', t: 'Uma IA do seu lado', d: 'Abra o painel <b>IA</b> para resumir, organizar, criar páginas e lançar dinheiro. Escolha a IA que preferir. O Gemini tem uso grátis.', btn: ['ai', 'Escolher minha IA'] },
-  { i: '🔄', t: 'Sempre sincronizado', d: 'Use no celular e no PC com a mesma conta. Sem internet também funciona: tudo sobe quando a conexão voltar. Para ver tudo que dá para fazer, abra o <b>Guia do Noden</b>.' }
+  { mk: 'hello', t: 'Bem-vindo ao Noden', d: 'Notas, finanças, agenda e planilhas num lugar só. Tudo que você escreve fica salvo na hora, no celular e no PC.' },
+  { mk: 'slash', t: 'O menu /', d: 'Numa linha vazia, digite <b>/</b> para escolher o que criar: títulos, listas, tarefas, tabelas, calendário e mais. No PC, o botão direito num espaço vazio abre o mesmo menu.' },
+  { mk: 'select', t: 'Selecione para formatar', d: 'Selecione uma palavra e escolha: criar subpágina, marcar, <b>mudar a cor</b> ou prender uma nota nela.' },
+  { mk: 'link', t: 'Ligue suas ideias', d: 'Digite dois colchetes para ligar uma página na outra. O <b>Cérebro</b> mostra tudo como um mapa.' },
+  { mk: 'tools', t: 'Finanças, planilhas e agenda', d: 'Lance entradas e saídas, transforme uma página em planilha igual ao Excel, marque eventos com despertador e transforme PDF em página.' },
+  { mk: 'ai', t: 'Uma IA do seu lado', d: 'O painel <b>IA</b> resume, organiza, cria páginas e lança dinheiro por você. Escolha a IA que preferir. O Gemini tem uso grátis.', btn: ['ai', 'Escolher minha IA'] },
+  { mk: 'sync', t: 'Sempre com você', d: 'Use no celular e no PC com a mesma conta. Funciona sem internet e envia tudo quando a conexão voltar.' }
 ];
 function welcome(step = 0) {
   const sl = WSLIDES[step], last = step === WSLIDES.length - 1;
-  const el = overlay('nrt-welcome', `<div class="nrt-wel"><div class="nrt-weli" aria-hidden="true">${sl.i}</div><b>${sl.t}</b><p>${sl.d}</p>
-    ${sl.btn ? `<button class="nrt-sec" data-a="${sl.btn[0]}" style="margin-top:4px">${sl.btn[1]}</button>` : ''}
+  const el = overlay('nrt-welcome', `<button class="nrt-x" data-a="skip" aria-label="Fechar">✕</button><div class="nrt-wel">${MK[sl.mk]}<b>${sl.t}</b><p>${sl.d}</p>
+    ${sl.btn ? `<button class="nrt-sec" data-a="${sl.btn[0]}" style="margin-top:8px">${sl.btn[1]}</button>` : ''}
     <div class="nrt-dots" aria-label="Passo ${step + 1} de ${WSLIDES.length}">${WSLIDES.map((_, k) => `<i class="${k === step ? 'on' : ''}"></i>`).join('')}</div></div>
-    <div class="nrt-row">${step ? '<button class="nrt-sec" data-a="back">Voltar</button>' : '<button class="nrt-sec" data-a="skip">Pular</button>'}
-    <button class="nrt-pri" data-a="next">${last ? 'Abrir o guia' : 'Próximo'}</button></div>
-    ${last ? '<div class="nrt-foot" style="justify-content:center"><button class="nrt-lnk" data-a="done">Começar sem o guia</button></div>' : ''}`, true);
-  const end = openGuide => { closeOv('nrt-welcome'); LS.set('nrt-welcomed', 1); if (mode === 'cloud') store.put('_me', 'welcome', { at: Date.now() }); try { window.nodenGuide && window.nodenGuide({ open: openGuide, onlyIfEmpty: !openGuide }); } catch (e) {} };
-  el.querySelector('[data-a="next"]').onclick = () => last ? end(true) : welcome(step + 1);
+    ${last ? `<button class="nrt-pri" data-a="tour">Fazer o tour na prática</button><div class="nrt-row"><button class="nrt-sec" data-a="guide">Abrir o guia</button><button class="nrt-sec" data-a="done">Começar</button></div>`
+      : `<div class="nrt-row">${step ? '<button class="nrt-sec" data-a="back">Voltar</button>' : '<button class="nrt-sec" data-a="skip">Pular</button>'}<button class="nrt-pri" data-a="next">Próximo</button></div>`}`, true);
+  el.classList.add('nrt-welm');
+  const end = then => { closeOv('nrt-welcome'); LS.set('nrt-welcomed', 1); if (mode === 'cloud') store.put('_me', 'welcome', { at: Date.now() }); try { window.nodenGuide && window.nodenGuide({ open: then === 'guide', onlyIfEmpty: then !== 'guide' }); } catch (e) {} if (then === 'tour') setTimeout(() => tour(0), 300); };
+  el.querySelector('[data-a="next"]')?.addEventListener('click', () => welcome(step + 1));
   el.querySelector('[data-a="back"]')?.addEventListener('click', () => welcome(step - 1));
-  el.querySelector('[data-a="skip"]')?.addEventListener('click', () => end(false));
-  el.querySelector('[data-a="done"]')?.addEventListener('click', () => end(false));
+  el.querySelectorAll('[data-a="skip"]').forEach(b => b.onclick = () => end(''));
+  el.querySelector('[data-a="done"]')?.addEventListener('click', () => end(''));
+  el.querySelector('[data-a="guide"]')?.addEventListener('click', () => end('guide'));
+  el.querySelector('[data-a="tour"]')?.addEventListener('click', () => end('tour'));
   el.querySelector('[data-a="ai"]')?.addEventListener('click', () => aiDialog());
-  setTimeout(() => el.querySelector('[data-a="next"]')?.focus(), 30);
+  el.onkeydown = e => { if (e.key === 'ArrowRight' && !last) welcome(step + 1); else if (e.key === 'ArrowLeft' && step) welcome(step - 1); else if (e.key === 'Escape') end(''); };
+  setTimeout(() => (el.querySelector('[data-a="next"]') || el.querySelector('[data-a="tour"]'))?.focus(), 30);
 }
+
+/* ---------- tour na prática: aponta na tela real ---------- */
+const vis = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[hidden]'); };
+const $q = s => document.querySelector(s);
+const narrow = () => innerWidth <= 760;
+let TT = null; // {i, pc, t}
+const TOUR = [
+  { t: 'Crie sua primeira página', d: () => narrow() && !vis($q('#newRoot')) ? 'Toque no menu ☰ e depois no <b>+</b> ao lado de “Páginas”.' : 'Toque no <b>+</b> ao lado de “Páginas”.', el: () => vis($q('#newRoot')) ? $q('#newRoot') : $q('#menuBtn'), start: () => { TT.pc = window.nodenPageCount ? window.nodenPageCount() : 0; }, done: () => (window.nodenPageCount ? window.nodenPageCount() : 0) > TT.pc && vis($q('#pageView')) },
+  { t: 'Dê um nome', d: 'Escreva o nome da página, por exemplo “Minhas ideias”.', el: () => $q('#title'), done: () => ($q('#title')?.value || '').trim().length >= 3 && document.activeElement !== $q('#title'), next: true },
+  { t: 'Abra o menu /', d: 'Toque na primeira linha embaixo do título e digite <b>/</b>.', el: () => $q('#blocks'), done: () => vis($q('#pop')) && $q('#pop').querySelectorAll('[data-mi]').length > 0 },
+  { t: 'Escolha um bloco', d: 'Escolha <b>Lista</b>, por exemplo. Dá para filtrar digitando.', el: () => $q('#pop'), done: () => !vis($q('#pop')) },
+  { t: 'Escreva e selecione', d: 'Escreva uma frase e depois selecione uma palavra (toque duas vezes nela, ou arraste com o mouse).', el: () => $q('#blocks'), done: () => vis($q('#selBtn')) },
+  { t: 'Mude a cor', d: 'Toque em <b>Cor</b> e escolha uma cor.', el: () => vis($q('#colPick')) ? $q('#colPick') : $q('#selBtn [data-sel="cor"]') || $q('#selBtn'), done: () => !!$q('#blocks .tc'), skipIf: () => !$q('#selBtn [data-sel="cor"]') },
+  { t: 'Pergunte à IA', d: 'O botão <b>IA</b> abre o painel que conversa sobre a página aberta. Configure sua IA em Ajustes.', el: () => $q('#aiBtn'), next: true },
+  { t: 'Botão rápido', d: 'O <b>+</b> redondo lança dinheiro, marca eventos e anota ideias rápidas de qualquer lugar.', el: () => $q('#capFab'), next: true, skipIf: () => !vis($q('#capFab')) },
+  { t: 'Busca', d: 'A lupa acha qualquer coisa em todas as páginas. No PC: <b>Ctrl+K</b>.', el: () => $q('#gsBtn'), next: true },
+  { t: 'Pronto!', d: 'Você já sabe o principal. O <b>Guia do Noden</b> tem o resto, e este tour fica em Ajustes → Ajuda.', el: () => null, final: true }
+];
+function tourEnd() { if (!TT) return; clearInterval(TT.t); TT = null; document.getElementById('nrt-ring')?.remove(); document.getElementById('nrt-tip')?.remove(); }
+function tour(i = 0) {
+  tourEnd(); closeOv('nrt-welcome');
+  while (i < TOUR.length && TOUR[i].skipIf && TOUR[i].skipIf()) i++;
+  if (i >= TOUR.length) return;
+  const st = TOUR[i]; TT = { i, pc: 0, t: 0, ok: false };
+  st.start && st.start();
+  const ring = document.createElement('div'); ring.id = 'nrt-ring'; ring.setAttribute('aria-hidden', 'true'); document.documentElement.appendChild(ring);
+  const tip = document.createElement('div'); tip.id = 'nrt-tip'; tip.setAttribute('role', 'dialog'); tip.setAttribute('aria-label', 'Tour do Noden');
+  tip.innerHTML = `<div class="nrt-tiph"><small>Passo ${i + 1} de ${TOUR.length}</small><button class="nrt-x2" data-t="close" aria-label="Fechar o tour">✕</button></div><b>${st.t}</b><p>${typeof st.d === 'function' ? st.d() : st.d}</p>
+    <div class="nrt-tipa">${st.final ? '<button class="nrt-sec" data-t="guide">Abrir o guia</button><button class="nrt-pri" data-t="close">Terminar</button>' : `${i ? '<button class="nrt-lnk" data-t="back">Voltar</button>' : ''}<span style="flex:1"></span><button class="${st.next ? 'nrt-pri' : 'nrt-sec'}" data-t="next">${st.next ? 'Próximo' : 'Pular passo'}</button>`}</div>`;
+  document.documentElement.appendChild(tip);
+  tip.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; const a = b.dataset.t;
+    if (a === 'close') tourEnd(); else if (a === 'next') tour(i + 1); else if (a === 'back') tour(i - 1);
+    else if (a === 'guide') { tourEnd(); try { window.nodenGuide && window.nodenGuide({ open: true }); } catch (x) {} } });
+  const place = () => {
+    if (!TT) return;
+    const el = st.el(), r = el && vis(el) ? el.getBoundingClientRect() : null;
+    if (r) { const pad = 6; Object.assign(ring.style, { display: 'block', left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: Math.min(r.height, innerHeight * .6) + pad * 2 + 'px' }); }
+    else ring.style.display = st.final ? 'none' : 'none';
+    tip.classList.toggle('mid', !r);
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    if (r) { let top = r.top + Math.min(r.height, innerHeight * .6) + 14; if (top + th > innerHeight - 10) top = Math.max(10, r.top - th - 14); let left = Math.min(Math.max(10, r.left + r.width / 2 - tw / 2), innerWidth - tw - 10); tip.style.left = left + 'px'; tip.style.top = top + 'px'; }
+    else { tip.style.left = Math.max(10, (innerWidth - tw) / 2) + 'px'; tip.style.top = Math.max(10, (innerHeight - th) / 2) + 'px'; }
+    if (st.done && st.done()) { if (!TT.ok) { TT.ok = true; tip.classList.add('ok'); setTimeout(() => { if (TT && TT.i === i) tour(i + 1); }, st.next ? 0 : 650); } }
+  };
+  place(); TT.t = setInterval(place, 220);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && TT && !e.target.closest('textarea,input,[contenteditable="true"],[contenteditable=""]') && !document.querySelector('#pop:not([hidden]), #selBtn:not([hidden])')) tourEnd(); });
+
 async function maybeWelcome() {
   if (LS.get('nrt-welcomed', 0)) return;
   if (mode === 'cloud') {
@@ -1319,7 +1416,7 @@ function settingsHTML() {
   <div class="setg"><b>Inteligência artificial</b><div class="nrt-line"><span data-nrt-ai>${esc(aiLabel())}</span><button class="sm out" data-rt="ai">${aiGet()?.key ? 'Trocar' : 'Configurar'}</button></div></div>
   <div class="setg"><b>Módulos extras</b><div class="nrt-line"><span>Oficina: clientes, carros e ordens de serviço</span><button class="sm out" data-rt="mod-ofi">${MODS.ofi ? 'Desligar' : 'Ligar'}</button></div></div>
   <div class="setg"><b>Atualizações</b><div class="nrt-line"><span>Noden ${esc(CFG.version)}${isAndroid ? ' · app do celular' : isExe ? ' · app do PC' : ''}</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-rt="nov">Novidades</button><button class="sm out" data-rt="upd">Procurar atualização</button></span></div></div>
-  <div class="setg"><b>Ajuda</b><div class="nrt-line"><span>Tudo que dá para fazer no Noden</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-rt="guide">Abrir o guia</button><button class="sm out" data-rt="welcome">Ver boas-vindas</button></span></div></div></div>`;
+  <div class="setg"><b>Ajuda</b><div class="nrt-line"><span>Tudo que dá para fazer no Noden</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-rt="guide">Abrir o guia</button><button class="sm out" data-rt="welcome">Ver boas-vindas</button><button class="sm out" data-rt="tour">Fazer o tour</button></span></div></div></div>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-rt]'); if (!b) return;
@@ -1332,6 +1429,7 @@ document.addEventListener('click', e => {
   else if (a === 'nov') novidadesDialog();
   else if (a === 'guide') { try { window.nodenGuide && window.nodenGuide({ open: true }); } catch (e) {} }
   else if (a === 'welcome') welcome(0);
+  else if (a === 'tour') { const mb = document.getElementById('modBox'); if (mb) mb.innerHTML = ''; setTimeout(() => tour(0), 150); }
   else if (a === 'mod-ofi') { MODS.ofi = !MODS.ofi; LS.set('noden-mods', MODS); toast(MODS.ofi ? 'Oficina ligada. Reabrindo…' : 'Oficina desligada. Reabrindo…'); setTimeout(() => location.reload(), 900); }
   else if (a === 'pinreset') pinReset();
   else if (a === 'admin') adminPanel();
@@ -1361,7 +1459,20 @@ function betaBlock() {
 }
 if (CH) {
   document.title = 'Noden BETA';
-  const pill = () => { if (document.getElementById('nrt-beta')) return; const b = document.createElement('a'); b.id = 'nrt-beta'; b.href = '../'; b.title = 'Voltar para a versão normal'; b.textContent = 'BETA ' + CFG.version; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(4px + env(safe-area-inset-top));z-index:2147482500;background:#f76b15;color:#fff;font:700 11px/1 system-ui,sans-serif;letter-spacing:.06em;padding:5px 9px;border-radius:99px;text-decoration:none;opacity:.92'; document.documentElement.appendChild(b); };
+  const pill = () => {
+    if (document.getElementById('nrt-beta')) return;
+    const b = document.createElement('button'); b.id = 'nrt-beta'; b.type = 'button'; b.textContent = 'BETA ' + CFG.version + ' ▾'; b.setAttribute('aria-haspopup', 'true');
+    document.documentElement.appendChild(b);
+    b.onclick = () => {
+      let m = document.getElementById('nrt-betam'); if (m) { m.remove(); return; }
+      m = document.createElement('div'); m.id = 'nrt-betam'; m.setAttribute('role', 'menu');
+      m.innerHTML = '<button data-b="welcome" role="menuitem">Ver boas-vindas</button><button data-b="tour" role="menuitem">Fazer o tour</button><button data-b="nov" role="menuitem">Ver novidades</button><button data-b="guide" role="menuitem">Abrir o guia</button><a href="../" role="menuitem">Voltar à versão normal</a>';
+      document.documentElement.appendChild(m);
+      m.onclick = e => { const x = e.target.closest('[data-b]'); if (!x) return; m.remove(); const a = x.dataset.b;
+        if (a === 'welcome') welcome(0); else if (a === 'tour') tour(0); else if (a === 'nov') novidadesDialog(); else if (a === 'guide') { try { window.nodenGuide && window.nodenGuide({ open: true }); } catch (_) {} } };
+      setTimeout(() => document.addEventListener('click', function off(e) { if (!e.target.closest('#nrt-betam,#nrt-beta')) { m.remove(); document.removeEventListener('click', off); } }), 0);
+    };
+  };
   if (document.body) pill(); else document.addEventListener('DOMContentLoaded', pill);
 }
 
