@@ -1,5 +1,20 @@
 [
  {
+  "version": "2.0.6",
+  "date": "2026-12-11",
+  "title": "Botão voltar do celular",
+  "sections": [
+   {
+    "t": "Celular",
+    "items": [
+     "O voltar do celular fecha o que estiver aberto e volta para a página anterior, em vez de sair do app",
+     "No Início, aperte voltar duas vezes para sair",
+     "App Android novo (2.1): o Noden avisa para atualizar"
+    ]
+   }
+  ]
+ },
+ {
   "version": "2.0.4",
   "date": "2026-12-11",
   "title": "Ajustes organizados e menu das páginas",

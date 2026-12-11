@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#121212"><meta name="mobile-web-app-capable" content="yes"><script>(function(){var P="beta:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script><script src="config.js?v=2.0.5-beta"></script><script src="supabase.js?v=2.0.5-beta"></script><script src="runtime.js?v=2.0.5-beta"></script>
+<title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#121212"><meta name="mobile-web-app-capable" content="yes"><script>(function(){var P="beta:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script><script src="config.js?v=2.0.6-beta"></script><script src="supabase.js?v=2.0.6-beta"></script><script src="runtime.js?v=2.0.6-beta"></script>
 <meta name="description" content="Noden: notas, finanças e agenda com IA, sincronizado entre celular e PC.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2559,7 +2559,11 @@ if(innerWidth<=760&&shell.classList.contains('ai')){toggleAI(false);return true}
 if(brain.on){closeBrain();return true}
 let i=navI-1;while(i>=0&&!okN(navH[i]))i--;if(i>=0){navI=i;toN(navH[i]);return true}
 if(cur){goHome();return true}return false}
-addEventListener('popstate',()=>{if(backStep()){backGuard();return}if(Date.now()-exitAt<2200){if(window.NodenAndroid&&typeof NodenAndroid.exit==='function')NodenAndroid.exit();else history.back();return}exitAt=Date.now();backGuard();toast('Aperte voltar de novo para sair')});
+/* app Android chama isto direto: o voltar não depende do histórico do navegador */
+window.nodenBack=()=>{if(backStep())return'ok';if(Date.now()-exitAt<2200)return'exit';exitAt=Date.now();toast('Aperte voltar de novo para sair');return'wait'};
+/* o Chrome ignora no voltar as entradas criadas sem toque; recria a proteção no próximo toque */
+let bgArm=true;const bgTouch=()=>{if(!bgArm){bgArm=true;backGuard()}};addEventListener('pointerdown',bgTouch,true);addEventListener('keydown',bgTouch,true);
+addEventListener('popstate',()=>{bgArm=false;if(backStep()){backGuard();return}if(Date.now()-exitAt<2200){if(window.NodenAndroid&&typeof NodenAndroid.exit==='function')NodenAndroid.exit();else history.back();return}exitAt=Date.now();backGuard();toast('Aperte voltar de novo para sair')});
 backGuard();
 
 /* ---------- bibliotecas carregadas só quando usar (PDF e Excel) ---------- */
