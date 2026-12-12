@@ -1606,6 +1606,115 @@ function backupReminder() {
 setTimeout(backupReminder, 90000);
 setInterval(() => { if (!document.hidden) backupReminder(); }, 6 * 36e5);
 
+/* ---------- galeria da comunidade (elementos enviados pelas pessoas) ---------- */
+const GAL_MAX = 1048576, GAL_SVG_MAX = 400000, GAL_TYPES = { 'image/svg+xml': 'svg', 'image/png': 'png', 'image/webp': 'webp', 'image/jpeg': 'jpg' };
+const galCache = new Map();
+function galCleanSVG(txt) {
+  const doc = new DOMParser().parseFromString(txt, 'image/svg+xml');
+  const svg = doc.documentElement;
+  if (!svg || svg.nodeName.toLowerCase() !== 'svg' || doc.getElementsByTagName('parsererror').length) throw new Error('Esse SVG não abriu. Confira o arquivo.');
+  for (const sel of ['script', 'foreignObject', 'iframe', 'object', 'embed', 'a', 'audio', 'video', 'animate', 'set', 'handler', 'listener']) for (const n of [...doc.getElementsByTagName(sel)]) n.remove();
+  const okRef = v => v.startsWith('#') || /^data:image\/(png|jpeg|webp|gif);base64,/.test(v);
+  for (const n of [...doc.getElementsByTagName('*')]) for (const a of [...n.attributes]) {
+    const k = a.name.toLowerCase(), v = a.value.trim().toLowerCase();
+    if (k.startsWith('on') || ((k === 'href' || k === 'xlink:href' || k === 'src') && !okRef(v)) || (k === 'style' && /url\(\s*['"]?(?!#|data:image)/.test(v)) || /javascript:/.test(v)) n.removeAttribute(a.name);
+  }
+  for (const st of [...doc.getElementsByTagName('style')]) if (/@import|url\(\s*['"]?(?!#|data:image)/i.test(st.textContent)) st.remove();
+  return new XMLSerializer().serializeToString(svg);
+}
+async function galDims(blob, tipo) {
+  if (tipo === 'svg') {
+    const t = await blob.text(); const vb = t.match(/viewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
+    if (vb) return [Math.round(+vb[1]), Math.round(+vb[2])];
+    const w = t.match(/<svg[^>]*\swidth\s*=\s*["']?([\d.]+)/i), h = t.match(/<svg[^>]*\sheight\s*=\s*["']?([\d.]+)/i);
+    return [w ? Math.round(+w[1]) : 100, h ? Math.round(+h[1]) : 100];
+  }
+  try { const b = await createImageBitmap(blob); const r = [b.width, b.height]; b.close && b.close(); return r; } catch (e) { throw new Error('Essa imagem não abriu. Use SVG, PNG, WebP ou JPG.'); }
+}
+window.NodenGal = {
+  ok: () => !!(sb && user),
+  admin: () => !!(acc && acc.admin),
+  me: () => user ? (user.user_metadata?.name || '') : '',
+  async list() {
+    const { data, error } = await sb.from('noden_galeria').select('id,nome,tags,autor,tipo,arquivo,w,h,criado').eq('publico', true).eq('status', 'aprovado').order('criado', { ascending: false }).limit(500);
+    if (error) throw error; return data || [];
+  },
+  async mine() {
+    if (!user) return [];
+    const { data, error } = await sb.from('noden_galeria').select('id,nome,tags,autor,tipo,arquivo,w,h,status,criado').eq('user_id', user.id).order('criado', { ascending: false }).limit(300);
+    if (error) throw error; return data || [];
+  },
+  async pending() {
+    const { data, error } = await sb.from('noden_galeria').select('id,nome,tags,autor,tipo,arquivo,w,h,status,criado,user_id').eq('status', 'pendente').order('criado', { ascending: true }).limit(200);
+    if (error) throw error; return data || [];
+  },
+  async file(row) {
+    if (galCache.has(row.arquivo)) return galCache.get(row.arquivo);
+    const { data, error } = await sb.storage.from('galeria').download(row.arquivo);
+    if (error || !data) throw error || new Error('nf');
+    let b = data; if (row.tipo === 'svg') b = new Blob([galCleanSVG(await data.text())], { type: 'image/svg+xml' });
+    galCache.set(row.arquivo, b); return b;
+  },
+  async upload({ file, nome, tags, autor }) {
+    if (!sb || !user) throw new Error('Entre na sua conta para enviar para a galeria.');
+    const tipo = GAL_TYPES[file.type]; if (!tipo) throw new Error('Use um arquivo SVG, PNG, WebP ou JPG.');
+    if (file.size > GAL_MAX || (tipo === 'svg' && file.size > GAL_SVG_MAX)) throw new Error(tipo === 'svg' ? 'O SVG pode ter até 400 KB.' : 'A imagem pode ter até 1 MB.');
+    nome = String(nome || '').trim().slice(0, 60); if (!nome) throw new Error('Dê um nome para o elemento.');
+    let blob = file; if (tipo === 'svg') blob = new Blob([galCleanSVG(await file.text())], { type: 'image/svg+xml' });
+    const [w, h] = await galDims(blob, tipo);
+    const id = crypto.randomUUID(), arquivo = `${user.id}/${id}.${tipo}`;
+    const up = await sb.storage.from('galeria').upload(arquivo, blob, { contentType: blob.type, upsert: false });
+    if (up.error) throw new Error('Não consegui enviar o arquivo: ' + (up.error.message || 'erro'));
+    const row = { id, nome, tags: String(tags || '').slice(0, 200), autor: autor ? String(autor).trim().slice(0, 60) : null, publico: true, arquivo, tipo, w, h, bytes: blob.size };
+    const ins = await sb.from('noden_galeria').insert(row);
+    if (ins.error) { await sb.storage.from('galeria').remove([arquivo]); throw new Error(/limite/i.test(ins.error.message || '') ? 'Você chegou ao limite de envios de hoje. Tente amanhã.' : 'Não consegui salvar: ' + (ins.error.message || 'erro')); }
+    return { ...row, status: 'pendente' };
+  },
+  async remove(row) {
+    await sb.storage.from('galeria').remove([row.arquivo]);
+    const { error } = await sb.from('noden_galeria').delete().eq('id', row.id); if (error) throw error;
+  },
+  async review(row, ok) {
+    if (ok) { const { error } = await sb.from('noden_galeria').update({ status: 'aprovado', revisado: new Date().toISOString() }).eq('id', row.id); if (error) throw error; return; }
+    await sb.storage.from('galeria').remove([row.arquivo]);
+    const { error } = await sb.from('noden_galeria').delete().eq('id', row.id); if (error) throw error;
+  }
+};
+
+/* ---------- controle da apresentação pelo celular (canal ao vivo, sem guardar nada) ---------- */
+function remoteCtl(code) {
+  if (!sb || !/^[a-z0-9]{8,40}$/.test(code)) return null;
+  let ch = null; const cbs = [];
+  return {
+    on(f) { cbs.push(f); },
+    join() { ch = sb.channel('noden-rc-' + code, { config: { broadcast: { self: false } } }); ch.on('broadcast', { event: 'm' }, ({ payload }) => cbs.forEach(f => { try { f(payload || {}); } catch (e) {} })); ch.subscribe(); },
+    send(m) { try { ch && ch.send({ type: 'broadcast', event: 'm', payload: m }); } catch (e) {} },
+    leave() { try { if (ch) { if (sb.removeChannel) sb.removeChannel(ch); else ch.unsubscribe(); } } catch (e) {} ch = null; }
+  };
+}
+(function remotePhone() {
+  const code = new URLSearchParams(location.search).get('controle');
+  if (!code || !/^[a-z0-9]{8,40}$/.test(code)) return;
+  const show = () => {
+    const c = remoteCtl(code); const o = document.createElement('div'); o.id = 'nrt-remote';
+    o.innerHTML = `<style>#nrt-remote{position:fixed;inset:0;z-index:2147483647;background:#0f0f14;color:#f3f3f3;font:16px system-ui,sans-serif;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom));gap:12px}#nrt-remote h1{font-size:15px;margin:0;color:#f76b15;letter-spacing:.04em}#nrt-remote .s{color:#9a9aa3;font-size:14px}#nrt-remote .n{font-size:40px;font-weight:800}#nrt-remote .t{font-size:18px;font-weight:600}#nrt-remote .x{flex:1;overflow:auto;background:#1b1b22;border-radius:14px;padding:12px;white-space:pre-wrap;line-height:1.45;font-size:17px}#nrt-remote .b{display:grid;grid-template-columns:1fr 2fr;gap:10px}#nrt-remote button{border:0;border-radius:18px;font:700 20px system-ui;padding:24px 10px;background:#2a2a33;color:#fff}#nrt-remote .nx{background:#f76b15}#nrt-remote .e{background:none;color:#9a9aa3;padding:8px;font-size:14px}#nrt-remote .tm{font:700 20px ui-monospace,monospace}</style><h1>NODEN · CONTROLE</h1><div class="s">Conectando…</div><div><span class="n">–</span> <span class="tm">00:00</span></div><div class="t"></div><div class="s nt"></div><div class="x">As anotações da página aparecem aqui.</div><div class="b"><button class="pv">◀ Voltar</button><button class="nx">Próxima ▶</button></div><button class="e">Encerrar a apresentação</button>`;
+    document.body.appendChild(o); document.title = 'Noden · Controle';
+    if (!c) { o.querySelector('.s').textContent = 'Sem conexão com o Noden. Confira a internet.'; return; }
+    let got = false, t0 = Date.now(); const $r = s => o.querySelector(s);
+    c.on(m => {
+      if (m.a === 'st') { got = true; $r('.s').textContent = 'Conectado'; $r('.n').textContent = `${m.i + 1} / ${m.n}`; $r('.t').textContent = m.title || ''; $r('.nt').textContent = m.next ? 'Próxima: ' + m.next : 'Última página'; $r('.x').textContent = m.notes || 'Sem anotações nesta página.'; }
+      if (m.a === 'bye') { $r('.s').textContent = 'A apresentação terminou.'; }
+    });
+    c.join(); const hello = () => { if (!got) { c.send({ a: 'hello' }); setTimeout(hello, 2500); } }; setTimeout(hello, 600);
+    $r('.pv').onclick = () => { c.send({ a: 'prev' }); navigator.vibrate && navigator.vibrate(15); };
+    $r('.nx').onclick = () => { c.send({ a: 'next' }); navigator.vibrate && navigator.vibrate(15); };
+    $r('.e').onclick = () => { c.send({ a: 'end' }); $r('.s').textContent = 'Você encerrou a apresentação.'; };
+    setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $r('.tm').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }, 1000);
+    try { navigator.wakeLock && navigator.wakeLock.request('screen'); } catch (e) {}
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show();
+})();
+
 async function exportAll() {
   const out = {};
   for (const c of ['items', 'events', 'sessions', 'tones', 'fin', 'stock', 'clients', 'os', 'config']) { try { const q = await store.collection(c).get(); out[c] = q.docs.map(d => d.data()); } catch (e) {} }
@@ -1869,10 +1978,12 @@ function deleteAccount() {
     if (e1) { btn.disabled = false; return msg(esc(authMsg(e1)), true); }
     msg('Apagando…');
     try {
-      const bk = sb.storage.from('assets');
-      if (bk.list && bk.remove) for (let i = 0; i < 50; i++) {
-        const { data: fl, error: le } = await bk.list(user.id, { limit: 1000 }); if (le || !fl || !fl.length) break;
-        const { error: re } = await bk.remove(fl.map(f => `${user.id}/${f.name}`)); if (re) break;
+      for (const bucket of ['assets', 'galeria']) {
+        const bk = sb.storage.from(bucket);
+        if (bk.list && bk.remove) for (let i = 0; i < 50; i++) {
+          const { data: fl, error: le } = await bk.list(user.id, { limit: 1000 }); if (le || !fl || !fl.length) break;
+          const { error: re } = await bk.remove(fl.map(f => `${user.id}/${f.name}`)); if (re) break;
+        }
       }
       const { data, error } = await sb.rpc('noden_delete_me'); if (error) throw error;
       if (data && data.ok === false) throw new Error(data.msg || 'Não consegui apagar');
@@ -2121,7 +2232,7 @@ if (CH) {
 let dictation;
 window.NodenRT = {
   version: CFG.version, cfg: CFG, aiReady: () => { const a = aiGet(); return !!(a && (a.key || a.p === 'custom')); }, settingsHTML, aiDialog, checkUpdate, signOut, ping, adminPanel, plansDialog, requestDialog, deleteAccount,
-  mod: k => !!MODS[k], user: () => user, mode: () => mode, blobURL, _sp: null,
+  mod: k => !!MODS[k], user: () => user, mode: () => mode, blobURL, _sp: null, remote: remoteCtl,
   _upd(kind, v) {
     if (kind === 'start') bar('Baixando a atualização…', [{ t: '✕', x: 1, aria: 'Esconder' }]);
     else if (kind === 'progress') bar(`Baixando a atualização… ${v}%`, [{ t: '✕', x: 1, aria: 'Esconder' }]);

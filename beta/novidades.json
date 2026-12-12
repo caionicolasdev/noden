@@ -1,5 +1,80 @@
 [
  {
+  "version": "2.2.0",
+  "date": "2026-12-12",
+  "title": "Estúdio: mais rápido de montar e de organizar",
+  "sections": [
+   {
+    "t": "Montar mais rápido",
+    "items": [
+     "Mudar o tamanho reorganiza os itens no novo formato e pode criar uma cópia",
+     "Criar em massa: uma página para cada linha de uma planilha colada ou de uma tabela das suas notas",
+     "Estilos com um toque: cores e fontes prontas, Misturar e cores tiradas de uma foto",
+     "Arraste uma foto para dentro de uma moldura para trocar"
+    ]
+   },
+   {
+    "t": "Alinhar e organizar",
+    "items": [
+     "Réguas (Shift+R) e guias que você puxa da régua, com encaixe",
+     "Alt + clique (ou o menu) escolhe o item que está atrás",
+     "Travar só a posição, deixando editar o texto",
+     "Espaçar igualmente pelo menu do botão direito"
+    ]
+   },
+   {
+    "t": "Texto e fotos",
+    "items": [
+     "Texto em curva",
+     "Listas com marcadores e numeradas",
+     "Texto com degradê ou com foto dentro",
+     "Contorno de adesivo em fotos e elementos"
+    ]
+   },
+   {
+    "t": "Páginas e apresentação",
+    "items": [
+     "Ver todas as páginas em grade: arrastar para mudar a ordem, esconder, duplicar e seções",
+     "Tempo de cada página e ordem das animações",
+     "Gravar a apresentação com a câmera e a voz",
+     "Controlar a apresentação pelo celular, com as anotações na tela dele"
+    ]
+   },
+   {
+    "t": "Baixar",
+    "items": [
+     "Vídeo (MP4) e GIF animado",
+     "PDF para gráfica com sangria e marcas de corte",
+     "SVG em vetor",
+     "Escolher a qualidade para o arquivo ficar menor",
+     "Verificar o design antes de baixar: texto pequeno, item fora da página, foto borrada e pouco contraste"
+    ]
+   },
+   {
+    "t": "Organização",
+    "items": [
+     "Pastas e favoritos nos seus designs",
+     "Favoritos, usados recentemente e filtro por cor nos elementos",
+     "Histórico de versões para voltar como estava antes"
+    ]
+   },
+   {
+    "t": "Notas e elementos",
+    "items": [
+     "Gráficos e tabelas trazendo os dados das tabelas das suas notas, com Atualizar da nota",
+     "Envie seus próprios elementos: privados (só seus) ou públicos para a galeria da comunidade, com seu nome ou anônimo",
+     "Os públicos só aparecem depois de aprovados"
+    ]
+   },
+   {
+    "t": "Modelos da marca",
+    "items": [
+     "Modelos da marca podem travar layout, fontes e cores: quem usa só troca textos e fotos"
+    ]
+   }
+  ]
+ },
+ {
   "version": "2.1.0",
   "date": "2026-12-11",
   "title": "Estúdio: menu, ferramentas e kit de marca",
