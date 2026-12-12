@@ -2,7 +2,8 @@
 
 Notas, finanças e agenda com IA, sincronizado entre celular e PC.
 
-- **Abrir no navegador:** https://caionicolasdev.github.io/noden/
+- **Site:** https://caionicolasdev.github.io/noden/
+- **Abrir no navegador:** https://caionicolasdev.github.io/noden/app/
 - **Android:** [baixar Noden.apk](https://caionicolasdev.github.io/noden/download/Noden.apk)
 - **Windows:** [baixar Noden.exe](https://caionicolasdev.github.io/noden/download/Noden.exe)
 
