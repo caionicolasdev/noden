@@ -112,7 +112,8 @@ details ol{color:var(--mute);margin:0 0 14px;padding-left:20px}
 /* faq e rodapé */
 .faq{max-width:820px;margin:36px auto 0}
 footer{border-top:1px solid var(--line);padding:34px 0 50px;color:var(--mute);font-size:14px}
-footer .wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}footer a{color:var(--mute);text-decoration:none}footer a:hover{color:var(--ink)}
+footer .wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}footer .ident{max-width:1100px;margin:14px auto 0;padding:0 20px;font-size:13px;line-height:1.5}
+.legal-note{max-width:640px;margin:14px auto 0;text-align:center;color:var(--mute);font-size:13.5px}.legal-note a{color:inherit}footer a{color:var(--mute);text-decoration:none}footer a:hover{color:var(--ink)}
 .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}.reveal.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
 @media (max-width:900px){
@@ -300,6 +301,7 @@ footer .wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}footer a{co
   <a class="brand" href="#" style="font-size:16px"><img src="img/icon.png" alt="" width="22" height="22">Noden</a>
   <span>© 2026</span><span class="sp"></span>
   <a href="https://caionicolasdev.github.io/noden/">Abrir o app</a><a href="#download">Download</a><a href="#faq">Perguntas</a>
+  <a href="privacidade.html">Privacidade</a><a href="termos.html">Termos de uso</a><a href="licencas.html">Licenças</a>
 </div></footer>
 
 <script>
@@ -333,6 +335,7 @@ footer .wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}footer a{co
     });
     if (!cards.length) return;
     document.getElementById('plans').innerHTML = cards.join('');
+    document.getElementById('plans').insertAdjacentHTML('afterend', '<p class="legal-note">Cancele quando quiser, sem multa, pelo próprio app. Se se arrepender, peça o reembolso total em até 7 dias depois do pagamento (Código de Defesa do Consumidor, art. 49). Veja os <a href="termos.html">Termos de uso</a>.</p>');
     if (cards.length < 3) document.getElementById('plans').style.gridTemplateColumns = `repeat(${cards.length},1fr)`;
     const anyPromo = P.some(([k]) => S['promo_' + k] != null && promoOn);
     if (anyPromo) document.getElementById('promo').innerHTML = `<span class="promo">${(S.promo_label || 'Promoção').replace(/[<>&]/g, '')}${S.promo_until ? ' · até ' + new Date(S.promo_until).toLocaleDateString('pt-BR') : ''}</span>`;

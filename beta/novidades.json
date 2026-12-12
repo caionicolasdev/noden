@@ -5,6 +5,30 @@
   "title": "Estúdio: menu, ferramentas e kit de marca",
   "sections": [
    {
+    "t": "Privacidade e seus direitos",
+    "items": [
+     "Política de Privacidade, Termos de uso e Licenças, sempre a um toque (Ajustes › Seus dados)",
+     "Criar conta pede a data de nascimento e o aceite dos termos (contas a partir de 12 anos; assinatura só para maiores de 18)",
+     "Botão para baixar todos os seus dados e para apagar a conta na hora",
+     "O Noden não usa gravação de tela, anúncios nem rastreadores"
+    ]
+   },
+   {
+    "t": "Assinatura",
+    "items": [
+     "Botões Cancelar assinatura e Pedir reembolso em Ajustes › Conta e plano, com número de protocolo na hora",
+     "Arrependeu? Reembolso total em até 7 dias depois do pagamento"
+    ]
+   },
+   {
+    "t": "Segurança",
+    "items": [
+     "Proteção extra contra código malicioso em páginas, arquivos e planilhas",
+     "A IA pede sua confirmação antes de apagar ou substituir alguma coisa",
+     "Só fotos, áudios e PDF podem ser enviados, conferidos de verdade"
+    ]
+   },
+   {
     "t": "Menu do botão direito",
     "items": [
      "Clique com o botão direito (ou segure o dedo) num item: copiar, copiar estilo, colar, duplicar, excluir, camada, alinhar à página, bloquear, link, comentário e texto alternativo",

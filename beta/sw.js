@@ -20,16 +20,26 @@ async function getCred() {
   try { const r = await (await caches.open(BLOBS)).match(self.location.origin + '/__nrt_cred' + CH); if (r) cred = await r.json(); } catch (e) {}
   return cred;
 }
+/* arquivo da pessoa: só fotos, áudios e PDF abrem no app; o resto vira download. Nunca roda script. */
+const OK_TYPES = /^(image\/(jpeg|png|gif|webp|avif|heic|heif)|audio\/(mpeg|mp4|aac|ogg|wav|x-wav|webm|flac|x-m4a)|application\/pdf)$/;
+function safe(body, type) {
+  type = String(type || '').split(';')[0].trim().toLowerCase();
+  const ok = OK_TYPES.test(type);
+  const hd = { 'Content-Type': ok ? type : 'application/octet-stream', 'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "default-src 'none'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'unsafe-inline'; sandbox", 'Cache-Control': 'private' };
+  if (!ok) hd['Content-Disposition'] = 'attachment';
+  return new Response(body, { headers: hd });
+}
 async function blob(id) {
   const key = self.location.origin + '/_blob/' + id;
   const c = await caches.open(BLOBS);
   const hit = await c.match(key);
-  if (hit) return hit;
+  if (hit) return safe(await hit.blob(), hit.headers.get('Content-Type'));
   const cr = await getCred();
   if (cr && cr.url) {
     try {
       const r = await fetch(`${cr.url}/storage/v1/object/authenticated/assets/${cr.uid}/${id}`, { headers: { Authorization: 'Bearer ' + cr.token, apikey: cr.key } });
-      if (r.ok) { const body = await r.blob(); const res = new Response(body, { headers: { 'Content-Type': r.headers.get('Content-Type') || body.type || 'application/octet-stream' } }); c.put(key, res.clone()); return res; }
+      if (r.ok) { const body = await r.blob(), ty = r.headers.get('Content-Type') || body.type || 'application/octet-stream'; c.put(key, new Response(body, { headers: { 'Content-Type': ty } })); return safe(body, ty); }
     } catch (e) {}
   }
   return new Response('', { status: 404 });

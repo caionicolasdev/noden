@@ -1,0 +1,10 @@
+# Nunca enviar segredos para este repositório público
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+secrets*
+*.log
