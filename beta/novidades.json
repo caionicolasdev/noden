@@ -1,5 +1,46 @@
 [
  {
+  "version": "2.1.0",
+  "date": "2026-12-11",
+  "title": "Estúdio: menu, ferramentas e kit de marca",
+  "sections": [
+   {
+    "t": "Menu do botão direito",
+    "items": [
+     "Clique com o botão direito (ou segure o dedo) num item: copiar, copiar estilo, colar, duplicar, excluir, camada, alinhar à página, bloquear, link, comentário e texto alternativo",
+     "Texto mágico e Traduzir texto com IA direto no menu",
+     "Salvar na marca: guarde qualquer item para usar em outros designs"
+    ]
+   },
+   {
+    "t": "Ferramentas",
+    "items": [
+     "Barra ao lado do design: selecionar, caneta, marcador, marca-texto, borracha, formas e linhas desenhadas arrastando",
+     "Nota adesiva, texto, assinatura feita com o dedo e tabela com células editáveis"
+    ]
+   },
+   {
+    "t": "Elementos",
+    "items": [
+     "Categorias como formas, elementos gráficos, animações, gráficos, tabelas, molduras, grades, mockups, decorações e ícones",
+     "Mais de 110 elementos gráficos originais: contato, setas à mão, papel rasgado, fitas, flores, adesivos, selos, festas, Natal, objetos e abstratos, com cores que você troca",
+     "Gráficos de colunas, barras, linha, área, pizza, rosca e progresso, com dados que dá para colar da planilha",
+     "Mockups de camiseta, caneca, quadro, sacola e cartão de visita",
+     "Movimento contínuo: pulsar, flutuar, girar, balançar e outros"
+    ]
+   },
+   {
+    "t": "Kit de marca",
+    "items": [
+     "Vários kits com logotipos, paletas, fontes de título, subtítulo e corpo, voz da marca, fotos, elementos, ícones, diretrizes e modelos",
+     "Criar marca com ajuda: nome e estilo viram cores, fontes, voz e opções de logo",
+     "Tirar as cores de uma foto e aplicar a marca no design todo com um toque",
+     "A IA do Estúdio escreve com a voz da sua marca"
+    ]
+   }
+  ]
+ },
+ {
   "version": "2.0.9",
   "date": "2026-12-11",
   "title": "Noden Estúdio",
