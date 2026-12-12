@@ -81,6 +81,10 @@ button.nrt-pri:hover,a.nrt-pri:hover{background:var(--acc,#fff);filter:brightnes
 .nrt-ck a,.nrt-legal a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .nrt-legal{margin:18px 0 0;text-align:center;font-size:12.5px;color:var(--mute,#9a9a9a)}
 .nrt-legal a{color:var(--mute,#9a9a9a)}
+.nrt-bdt{position:relative;display:flex;gap:8px;align-items:stretch}.nrt-b .nrt-bdt #nrtB{flex:1;width:auto;min-width:0;letter-spacing:.04em}
+.nrt-bdc{flex:none;width:52px;display:grid;place-items:center;border-radius:12px;border:1px solid var(--line,#333);background:var(--side,#1b1b1b);color:var(--ink,#eee);cursor:pointer;padding:0}
+.nrt-bdc svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nrt-b .nrt-bdt .nrt-bdh{position:absolute;right:0;bottom:0;width:52px;height:1px;min-height:0;opacity:0;pointer-events:none;border:0;padding:0}
 .nrt-danger{color:#ff8f8f!important;border-color:rgba(255,100,100,.45)!important}
 .nrt-notice{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:2147483000;width:min(560px,calc(100% - 20px));display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--side,#1b1b1b);color:var(--ink,#eee);border:1px solid var(--line,#333);box-shadow:0 12px 34px rgba(0,0,0,.4);font-size:14px;line-height:1.45}
 .nrt-notice>div{flex:1}.nrt-notice.urg{border-color:#e5484d;background:color-mix(in srgb,#e5484d 18%,var(--side,#1b1b1b))}
@@ -197,14 +201,43 @@ function ageOf(b) {
 }
 const userAge = () => ageOf(user?.user_metadata?.birth);
 const isMinor = () => !!(acc && acc.minor) || (userAge() != null && userAge() < ADULT);
-const birthHTML = () => `<label for="nrtB">Data de nascimento</label><input id="nrtB" type="date" autocomplete="bday" min="1900-01-01" max="${isoDay(new Date())}" required aria-describedby="nrtBh"><small class="nrt-h" id="nrtBh" style="display:block;margin-top:4px;font-size:12.5px">Usada só para conferir a idade mínima e proteger menores de idade.</small>`;
+const birthHTML = () => `<label for="nrtB">Data de nascimento</label><div class="nrt-bdt"><input id="nrtB" inputmode="numeric" autocomplete="bday" placeholder="DD/MM/AAAA" maxlength="10" required aria-describedby="nrtBh"><button type="button" class="nrt-bdc" data-bdc aria-label="Escolher no calendário" title="Escolher no calendário"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button><input id="nrtBp" class="nrt-bdh" type="date" tabindex="-1" aria-hidden="true" min="1900-01-01" max="${isoDay(new Date())}"></div><small class="nrt-h" id="nrtBh" style="display:block;margin-top:4px;font-size:12.5px">Digite (ex.: 25/03/1998) ou toque no calendário. Usada só para conferir a idade mínima e proteger menores de idade.</small>`;
+/* data de nascimento: digitada (DD/MM/AAAA) ou escolhida no calendário; sempre vira AAAA-MM-DD */
+function birthParse(v) {
+  v = String(v || '').trim(); let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (m) return v;
+  m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v); if (!m) return '';
+  const [d, mo, y] = [+m[1], +m[2], +m[3]], dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return '';
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+const birthVal = el => birthParse(el.querySelector('#nrtB')?.value);
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'nrtB' && !t.value.includes('-')) {
+    const d = t.value.replace(/\D/g, '').slice(0, 8);
+    const v = d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+    if (v !== t.value) t.value = v;
+  }
+});
+document.addEventListener('change', e => {
+  const t = e.target; if (t.id !== 'nrtBp' || !t.value) return;
+  const [y, m, d] = t.value.split('-'), b = t.closest('.nrt-bdt')?.querySelector('#nrtB'); if (b) { b.value = `${d}/${m}/${y}`; b.dispatchEvent(new Event('input', { bubbles: true })); }
+});
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-bdc]'); if (!c) return;
+  const w = c.closest('.nrt-bdt'), h = w.querySelector('#nrtBp'), v = birthParse(w.querySelector('#nrtB').value);
+  h.value = v || '';
+  try { if (h.showPicker) h.showPicker(); else { h.focus(); h.click(); } } catch (x) { h.focus(); h.click(); }
+});
 const consentHTML = (txt) => `<label class="nrt-ck"><input id="nrtOk" type="checkbox"><span>${txt || 'Li e aceito os'} <a href="termos.html" data-legal="termos.html">Termos de uso</a> e a <a href="privacidade.html" data-legal="privacidade.html">Política de Privacidade</a>.</span></label>`;
 const marketingHTML = () => `<label class="nrt-ck"><input id="nrtMk" type="checkbox"><span>Quero receber novidades e promoções do Noden por e-mail. <small>(Opcional. Dá para desligar quando quiser.)</small></span></label>`;
 const legalFoot = () => `<p class="nrt-legal"><a href="privacidade.html" data-legal="privacidade.html">Privacidade</a> · <a href="termos.html" data-legal="termos.html">Termos</a> · <a href="licencas.html" data-legal="licencas.html">Licenças</a></p>`;
 function checkBirthConsent(el, needB, needC) {
   if (needB) {
-    const v = el.querySelector('#nrtB')?.value || '', a = ageOf(v);
-    if (a == null) return 'Coloque sua data de nascimento.';
+    const raw = el.querySelector('#nrtB')?.value || '', v = birthParse(raw), a = ageOf(v);
+    if (!raw.trim()) return 'Coloque sua data de nascimento.';
+    if (a == null) return 'Confira a data de nascimento: use dia/mês/ano, como 25/03/1998.';
     if (a > 120) return 'Confira a data de nascimento.';
     if (a < MIN_AGE) return 'Para criar conta é preciso ter 12 anos ou mais. Você pode usar o Noden sem conta, só neste aparelho, com a ajuda de um responsável.';
   }
@@ -236,7 +269,7 @@ function consentGate(u) {
       e.preventDefault();
       const bad = checkBirthConsent(el, needB, needC); if (bad) return msg(bad, true);
       const btn = el.querySelector('.nrt-pri'); btn.disabled = true; msg('');
-      const d = {}; if (needB) d.birth = el.querySelector('#nrtB').value; if (needC) { d.consent_ver = LEGAL_VER; d.consent_at = new Date().toISOString(); }
+      const d = {}; if (needB) d.birth = birthVal(el); if (needC) { d.consent_ver = LEGAL_VER; d.consent_at = new Date().toISOString(); }
       try {
         const { data, error } = await sb.auth.updateUser({ data: d }); if (error) throw error;
         user = { ...(data?.user || u), user_metadata: { ...md, ...(data?.user?.user_metadata || {}), ...d } };
@@ -275,7 +308,7 @@ function loginUI(tab = 'in', note = '') {
     try {
       if (tab === 'up') {
         const mkt = !!el.querySelector('#nrtMk')?.checked;
-        const meta = { name, birth: el.querySelector('#nrtB').value, consent_ver: LEGAL_VER, consent_at: new Date().toISOString(), marketing: mkt, marketing_at: mkt ? new Date().toISOString() : null };
+        const meta = { name, birth: birthVal(el), consent_ver: LEGAL_VER, consent_at: new Date().toISOString(), marketing: mkt, marketing_at: mkt ? new Date().toISOString() : null };
         const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: meta, emailRedirectTo: location.origin + location.pathname } });
         if (error) throw error;
         if (!data.session) { loginUI('in', `Pronto! Enviamos um link de confirmação para <b>${esc(email)}</b>. Abra o e-mail, toque no link e depois entre aqui.`); return; }
