@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-/FTJneITSvj28hjxcirBgIbdd2OnCdXGoHDQTBWWvsc=' 'sha256-JdYbYhDhqujZIx9YHDqEovvS6vLRxfR5PVtJxYpfhv0=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-/FTJneITSvj28hjxcirBgIbdd2OnCdXGoHDQTBWWvsc=' 'sha256-Y6mWIvI6tfuwhxhUYJgGe96PKW2JkXTctr7crbpMwk8=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#121212"><meta name="mobile-web-app-capable" content="yes"><script>(function(){var P="beta:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script><script src="config.js?v=2.2.0-beta"></script><script src="supabase.js?v=2.2.0-beta"></script><script src="runtime.js?v=2.2.0-beta"></script>
 <meta name="description" content="Noden: notas, finanças e agenda com IA, sincronizado entre celular e PC.">
@@ -5759,13 +5759,17 @@ const _applySlashSL=applySlash;applySlash=function(x){try{if(x&&x.l){slUse[x.l]=
 
 /* ---------- recarregar a página: continuar onde estava ---------- */
 const LOC_K='noden-loc';
-function locSave(){if(!booted)return;try{localStorage.setItem(LOC_K,JSON.stringify({p:cur||'',st:!!ST_APP}))}catch(e){}}
+function locSave(){if(!booted)return;try{localStorage.setItem(LOC_K,JSON.stringify({p:(ST_APP&&ST&&ST.id)||cur||'',st:!!ST_APP}))}catch(e){}}
 const _rpLoc=renderPage;renderPage=function(){const r=_rpLoc.apply(this,arguments);locSave();return r};
 const _saLoc=stAppOpen;stAppOpen=function(){const r=_saLoc.apply(this,arguments);locSave();return r};
 const _seLoc=stExit;stExit=function(){const r=_seLoc.apply(this,arguments);locSave();return r};
 function locRestore(){let L=null;try{L=JSON.parse(localStorage.getItem(LOC_K)||'null')}catch(e){}if(!L)return false;const p=L.p?P(L.p):null,okp=p&&!p.trash;
 if(L.st){if(okp&&p.kind==='design'){ST_APP=true;go(p.id)}else{goHome({noPush:true});stAppOpen()}return true}
 if(okp){go(p.id);return true}return false}
+/* salva na hora o que estava esperando para salvar quando a pessoa fecha, recarrega ou troca de app */
+function flushAllNow(){try{for(const id of [...dirty]){if(timers[id]){clearTimeout(timers[id]);delete timers[id];flush(id)}}}catch(e){}try{window.__nodenPersistNow&&window.__nodenPersistNow()}catch(e){}}
+addEventListener('pagehide',()=>{flushAllNow();locSave()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){flushAllNow();locSave()}});
 
 /* ---------- botão +: "Nova página" no topo do menu ---------- */
 (() => {

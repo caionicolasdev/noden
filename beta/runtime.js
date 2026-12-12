@@ -3,6 +3,12 @@
    Implementa a mesma interface que o app usa dentro do Claude (window.claude.use). */
 (() => {
 'use strict';
+// Proteção contra outro site abrir o Noden escondido dentro dele (clickjacking): só funciona na janela principal
+// ou dentro de uma página do próprio Noden.
+if (window.top !== window.self) {
+  let mesmo = false; try { mesmo = window.top.location.origin === location.origin; } catch (e) {}
+  if (!mesmo) { document.documentElement.style.display = 'none'; try { window.top.location.replace(location.href); } catch (e) {} throw new Error('Noden aberto dentro de outro site'); }
+}
 if (window.claude && window.claude.use) return;
 
 const CFG = Object.assign({ channel: '',
@@ -418,7 +424,12 @@ const store = (() => {
   const K = s => `${user.id}:${s}`;
   const key = (c, i) => c + '\u0001' + i;
   const saveT = {};
-  const persist = coll => { clearTimeout(saveT[coll]); saveT[coll] = setTimeout(() => { const m = data.get(coll); if (m) IDB.set(K('c:' + coll), Object.fromEntries(m)); }, 400); };
+  const persist = coll => { clearTimeout(saveT[coll]); saveT[coll] = setTimeout(() => { saveT[coll] = 0; const m = data.get(coll); if (m) IDB.set(K('c:' + coll), Object.fromEntries(m)); }, 400); };
+  // ao fechar, recarregar ou trocar de app: grava na hora o que estava esperando (não perde a última mudança)
+  const persistNow = () => { if (!user) return; for (const coll in saveT) if (saveT[coll]) { clearTimeout(saveT[coll]); saveT[coll] = 0; const m = data.get(coll); if (m) IDB.set(K('c:' + coll), Object.fromEntries(m)); } };
+  addEventListener('pagehide', () => setTimeout(persistNow, 0)); addEventListener('pagehide', persistNow);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) persistNow(); });
+  window.__nodenPersistNow = persistNow;
   const persistOut = () => IDB.set(K('out'), [...outbox.values()]);
   const emitT = {};
   function emit(coll) {
@@ -1622,6 +1633,12 @@ function galCleanSVG(txt) {
   for (const st of [...doc.getElementsByTagName('style')]) if (/@import|url\(\s*['"]?(?!#|data:image)/i.test(st.textContent)) st.remove();
   return new XMLSerializer().serializeToString(svg);
 }
+function galSniff(b) {
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'png';
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpg';
+  if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'webp';
+  return '';
+}
 async function galDims(blob, tipo) {
   if (tipo === 'svg') {
     const t = await blob.text(); const vb = t.match(/viewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
@@ -1641,18 +1658,20 @@ window.NodenGal = {
   },
   async mine() {
     if (!user) return [];
-    const { data, error } = await sb.from('noden_galeria').select('id,nome,tags,autor,tipo,arquivo,w,h,status,criado').eq('user_id', user.id).order('criado', { ascending: false }).limit(300);
+    const { data, error } = await sb.rpc('noden_galeria_minhas');
     if (error) throw error; return data || [];
   },
   async pending() {
-    const { data, error } = await sb.from('noden_galeria').select('id,nome,tags,autor,tipo,arquivo,w,h,status,criado,user_id').eq('status', 'pendente').order('criado', { ascending: true }).limit(200);
+    const { data, error } = await sb.from('noden_galeria').select('id,nome,tags,autor,tipo,arquivo,w,h,status,criado').eq('status', 'pendente').order('criado', { ascending: true }).limit(200);
     if (error) throw error; return data || [];
   },
   async file(row) {
     if (galCache.has(row.arquivo)) return galCache.get(row.arquivo);
     const { data, error } = await sb.storage.from('galeria').download(row.arquivo);
     if (error || !data) throw error || new Error('nf');
-    let b = data; if (row.tipo === 'svg') b = new Blob([galCleanSVG(await data.text())], { type: 'image/svg+xml' });
+    let b = data;
+    if (row.tipo === 'svg') b = new Blob([galCleanSVG(await data.text())], { type: 'image/svg+xml' });
+    else { const t = galSniff(new Uint8Array(await data.slice(0, 12).arrayBuffer())); if (!t || t !== row.tipo) throw new Error('arquivo inválido'); b = new Blob([data], { type: 'image/' + (t === 'jpg' ? 'jpeg' : t) }); }
     galCache.set(row.arquivo, b); return b;
   },
   async upload({ file, nome, tags, autor }) {
@@ -1660,14 +1679,17 @@ window.NodenGal = {
     const tipo = GAL_TYPES[file.type]; if (!tipo) throw new Error('Use um arquivo SVG, PNG, WebP ou JPG.');
     if (file.size > GAL_MAX || (tipo === 'svg' && file.size > GAL_SVG_MAX)) throw new Error(tipo === 'svg' ? 'O SVG pode ter até 400 KB.' : 'A imagem pode ter até 1 MB.');
     nome = String(nome || '').trim().slice(0, 60); if (!nome) throw new Error('Dê um nome para o elemento.');
-    let blob = file; if (tipo === 'svg') blob = new Blob([galCleanSVG(await file.text())], { type: 'image/svg+xml' });
+    let blob = file;
+    if (tipo === 'svg') blob = new Blob([galCleanSVG(await file.text())], { type: 'image/svg+xml' });
+    else if (galSniff(new Uint8Array(await file.slice(0, 12).arrayBuffer())) !== tipo) throw new Error('Esse arquivo não é uma imagem de verdade. Use SVG, PNG, WebP ou JPG.');
     const [w, h] = await galDims(blob, tipo);
-    const id = crypto.randomUUID(), arquivo = `${user.id}/${id}.${tipo}`;
-    const up = await sb.storage.from('galeria').upload(arquivo, blob, { contentType: blob.type, upsert: false });
-    if (up.error) throw new Error('Não consegui enviar o arquivo: ' + (up.error.message || 'erro'));
+    // o arquivo fica em g/<id>: o caminho não diz quem enviou (o anônimo continua anônimo)
+    const id = crypto.randomUUID(), arquivo = `g/${id}.${tipo}`;
     const row = { id, nome, tags: String(tags || '').slice(0, 200), autor: autor ? String(autor).trim().slice(0, 60) : null, publico: true, arquivo, tipo, w, h, bytes: blob.size };
     const ins = await sb.from('noden_galeria').insert(row);
-    if (ins.error) { await sb.storage.from('galeria').remove([arquivo]); throw new Error(/limite/i.test(ins.error.message || '') ? 'Você chegou ao limite de envios de hoje. Tente amanhã.' : 'Não consegui salvar: ' + (ins.error.message || 'erro')); }
+    if (ins.error) throw new Error(/limite/i.test(ins.error.message || '') ? 'Você chegou ao limite de envios. Tente amanhã.' : 'Não consegui salvar: ' + (ins.error.message || 'erro'));
+    const up = await sb.storage.from('galeria').upload(arquivo, blob, { contentType: blob.type, upsert: false });
+    if (up.error) { await sb.from('noden_galeria').delete().eq('id', id); throw new Error('Não consegui enviar o arquivo: ' + (up.error.message || 'erro')); }
     return { ...row, status: 'pendente' };
   },
   async remove(row) {
@@ -1978,13 +2000,13 @@ function deleteAccount() {
     if (e1) { btn.disabled = false; return msg(esc(authMsg(e1)), true); }
     msg('Apagando…');
     try {
-      for (const bucket of ['assets', 'galeria']) {
-        const bk = sb.storage.from(bucket);
-        if (bk.list && bk.remove) for (let i = 0; i < 50; i++) {
-          const { data: fl, error: le } = await bk.list(user.id, { limit: 1000 }); if (le || !fl || !fl.length) break;
-          const { error: re } = await bk.remove(fl.map(f => `${user.id}/${f.name}`)); if (re) break;
-        }
+      const bk = sb.storage.from('assets');
+      if (bk.list && bk.remove) for (let i = 0; i < 50; i++) {
+        const { data: fl, error: le } = await bk.list(user.id, { limit: 1000 }); if (le || !fl || !fl.length) break;
+        const { error: re } = await bk.remove(fl.map(f => `${user.id}/${f.name}`)); if (re) break;
       }
+      // elementos que a pessoa enviou para a galeria da comunidade
+      try { const { data: gl } = await sb.rpc('noden_galeria_minhas'); if (gl && gl.length) await sb.storage.from('galeria').remove(gl.map(g => g.arquivo)); } catch (e) {}
       const { data, error } = await sb.rpc('noden_delete_me'); if (error) throw error;
       if (data && data.ok === false) throw new Error(data.msg || 'Não consegui apagar');
     } catch (x) {

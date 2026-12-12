@@ -71,6 +71,15 @@
     "items": [
      "Modelos da marca podem travar layout, fontes e cores: quem usa só troca textos e fotos"
     ]
+   },
+   {
+    "t": "Segurança",
+    "items": [
+     "Na galeria da comunidade, quem envia como anônimo fica anônimo de verdade: ninguém consegue descobrir quem enviou",
+     "Arquivos da galeria são conferidos de novo toda vez que abrem (SVG limpo, imagem falsa não abre)",
+     "Outro site não consegue abrir o Noden escondido dentro dele",
+     "Ao fechar ou recarregar, o que estava para salvar é gravado na hora"
+    ]
    }
   ]
  },
