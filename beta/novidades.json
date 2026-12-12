@@ -89,6 +89,16 @@
   "title": "Estúdio: menu, ferramentas e kit de marca",
   "sections": [
    {
+    "t": "Segurança",
+    "items": [
+     "Verificação em duas etapas (opcional): além da senha, um código do celular para entrar (Ajustes › Privacidade)",
+     "Fotos guardadas sem a localização (GPS) e sem os dados da câmera",
+     "Arquivos perigosos são recusados: imagem gigante, \"bomba de zip\", SVG com código e programa disfarçado de foto",
+     "Leitor de PDF e de planilhas atualizados (corrigem falhas conhecidas)",
+     "Limite de tentativas mais firme contra chutes (cupons, pedidos e códigos)"
+    ]
+   },
+   {
     "t": "Transparência",
     "items": [
      "Você escolhe se a assinatura mensal ou anual renova sozinha, e o app avisa 5 dias antes de vencer ou renovar",

@@ -285,6 +285,127 @@ function consentGate(u) {
   });
 }
 
+
+/* ---------- anti-robô grátis (Cloudflare Turnstile), só se o dono configurar captchaKey ----------
+   A chave secreta fica só no painel do Supabase (Auth → Bot and Abuse Protection). Aqui vai só a chave pública. */
+let tsP = null;
+function tsLoad() {
+  return tsP || (tsP = new Promise((res, rej) => {
+    if (window.turnstile) return res(window.turnstile);
+    const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true;
+    s.onload = () => window.turnstile ? res(window.turnstile) : rej(new Error('captcha'));
+    s.onerror = () => { tsP = null; rej(new Error('Não consegui carregar a verificação anti-robô. Confira a internet.')); };
+    document.head.appendChild(s);
+  }));
+}
+async function captcha(host) {
+  if (!CFG.captchaKey) return undefined;
+  const ts = await tsLoad(); const box = document.createElement('div'); box.className = 'nrt-cap';
+  (host || document.body).appendChild(box); let wid = null;
+  try {
+    return await new Promise((res, rej) => {
+      wid = ts.render(box, { sitekey: CFG.captchaKey, language: 'pt-br', appearance: 'interaction-only', theme: 'auto',
+        callback: t => res(t), 'error-callback': () => rej(new Error('A verificação anti-robô falhou. Tente de novo.')),
+        'timeout-callback': () => rej(new Error('A verificação anti-robô expirou. Tente de novo.')) });
+      setTimeout(() => rej(new Error('A verificação anti-robô demorou demais. Tente de novo.')), 90000);
+    });
+  } finally { setTimeout(() => { try { wid != null && ts.remove(wid); } catch (e) {} box.remove(); }, 0); }
+}
+const capOpt = async (host, o = {}) => { const t = await captcha(host); return t ? { ...o, captchaToken: t } : o; };
+
+/* ---------- verificação em duas etapas (opcional): código de 6 dígitos de um app autenticador ---------- */
+async function mfaFactor() {
+  try { const { data } = await sb.auth.mfa.listFactors(); return (data?.totp || []).find(f => f.status === 'verified') || null; } catch (e) { return null; }
+}
+async function mfaNeeded() {
+  try { if (!sb?.auth?.mfa) return false; const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); return !!data && data.nextLevel === 'aal2' && data.currentLevel !== 'aal2'; } catch (e) { return false; }
+}
+const codeInput = () => '<label for="nrtC">Código de 6 dígitos do app autenticador</label><input id="nrtC" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" style="letter-spacing:4px;font-size:20px;text-align:center">';
+function mfaPrompt(why = '') {
+  return new Promise(res => {
+    const el = overlay('nrt-mfa', `${LOGO}<p>Verificação em duas etapas</p></div><p class="nrt-h">${why || 'Abra o app autenticador no celular e digite o código do Noden.'}</p>
+      <form id="nrtMf">${codeInput()}<button class="nrt-pri" type="submit">Confirmar</button></form><div id="nrtMsg"></div>
+      <div class="nrt-foot"><span class="hint">Perdeu o celular? Fale com o suporte.</span><button class="nrt-lnk" data-a="out">Sair</button></div>`, true);
+    el.style.zIndex = 2147483160;
+    const msg = (t, bad) => { el.querySelector('#nrtMsg').innerHTML = t ? `<div class="nrt-msg${bad ? ' bad' : ''}">${t}</div>` : ''; };
+    const inp = el.querySelector('#nrtC'); setTimeout(() => inp.focus(), 60);
+    inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); });
+    let wrong = 0;
+    el.querySelector('[data-a="out"]').onclick = async () => { closeOv('nrt-mfa'); signingOut = true; try { await sb.auth.signOut(); } catch (e) {} res(false); location.reload(); };
+    el.querySelector('#nrtMf').onsubmit = async e => {
+      e.preventDefault(); const code = inp.value.trim();
+      if (!/^\d{6}$/.test(code)) return msg('Digite os 6 números.', true);
+      const btn = el.querySelector('.nrt-pri'); btn.disabled = true; msg('Conferindo…');
+      try {
+        const f = await mfaFactor(); if (!f) { closeOv('nrt-mfa'); return res(true); }
+        const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code }); if (error) throw error;
+        closeOv('nrt-mfa'); res(true);
+      } catch (x) {
+        btn.disabled = false; inp.value = ''; wrong++;
+        if (wrong >= 5) { msg('Muitos códigos errados. Por segurança, entre de novo com a senha.', true); signingOut = true; try { await sb.auth.signOut(); } catch (e) {} setTimeout(() => { closeOv('nrt-mfa'); res(false); location.reload(); }, 2200); return; }
+        msg(/rate|many/i.test(String(x?.message)) ? 'Muitas tentativas. Espere alguns minutos.' : `Código errado ou vencido. Restam ${5 - wrong} tentativas.`, true);
+      }
+    };
+  });
+}
+/* confirma a senha de novo (apagar conta, tirar PIN): com anti-robô e 2FA */
+async function reauth(el, pass) {
+  const { error } = await sb.auth.signInWithPassword({ email: user.email, password: pass, options: await capOpt(el.querySelector('#nrtMsg')) });
+  if (error) return error;
+  if (await mfaNeeded() && !(await mfaPrompt('Para continuar, digite o código do app autenticador.'))) return new Error('Código não confirmado');
+  return null;
+}
+async function mfaDialog() {
+  if (mode !== 'cloud' || !sb?.auth?.mfa) return;
+  const f = await mfaFactor();
+  if (f) {
+    const el = overlay('nrt-mfa', `<b style="font-size:18px">Desligar a verificação em duas etapas</b><p class="nrt-h">Sua conta fica protegida só pela senha. Para desligar, digite um código do app autenticador.</p>
+      <form id="nrtMf">${codeInput()}<button class="nrt-pri nrt-danger-b" type="submit">Desligar</button></form><div id="nrtMsg"></div><div class="nrt-foot"><span></span><button class="nrt-lnk" data-a="close">Cancelar</button></div>`, true);
+    el.style.zIndex = 2147483150;
+    const msg = (t, bad) => { el.querySelector('#nrtMsg').innerHTML = t ? `<div class="nrt-msg${bad ? ' bad' : ''}">${t}</div>` : ''; };
+    el.querySelector('[data-a="close"]').onclick = () => closeOv('nrt-mfa');
+    el.querySelector('#nrtMf').onsubmit = async e => {
+      e.preventDefault(); const code = el.querySelector('#nrtC').value.replace(/\D/g, '');
+      if (code.length !== 6) return msg('Digite os 6 números.', true);
+      try {
+        const v = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code }); if (v.error) throw v.error;
+        const u = await sb.auth.mfa.unenroll({ factorId: f.id }); if (u.error) throw u.error;
+        try { await sb.auth.refreshSession(); } catch (x) {}
+        closeOv('nrt-mfa'); toast('Verificação em duas etapas desligada'); updMfa();
+      } catch (x) { msg('Código errado ou vencido. Tente de novo.', true); }
+    };
+    return;
+  }
+  // ligar: limpa tentativas antigas que ficaram pela metade
+  try { const { data } = await sb.auth.mfa.listFactors(); for (const x of (data?.all || []).filter(x => x.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: x.id }); } catch (e) {}
+  const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Noden ' + new Date().toISOString().slice(0, 10) });
+  if (error || !data) { toast('Não consegui começar: ' + (error?.message || 'tente de novo')); return; }
+  const qr = String(data.totp?.qr_code || ''), secret = String(data.totp?.secret || '');
+  const el = overlay('nrt-mfa', `<b style="font-size:18px">Ligar a verificação em duas etapas</b>
+    <p class="nrt-h">Mesmo que alguém descubra sua senha, não entra sem o código que muda a cada 30 segundos no seu celular.</p>
+    <ol class="nrt-h" style="margin:6px 0 8px;padding-left:20px"><li>Instale um app autenticador (Google Authenticator, Microsoft Authenticator ou Aegis).</li><li>No app, escaneie o código abaixo (ou digite a chave).</li><li>Digite aqui o código de 6 números que aparecer.</li></ol>
+    ${/^data:image\/(svg\+xml|png)/.test(qr) ? `<img src="${esc(qr)}" alt="Código QR para o app autenticador" style="width:180px;height:180px;background:#fff;border-radius:10px;padding:6px;display:block;margin:4px auto">` : ''}
+    <p class="nrt-h" style="text-align:center">Chave: <code data-nrt-private style="user-select:all;word-break:break-all">${esc(secret)}</code></p>
+    <form id="nrtMf">${codeInput()}<button class="nrt-pri" type="submit">Ligar</button></form><div id="nrtMsg"></div>
+    <p class="hint" style="margin:6px 0 0">Guarde bem o celular. Se perder, fale com o suporte para recuperar o acesso.</p>
+    <div class="nrt-foot"><span></span><button class="nrt-lnk" data-a="close">Cancelar</button></div>`, true);
+  el.style.zIndex = 2147483150;
+  const msg = (t, bad) => { el.querySelector('#nrtMsg').innerHTML = t ? `<div class="nrt-msg${bad ? ' bad' : ''}">${t}</div>` : ''; };
+  el.querySelector('[data-a="close"]').onclick = async () => { closeOv('nrt-mfa'); try { await sb.auth.mfa.unenroll({ factorId: data.id }); } catch (e) {} };
+  el.querySelector('#nrtMf').onsubmit = async e => {
+    e.preventDefault(); const code = el.querySelector('#nrtC').value.replace(/\D/g, '');
+    if (code.length !== 6) return msg('Digite os 6 números.', true);
+    try {
+      const v = await sb.auth.mfa.challengeAndVerify({ factorId: data.id, code }); if (v.error) throw v.error;
+      closeOv('nrt-mfa'); toast('Verificação em duas etapas ligada'); updMfa();
+    } catch (x) { msg('Código errado. Confira se o relógio do celular está certo e tente de novo.', true); }
+  };
+}
+async function updMfa() {
+  const b = document.querySelector('[data-rt="mfa"]'); if (!b) return;
+  b.textContent = (await mfaFactor()) ? 'Ligada · desligar' : 'Ligar';
+}
+
 function loginUI(tab = 'in', note = '') {
   const el = overlay('nrt', `${LOGO}<p>Suas notas, finanças e agenda sincronizadas entre celular e PC.</p></div>
   <div class="nrt-tabs"><button data-t="in" class="${tab === 'in' ? 'on' : ''}">Entrar</button><button data-t="up" class="${tab === 'up' ? 'on' : ''}">Criar conta</button></div>
@@ -315,12 +436,12 @@ function loginUI(tab = 'in', note = '') {
       if (tab === 'up') {
         const mkt = !!el.querySelector('#nrtMk')?.checked;
         const meta = { name, birth: birthVal(el), consent_ver: LEGAL_VER, consent_at: new Date().toISOString(), marketing: mkt, marketing_at: mkt ? new Date().toISOString() : null };
-        const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: meta, emailRedirectTo: location.origin + location.pathname } });
+        const { data, error } = await sb.auth.signUp({ email, password: pass, options: await capOpt(el.querySelector('#nrtMsg'), { data: meta, emailRedirectTo: location.origin + location.pathname }) });
         if (error) throw error;
         if (!data.session) { loginUI('in', `Pronto! Enviamos um link de confirmação para <b>${esc(email)}</b>. Abra o e-mail, toque no link e depois entre aqui.`); return; }
         await onSignedIn(data.session.user, true);
       } else {
-        const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+        const { data, error } = await sb.auth.signInWithPassword({ email, password: pass, options: await capOpt(el.querySelector('#nrtMsg')) });
         if (error) throw error;
         await onSignedIn(data.user, true);
       }
@@ -329,7 +450,7 @@ function loginUI(tab = 'in', note = '') {
   el.querySelector('[data-a="forgot"]')?.addEventListener('click', async () => {
     const email = el.querySelector('#nrtE').value.trim();
     if (!/^\S+@\S+\.\S+$/.test(email)) return msg('Digite seu e-mail acima e toque de novo em “Esqueci a senha”.', true);
-    try { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if (error) throw error; msg(`Enviamos um link para <b>${esc(email)}</b>. Abra o e-mail para criar uma senha nova.`); }
+    try { const { error } = await sb.auth.resetPasswordForEmail(email, await capOpt(el.querySelector('#nrtMsg'), { redirectTo: location.origin + location.pathname })); if (error) throw error; msg(`Enviamos um link para <b>${esc(email)}</b>. Abra o e-mail para criar uma senha nova.`); }
     catch (x) { msg(authMsg(x), true); }
   });
   el.querySelector('[data-a="local"]')?.addEventListener('click', () => {
@@ -352,6 +473,7 @@ async function onSignedIn(u, fresh) {
   if (!u || (user && user.id === u.id && mode === 'cloud')) return;
   const wasLocal = LS.get('noden-rt-mode', '') === 'local';
   user = u;
+  if (await mfaNeeded() && !(await mfaPrompt())) return;
   if (!(await consentGate(u))) return;
   LS.del('noden-rt-mode');
   if (mode === 'local' || (mode === null && wasLocal && fresh)) {
@@ -662,13 +784,173 @@ async function fileKind(blob) {
   if (str(0, 'fLaC')) return 'audio/flac';
   return '';
 }
+/* ---------- arquivos seguros: imagem gigante, SVG, zip bomba, GPS nas fotos ---------- */
+const IMG_MAXPX = 40e6, IMG_MAXSIDE = 16384;
+const ZIP_MAX = 300e6, ZIP_FILES = 4000, ZIP_RATIO = 200;
+const fErr = (m, c) => Object.assign(new Error(m), { code: c });
+async function headBytes(f, n, at = 0) { try { return new Uint8Array(await f.slice(at, at + n).arrayBuffer()); } catch (e) { return new Uint8Array(0); } }
+const be16 = (b, o) => (b[o] << 8 | b[o + 1]) >>> 0, le16 = (b, o) => (b[o] | b[o + 1] << 8) >>> 0;
+const be32 = (b, o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0, le32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
+const tag = (b, o, t) => [...t].every((c, i) => b[o + i] === c.charCodeAt(0));
+function isSvg(f, b) {
+  if (/svg/i.test(f.type || '') || /\.svgz?$/i.test(f.name || '')) return true;
+  const t = new TextDecoder().decode(b.slice(0, 1024)).replace(/^﻿/, '').trimStart();
+  return /^<(\?xml|svg|!doctype svg|!--)/i.test(t) && /<svg[\s>]/i.test(t);
+}
+/* lê largura e altura no cabeçalho, sem abrir a imagem (uma imagem de 20.000 px travaria o aparelho) */
+async function imgDims(f) {
+  const b = await headBytes(f, 262144); const n = b.length;
+  if (n < 12) return null;
+  if (b[0] === 0x89 && tag(b, 1, 'PNG')) return { w: be32(b, 16), h: be32(b, 20) };
+  if (tag(b, 0, 'GIF8')) return { w: le16(b, 6), h: le16(b, 8) };
+  if (tag(b, 0, 'BM')) return { w: le32(b, 18), h: Math.abs(le32(b, 22) | 0) };
+  if (tag(b, 0, 'RIFF') && tag(b, 8, 'WEBP')) {
+    if (tag(b, 12, 'VP8X')) return { w: 1 + (b[24] | b[25] << 8 | b[26] << 16), h: 1 + (b[27] | b[28] << 8 | b[29] << 16) };
+    if (tag(b, 12, 'VP8L')) return { w: 1 + (((b[22] & 0x3F) << 8) | b[21]), h: 1 + (((b[24] & 0xF) << 10) | (b[23] << 2) | ((b[22] & 0xC0) >> 6)) };
+    if (tag(b, 12, 'VP8 ')) return { w: le16(b, 26) & 0x3FFF, h: le16(b, 28) & 0x3FFF };
+    return null;
+  }
+  if (b[0] === 0xFF && b[1] === 0xD8) {
+    let i = 2;
+    while (i + 9 < n) {
+      if (b[i] !== 0xFF) { i++; continue; }
+      const m = b[i + 1];
+      if (m === 0xFF) { i++; continue; }
+      if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return { w: be16(b, i + 7), h: be16(b, i + 5) };
+      if (m === 0xD8 || m === 0x01 || (m >= 0xD0 && m <= 0xD7)) { i += 2; continue; }
+      i += 2 + be16(b, i + 2);
+    }
+    return null;
+  }
+  if (tag(b, 4, 'ftyp')) { // AVIF / HEIC: caixa "ispe"
+    for (let i = 0; i + 16 < n; i++) if (tag(b, i, 'ispe')) return { w: be32(b, i + 8), h: be32(b, i + 12) };
+  }
+  return null;
+}
+async function imgCheck(f, o = {}) {
+  if (!(f instanceof Blob)) throw fErr('Arquivo inválido', 'bad_input');
+  const b = await headBytes(f, 1024);
+  if (isSvg(f, b)) { if (o.svg) return { svg: true }; throw fErr('Imagens SVG não são aceitas aqui, por segurança. Use PNG ou JPG.', 'svg'); }
+  const d = await imgDims(f);
+  if (d && (!d.w || !d.h || d.w > IMG_MAXSIDE || d.h > IMG_MAXSIDE || d.w * d.h > IMG_MAXPX))
+    throw fErr(`Imagem grande demais (${d.w}×${d.h} pixels). O máximo é ${IMG_MAXSIDE} pixels de lado e 40 megapixels.`, 'img_big');
+  return d || {};
+}
+/* zip (xlsx, pptx, ods): confere o índice antes de abrir, para um arquivo pequeno não virar 100 GB */
+async function zipCheck(f, o = {}) {
+  const max = o.max || ZIP_MAX, files = o.files || ZIP_FILES;
+  const h = await headBytes(f, 4); if (!(h[0] === 0x50 && h[1] === 0x4B)) return { zip: false };
+  const n = f.size, at = Math.max(0, n - 65558), t = await headBytes(f, n - at, at);
+  let e = -1; for (let i = t.length - 22; i >= 0; i--) if (le32(t, i) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw fErr('Esse arquivo compactado está corrompido.', 'zip_bad');
+  const count = le16(t, e + 10), cdSize = le32(t, e + 12), cdOff = le32(t, e + 16);
+  if (count === 0xFFFF || cdSize === 0xFFFFFFFF || cdOff === 0xFFFFFFFF) throw fErr('Arquivo compactado grande demais para abrir aqui.', 'zip_big');
+  if (count > files) throw fErr(`Arquivo com partes demais (${count}). Não dá para abrir com segurança.`, 'zip_many');
+  if (cdOff + cdSize > n) throw fErr('Esse arquivo compactado está corrompido.', 'zip_bad');
+  const cd = await headBytes(f, cdSize, cdOff); let p = 0, total = 0, k = 0;
+  while (p + 46 <= cd.length && le32(cd, p) === 0x02014b50) {
+    const unc = le32(cd, p + 24), nl = le16(cd, p + 28), el = le16(cd, p + 30), cl = le16(cd, p + 32);
+    if (unc === 0xFFFFFFFF) throw fErr('Arquivo compactado grande demais para abrir aqui.', 'zip_big');
+    const name = new TextDecoder().decode(cd.slice(p + 46, p + 46 + nl));
+    if (/\.(zip|xlsx|pptx|docx|ods|jar|gz|7z|rar)$/i.test(name) && unc > 20e6) throw fErr('O arquivo tem outro arquivo compactado grande dentro. Não dá para abrir com segurança.', 'zip_nested');
+    total += unc; k++; p += 46 + nl + el + cl;
+    if (total > max) throw fErr(`Aberto, esse arquivo passaria de ${Math.round(max / 1e6)} MB. Não dá para abrir com segurança.`, 'zip_big');
+  }
+  if (k !== count) throw fErr('Esse arquivo compactado está corrompido.', 'zip_bad');
+  if (total > 50e6 && total / Math.max(1, n) > ZIP_RATIO) throw fErr('Esse arquivo parece uma "bomba de zip" (encolhido demais). Não dá para abrir.', 'zip_bomb');
+  return { zip: true, total, count };
+}
+/* tira GPS, câmera e outros dados escondidos das fotos antes de guardar */
+function jpegOrientation(b) {
+  let i = 2;
+  while (i + 4 < b.length && b[i] === 0xFF) {
+    const m = b[i + 1], len = be16(b, i + 2);
+    if (m === 0xE1 && tag(b, i + 4, 'Exif')) {
+      const t = i + 10, le = b[t] === 0x49, r16 = o => le ? le16(b, t + o) : be16(b, t + o), r32 = o => le ? le32(b, t + o) : be32(b, t + o);
+      const ifd = r32(4), cnt = r16(ifd);
+      for (let k = 0; k < cnt; k++) { const e = ifd + 2 + k * 12; if (r16(e) === 0x0112) return r16(e + 8); }
+      return 1;
+    }
+    if (m === 0xDA) break;
+    i += 2 + len;
+  }
+  return 1;
+}
+function stripJpeg(b) {
+  const out = [b.subarray(0, 2)]; let i = 2;
+  while (i + 4 <= b.length) {
+    if (b[i] !== 0xFF) return null;
+    const m = b[i + 1];
+    if (m === 0xDA) { out.push(b.subarray(i)); break; }
+    const len = be16(b, i + 2), seg = b.subarray(i, i + 2 + len);
+    const keep = !(m === 0xFE || (m >= 0xE1 && m <= 0xEF && !(m === 0xE2 && tag(b, i + 4, 'ICC_PROFILE')) && !(m === 0xEE && tag(b, i + 4, 'Adobe'))));
+    if (keep) out.push(seg);
+    i += 2 + len;
+  }
+  return new Blob(out, { type: 'image/jpeg' });
+}
+function stripPng(b) {
+  const out = [b.subarray(0, 8)]; let i = 8;
+  while (i + 12 <= b.length) {
+    const len = be32(b, i), ty = String.fromCharCode(b[i + 4], b[i + 5], b[i + 6], b[i + 7]), end = i + 12 + len;
+    if (end > b.length) return null;
+    if (!/^(eXIf|tEXt|zTXt|iTXt|tIME|dSIG)$/.test(ty)) out.push(b.subarray(i, end));
+    i = end; if (ty === 'IEND') break;
+  }
+  return new Blob(out, { type: 'image/png' });
+}
+function stripWebp(b) {
+  const parts = []; let i = 12, x = -1;
+  while (i + 8 <= b.length) {
+    const ty = String.fromCharCode(b[i], b[i + 1], b[i + 2], b[i + 3]), len = le32(b, i + 4), end = i + 8 + len + (len & 1);
+    if (end > b.length + 1) return null;
+    if (ty !== 'EXIF' && ty !== 'XMP ') { if (ty === 'VP8X') x = parts.length; parts.push(b.slice(i, Math.min(end, b.length))); }
+    i = end;
+  }
+  if (x >= 0) parts[x][8] &= ~(0x08 | 0x04); // tira as marcas de EXIF e XMP
+  const size = 4 + parts.reduce((a, p) => a + p.length, 0), hd = new Uint8Array(12);
+  hd.set([82, 73, 70, 70]); hd[4] = size & 255; hd[5] = size >> 8 & 255; hd[6] = size >> 16 & 255; hd[7] = size >>> 24; hd.set([87, 69, 66, 80], 8);
+  return new Blob([hd, ...parts], { type: 'image/webp' });
+}
+async function reencode(blob, type) {
+  const bm = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+  const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height;
+  c.getContext('2d').drawImage(bm, 0, 0); try { bm.close(); } catch (e) {}
+  const out = await new Promise(r => c.toBlob(r, type, .92));
+  if (!out) throw new Error('falhou');
+  return out;
+}
+async function cleanImage(blob, kind) {
+  try {
+    if (kind === 'image/jpeg') {
+      const b = new Uint8Array(await blob.arrayBuffer());
+      if (jpegOrientation(b) > 1) return await reencode(blob, 'image/jpeg'); // foto girada: grava já em pé, sem os dados
+      return stripJpeg(b) || await reencode(blob, 'image/jpeg');
+    }
+    if (kind === 'image/png') return stripPng(new Uint8Array(await blob.arrayBuffer())) || await reencode(blob, 'image/png');
+    if (kind === 'image/webp') return stripWebp(new Uint8Array(await blob.arrayBuffer())) || await reencode(blob, 'image/webp');
+    if (kind === 'image/heic' || kind === 'image/avif') { try { return await reencode(blob, 'image/jpeg'); } catch (e) { return blob; } }
+  } catch (e) {}
+  return blob;
+}
+const NodenFiles = { imgDims, imgCheck, zipCheck, cleanImage, isSvg: async f => isSvg(f, await headBytes(f, 1024)) };
+window.NodenFiles = NodenFiles;
 const assets = {
   async upload(blob) {
     if (!(blob instanceof Blob)) throw err('Arquivo inválido', 'bad_input');
     if (blob.size > UP_MAX) throw err('Arquivo grande demais (máximo 30 MB).', 'too_big');
-    const kind = await fileKind(blob);
+    let kind = await fileKind(blob);
     if (!kind) throw err('Esse tipo de arquivo não é aceito. Use foto, áudio ou PDF.', 'bad_type');
+    if (/^image\//.test(kind)) {
+      await imgCheck(blob);
+      blob = await cleanImage(blob, kind);
+      kind = await fileKind(blob) || kind;
+      if (blob.size > UP_MAX) throw err('Arquivo grande demais (máximo 30 MB).', 'too_big');
+    }
     if (blob.type !== kind) blob = new Blob([blob], { type: kind });
+    if (mode === 'cloud' && acc && acc.quota_mb > 0 && !acc.admin && (acc.used || 0) + blob.size > acc.quota_mb * 1048576)
+      throw err(`Seu espaço de arquivos na nuvem acabou (${acc.quota_mb} MB). Apague arquivos que não usa ou fale com o suporte.`, 'quota');
+    if (acc && acc.quota_mb > 0) acc.used = (acc.used || 0) + blob.size;
     const id = rid();
     await cachePut(id, blob);
     if (mode === 'cloud') {
@@ -1339,9 +1621,9 @@ async function adminPanel() {
 async function admLoad() {
   const el = document.getElementById('nrt-adm'); if (!el) return;
   try {
-    const [s, c, k, r] = await Promise.all([sb.from('noden_settings').select('*').eq('id', 1).single(), sb.rpc('noden_admin_clients'), sb.rpc('noden_admin_coupons'), sb.rpc('noden_admin_requests')]);
+    const [s, c, k, r, au] = await Promise.all([sb.from('noden_settings').select('*').eq('id', 1).single(), sb.rpc('noden_admin_clients'), sb.rpc('noden_admin_coupons'), sb.rpc('noden_admin_requests'), sb.rpc('noden_admin_audit')]);
     if (s.error) throw s.error; if (c.error) throw c.error;
-    adm.set = s.data; adm.list = c.data || []; adm.cup = k.error ? null : (k.data || []); adm.req = r.error ? null : (r.data || []);
+    adm.set = s.data; adm.list = c.data || []; adm.cup = k.error ? null : (k.data || []); adm.req = r.error ? null : (r.data || []); adm.audit = au.error ? null : (au.data || []);
   } catch (e) {
     el.querySelector('.w').innerHTML = `<div class="hd"><b>Painel do dono</b><button class="bt" data-x>Fechar</button></div><p class="empty">Não consegui carregar: ${esc(e.message || e)}</p>`;
     el.querySelector('[data-x]').onclick = () => el.remove(); return;
@@ -1373,7 +1655,9 @@ function admDraw() {
     <div class="g2">
       <div><label for="as_t">Dias de teste para contas novas</label><input id="as_t" type="number" min="0" max="365" value="${S.trial_days}"></div>
       <div><label for="as_s">Contato de suporte (WhatsApp ou e-mail)</label><input id="as_s" placeholder="21 99999-9999 ou voce@gmail.com" value="${esc(S.support)}"></div>
+      ${S.quota_mb == null ? '' : `<div><label for="as_q2">Espaço de arquivos por pessoa (MB, 0 = sem limite)</label><input id="as_q2" type="number" min="0" max="1000000" value="${S.quota_mb || 0}"></div>`}
     </div>
+    ${S.quota_mb == null ? '' : '<p class="hint">O limite de espaço evita que alguém use o Noden como hospedagem de arquivos de graça. Quem passar do limite continua usando, só não envia arquivo novo.</p>'}
     <div class="acts"><button class="bt pri" data-a="saveset">Salvar</button></div>
   </div>
   <div class="acard"><h3>Planos e preços</h3><p class="hint" style="margin:0 0 4px">Deixe o preço vazio para esconder o plano. Cada plano pode ter um link de pagamento (Mercado Pago, etc.) e um link para o preço de promoção.</p>
@@ -1414,6 +1698,9 @@ function admDraw() {
         + (dn ? `<p class="hint">${dn} resolvido${dn === 1 ? '' : 's'}.</p>` : '') + '<p class="hint">Reembolso dentro de 7 dias: devolva tudo pelo Mercado Pago (Atividade › a venda › Devolver dinheiro) e cancele a renovação, se houver. Responda a pessoa por e-mail.</p>';
     })()}
   </div>
+  <div class="acard"><h3>Registro de segurança</h3><p class="hint" style="margin:0 0 6px">Quem mudou preço, cupom, plano de cliente ou dono do app, e alertas (como alguém chutando cupons). Fica guardado por 1 ano. Algo que você não fez? Troque sua senha e ligue a verificação em duas etapas.</p>
+    ${adm.audit == null ? '<p class="hint">Rode o SQL novo no Supabase para ver o registro.</p>' : (adm.audit.length ? `<div class="aud">${adm.audit.slice(0, adm.audN || 15).map(a => `<div class="cup"><span><b${/alerta/i.test(a.action) ? ' style="color:#e5484d"' : ''}>${esc(a.action)}</b>${a.target ? ' · ' + esc(a.target) : ''} · ${fdt(a.at)}${a.detail && Object.keys(a.detail).length ? '<br><small style="word-break:break-word">' + esc(Object.entries(a.detail).slice(0, 6).map(([k, v]) => v && typeof v === 'object' && 'depois' in v ? `${k}: ${JSON.stringify(v.antes)} → ${JSON.stringify(v.depois)}` : `${k}: ${JSON.stringify(v)}`).join(' · ').slice(0, 400)) + '</small>' : ''}</span></div>`).join('')}</div>${adm.audit.length > (adm.audN || 15) ? '<div class="acts"><button class="bt" data-a="audmore">Ver mais</button></div>' : ''}` : '<p class="hint">Nada registrado ainda.</p>')}
+  </div>
   <div class="acts" style="margin:0 0 8px"><button class="bt" data-a="mktcopy">Copiar e-mails de quem aceitou novidades</button></div>
   <div class="stats">
     ${[['all', 'Clientes'], ['act', 'Usaram em 7 dias'], ['trial', 'Em teste'], ['paid', 'Pagando'], ['life', 'Pro para sempre'], ['free', 'Cortesia'], ['off', 'Sem sincronizar']].map(([k, l]) => `<div class="st"><b>${cnt[k]}</b><small>${l}</small></div>`).join('')}
@@ -1421,11 +1708,12 @@ function admDraw() {
   <div class="tools"><input id="as_q" type="search" placeholder="Buscar por e-mail, nome ou observação" value="${esc(adm.q)}" aria-label="Buscar cliente">
     <select id="as_o" aria-label="Ordenar">${[['m30', 'Mais uso (30 dias)'], ['tot', 'Mais uso (total)'], ['last', 'Último acesso'], ['new', 'Mais novos'], ['old', 'Mais antigos']].map(([k, l]) => `<option value="${k}" ${adm.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
   <div class="chips">${[['all', 'Todos'], ['trial', 'Teste'], ['paid', 'Pagando'], ['life', 'Pro para sempre'], ['free', 'Cortesia'], ['off', 'Sem sincronizar'], ['blocked', 'Bloqueados']].map(([k, l]) => `<button data-f="${k}" class="${adm.f === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-  <div class="acard" style="padding:0">${rows.length ? rows.map(c => { const [t, k] = st(c); return `<button class="row" data-u="${c.user_id}"><span class="nm">${esc(c.name || c.email)}${c.name ? ` <small style="color:var(--mute,#999);font-weight:400">${esc(c.email)}</small>` : ''}</span><span class="bd ${k}">${esc(t)}${c.minor ? ' · menor' : ''}</span><span class="sub">30 dias: ${fmtMin(c.minutes_30d)} em ${c.days_30d} dia${c.days_30d === 1 ? '' : 's'} · total ${fmtMin(c.total_minutes)} · último acesso ${ago(c.last_seen)}${c.discount ? ` · ${c.discount}% desconto` : ''}${c.coupon ? ` · cupom ${esc(c.coupon)}` : ''}</span></button>`; }).join('') : '<p class="empty">Nenhum cliente aqui.</p>'}</div>
+  <div class="acard" style="padding:0">${rows.length ? rows.map(c => { const [t, k] = st(c); return `<button class="row" data-u="${c.user_id}"><span class="nm">${esc(c.name || c.email)}${c.name ? ` <small style="color:var(--mute,#999);font-weight:400">${esc(c.email)}</small>` : ''}</span><span class="bd ${k}">${esc(t)}${c.minor ? ' · menor' : ''}</span><span class="sub">30 dias: ${fmtMin(c.minutes_30d)} em ${c.days_30d} dia${c.days_30d === 1 ? '' : 's'} · total ${fmtMin(c.total_minutes)}${+c.files_mb ? ` · arquivos ${(+c.files_mb).toLocaleString('pt-BR')} MB` : ''} · último acesso ${ago(c.last_seen)}${c.discount ? ` · ${c.discount}% desconto` : ''}${c.coupon ? ` · cupom ${esc(c.coupon)}` : ''}</span></button>`; }).join('') : '<p class="empty">Nenhum cliente aqui.</p>'}</div>
   </div>`;
   el.scrollTop = sc;
   el.querySelector('[data-x]').onclick = () => el.remove();
   el.querySelector('[data-a="reload"]').onclick = () => admLoad();
+  el.querySelector('[data-a="audmore"]')?.addEventListener('click', () => { adm.audN = (adm.audN || 15) + 50; admDraw(); });
   el.querySelectorAll('[data-ch]').forEach(b => b.onclick = async () => {
     const on = b.dataset.ch === '1'; if (on === charge) return;
     if (!confirm(on ? 'Ligar a cobrança? Quem não estiver no teste, pagando ou com cortesia vai parar de sincronizar.' : 'Desligar a cobrança? Todo mundo volta a sincronizar de graça.')) return;
@@ -1435,6 +1723,7 @@ function admDraw() {
   });
   el.querySelector('[data-a="saveset"]').onclick = async () => {
     const v = { trial_days: Math.max(0, Math.min(365, parseInt(el.querySelector('#as_t').value, 10) || 0)), support: el.querySelector('#as_s').value.trim(), updated_at: new Date().toISOString() };
+    const q2 = el.querySelector('#as_q2'); if (q2) v.quota_mb = Math.max(0, Math.min(1000000, parseInt(q2.value, 10) || 0));
     const { error } = await sb.from('noden_settings').update(v).eq('id', 1);
     if (error) return toast('Não consegui salvar: ' + error.message);
     toast('Salvo'); admLoad();
@@ -1682,6 +1971,8 @@ window.NodenGal = {
     let blob = file;
     if (tipo === 'svg') blob = new Blob([galCleanSVG(await file.text())], { type: 'image/svg+xml' });
     else if (galSniff(new Uint8Array(await file.slice(0, 12).arrayBuffer())) !== tipo) throw new Error('Esse arquivo não é uma imagem de verdade. Use SVG, PNG, WebP ou JPG.');
+    // foto: recusa imagem gigante e tira GPS/câmera (um envio anônimo não pode revelar onde a pessoa estava)
+    if (tipo !== 'svg' && window.NodenFiles) { await NodenFiles.imgCheck(blob); blob = await NodenFiles.cleanImage(blob, blob.type); if (blob.size > GAL_MAX) throw new Error('A imagem pode ter até 1 MB.'); }
     const [w, h] = await galDims(blob, tipo);
     // o arquivo fica em g/<id>: o caminho não diz quem enviou (o anônimo continua anônimo)
     const id = crypto.randomUUID(), arquivo = `g/${id}.${tipo}`;
@@ -1937,7 +2228,7 @@ function settingsHTML() {
     ? `<div class="nrt-line"><span>Conectado como <b>${esc(user?.email || '')}</b><br><small class="hint" data-nrt-sync></small></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-rt="sync">Sincronizar agora</button><button class="sm out" data-rt="out">Sair</button></span></div>`
     : `<div class="nrt-line"><span>Usando sem conta: tudo fica só neste aparelho.</span>${sb ? '<button class="sm out" data-rt="login">Entrar ou criar conta</button>' : ''}</div>`;
   const pl = mode !== 'cloud' ? '' : `<div class="setg"><b>Plano</b><div class="nrt-line"><span data-nrt-plan>${planText()}</span><span style="display:flex;gap:6px;flex-wrap:wrap" data-nrt-planbtn>${planButtons()}</span></div></div>${acc?.admin ? `<div class="setg"><b>Dono do app</b><div class="nrt-line"><span>Clientes, cobrança e tempo de uso</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-rt="admin">Abrir painel do dono</button>${CH ? '<a class="sm out" href="../" style="text-decoration:none">Sair da beta</a>' : '<a class="sm out" href="beta/" style="text-decoration:none">Testar a versão beta</a>'}</span></div></div>` : ''}`;
-  setTimeout(updSync, 0);
+  setTimeout(updSync, 0); setTimeout(updMfa, 0);
   return `<div class="nrt-set"><div class="setg"><b>Conta e sincronização</b>${acct}</div>${pl}
   <div class="setg"><b>Inteligência artificial</b><div class="nrt-line"><span data-nrt-ai>${esc(aiLabel())}</span><button class="sm out" data-rt="ai">${aiGet()?.key ? 'Trocar' : 'Configurar'}</button></div></div>
   <div class="setg"><b>Módulos extras</b><div class="nrt-line"><span>Oficina: clientes, carros e ordens de serviço</span><button class="sm out" data-rt="mod-ofi">${MODS.ofi ? 'Desligar' : 'Ligar'}</button></div></div>
@@ -1945,6 +2236,7 @@ function settingsHTML() {
   <div class="setg"><b>Privacidade</b>
     <div class="nrt-line"><span>Política de Privacidade, Termos de uso e licenças<br><small class="hint">O Noden não usa gravação de tela, anúncios nem rastreadores.${mode === 'cloud' && user?.user_metadata?.consent_at ? ' Você aceitou os termos em ' + new Date(user.user_metadata.consent_at).toLocaleDateString('pt-BR') + '.' : ''}</small></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-legal="privacidade.html">Privacidade</button><button class="sm out" data-legal="termos.html">Termos</button><button class="sm out" data-legal="licencas.html">Licenças</button></span></div>
     ${mode === 'cloud' ? `<div class="nrt-line"><span>Novidades e promoções por e-mail<br><small class="hint">Opcional. Só mandamos se você ligar.</small></span><button class="sm out" data-rt="mkt">${(acc && acc.marketing != null ? acc.marketing : user?.user_metadata?.marketing) ? 'Ligado · desligar' : 'Desligado · ligar'}</button></div>` : ''}
+    ${mode === 'cloud' && sb?.auth?.mfa ? '<div class="nrt-line"><span>Verificação em duas etapas<br><small class="hint">Opcional. Além da senha, pede um código do seu celular para entrar.</small></span><button class="sm out" data-rt="mfa">…</button></div>' : ''}
     <div class="nrt-line"><span>Dúvida ou pedido sobre seus dados (privacidade)</span><button class="sm out" data-rt="privacy">Falar sobre meus dados</button></div>
     <div class="nrt-line"><span>Baixar uma cópia de tudo (backup)</span><button class="sm out" data-rt="bkp">Baixar meus dados</button></div>
     ${mode === 'cloud' && !acc?.admin ? '<div class="nrt-line"><span>Apagar a conta, as notas na nuvem e os arquivos. Não dá para desfazer.</span><button class="sm out nrt-danger" data-rt="delacct">Apagar minha conta</button></div>' : ''}
@@ -1969,6 +2261,7 @@ document.addEventListener('click', e => {
   else if (a === 'plans') plansDialog();
   else if (a === 'bkp') { try { window.saveBackup(); } catch (e) { toast('Abra Ajustes → Seus dados para fazer o backup'); } }
   else if (a === 'delacct') deleteAccount();
+  else if (a === 'mfa') mfaDialog();
   else if (a === 'cancel') requestDialog('cancel');
   else if (a === 'report' || a === 'copyright' || a === 'privacy') reportDialog(a);
   else if (a === 'mkt') marketingToggle(b);
@@ -1996,7 +2289,7 @@ function deleteAccount() {
     e.preventDefault();
     if (el.querySelector('#nrtW').value.trim().toUpperCase() !== 'APAGAR') return msg('Digite APAGAR para confirmar.', true);
     const btn = el.querySelector('.nrt-pri'); btn.disabled = true; msg('Conferindo a senha…');
-    const { error: e1 } = await sb.auth.signInWithPassword({ email: user.email, password: el.querySelector('#nrtP').value });
+    const e1 = await reauth(el, el.querySelector('#nrtP').value);
     if (e1) { btn.disabled = false; return msg(esc(authMsg(e1)), true); }
     msg('Apagando…');
     try {
@@ -2030,7 +2323,7 @@ function deleteAccount() {
    O Noden não usa nenhuma ferramenta de gravação de sessão. Se um dia usar, estes campos já
    ficam escondidos/mascarados nas ferramentas mais comuns (Clarity, Hotjar, rrweb/PostHog,
    LogRocket, FullStory, Sentry Replay, Smartlook, Mixpanel). */
-const PRIV_SEL = 'input[type=password],input[type=email],input[type=tel],input[type=date],input[autocomplete*="name"],input[autocomplete*="email"],input[autocomplete="bday"],input[autocomplete*="cc-"],#nrtN,#nrtB,#nrtE,#nrtP,#nrtK,#nrt-ai input,#nrtCup,textarea,#nrt-adm,#nrt-adm-c,[data-nrt-private]';
+const PRIV_SEL = 'input[type=password],input[type=email],input[type=tel],input[type=date],input[autocomplete*="name"],input[autocomplete*="email"],input[autocomplete="bday"],input[autocomplete*="cc-"],#nrtN,#nrtB,#nrtE,#nrtP,#nrtK,#nrtC,#nrt-ai input,#nrtCup,textarea,#nrt-adm,#nrt-adm-c,[data-nrt-private]';
 function maskPrivate(root) {
   try {
     const els = root.matches?.(PRIV_SEL) ? [root] : [];
@@ -2055,7 +2348,7 @@ function pinReset() {
   el.querySelector('[data-a="close"]').onclick = () => closeOv('nrt-pin');
   el.querySelector('#nrtF').onsubmit = async e => {
     e.preventDefault();
-    const { error } = await sb.auth.signInWithPassword({ email: user.email, password: el.querySelector('#nrtP').value });
+    const error = await reauth(el, el.querySelector('#nrtP').value);
     if (error) { el.querySelector('#nrtMsg').innerHTML = `<div class="nrt-msg bad">${esc(authMsg(error))}</div>`; return; }
     LS.del('noden-lock'); store.put('config', 'lock', null); closeOv('nrt-pin'); toast('PIN removido');
   };
