@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-/FTJneITSvj28hjxcirBgIbdd2OnCdXGoHDQTBWWvsc=' 'sha256-jD4YbtFDWo6RgxUkP3tECtLUESs/ijaAOZ15fQe4Jqo=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-/FTJneITSvj28hjxcirBgIbdd2OnCdXGoHDQTBWWvsc=' 'sha256-789SmUAMxdBO+z2LvjXCarPuqQbE5dsMDZkPiuU7zTc=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#121212"><meta name="mobile-web-app-capable" content="yes"><script>(function(){var P="beta:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script><script src="config.js?v=2.1.0-beta"></script><script src="supabase.js?v=2.1.0-beta"></script><script src="runtime.js?v=2.1.0-beta"></script>
 <meta name="description" content="Noden: notas, finanças e agenda com IA, sincronizado entre celular e PC.">
@@ -613,6 +613,13 @@ body.stapp .shell,body.stapp .shell.ai{grid-template-columns:minmax(0,1fr)!impor
 .st-bkhead span:not(.st-sp){display:none}
 .st-cddlg .st-cdh,.st-cdr{grid-template-columns:1fr 90px 36px}
 }
+/* cores dos botões (Ajustes › Aparência) */
+.bc-gs{display:flex;flex-wrap:wrap;gap:8px}
+.bc-g{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 11px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.bc-g.on{border-color:var(--ink);background:var(--soft);font-weight:600}
+.bc-g .bc-ck{width:16px;height:16px;stroke-width:2.6}
+.bc-dot{display:inline-block;width:16px;height:16px;border-radius:50%;border:1px solid var(--line);flex:none}
+.bc-def{background:repeating-linear-gradient(45deg,var(--mute) 0 2px,transparent 2px 5px)!important;border:1px solid var(--line)}
 </style>
 
 <style>
@@ -1780,7 +1787,7 @@ if(mode==='only')kids(p.id).forEach(k=>{k.parent=back;touch(k)});const tb=uid(),
 toast('“'+tname(p)+'” foi para a lixeira','Desfazer',()=>{copies.forEach(c=>{delete c.trash;delete c.tb;trash.delete(c.id);pages.set(c.id,c);queue(c.id)});moved.forEach(m=>{const k=P(m.id);if(k){k.parent=m.parent;touch(k)}});ver++;if(wasCur)go(p.id);else{renderTree();if(!cur)renderPage();else renderKids()}})}
 function settingsDlg(){const seg=(k,arr)=>`<div class="seg">${arr.map(([v,l])=>`<button data-cfg="${k}:${v}" class="${cfg[k]===v?'on':''}">${l}</button>`).join('')}</div>`;
 modBox.innerHTML=`<div class="mod"><div class="card"><h3>Personalizar</h3><div class="setg"><b>Tema</b><div class="thg">${Object.entries(THEMES).map(([k,t])=>{const pv=t.pv||(t.v?[t.v.bg,t.v.ink,t.acc]:[hx2(cfg.cbg)?cfg.cbg:'#0b0b10','#eeeeee',hx2(cfg.accC)?cfg.accC:'#ff6a1a']);return `<button class="thc${cfg.mode===k?' on':''}" data-th="${k}" style="--tb:${pv[0]};--ti:${pv[1]};--ta:${pv[2]}"><span class="thp"><i></i><i></i><b></b></span><span>${t.n}</span></button>`}).join('')}</div>${cfg.mode==='custom'?`<div class="thcu"><label><input type="color" data-cc="cbg" value="${hx2(cfg.cbg)?cfg.cbg:'#0b0b10'}"> Fundo</label><label><input type="color" data-cc="accC" value="${hx2(cfg.accC)?cfg.accC:'#ff6a1a'}"> Destaque</label></div>`:''}</div>
-<div class="setg"><b>Cor de destaque</b><div class="sw" style="padding:0;align-items:center">${(THEMES[cfg.mode]||{}).acc||cfg.mode==='custom'?`<button class="swc thme${cfg.acc==='tema'?' on':''}" data-cfg="acc:tema" style="background:${(THEMES[cfg.mode]||{}).acc||cfg.accC||'#ff6a1a'}" aria-label="Do tema" title="Cor do tema"></button>`:''}${Object.keys(ACC).map(k=>`<button class="swc${cfg.acc===k?' on':''}" data-cfg="acc:${k}" style="background:${ACC[k][1]}" aria-label="${k}"></button>`).join('')}<label class="swc swcu${cfg.acc==='custom'?' on':''}" title="Escolher qualquer cor" style="background:${hx2(cfg.accC)?cfg.accC:'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)'}"><input type="color" data-cc="accC" data-ac="1" value="${hx2(cfg.accC)?cfg.accC:'#ff6a1a'}" aria-label="Escolher qualquer cor de destaque"></label></div><p class="hint" style="margin:6px 0 0">O destaque pinta botões principais, seleção, alertas e marcações.</p></div><div class="setg"><b>Tamanho do texto</b>${seg('fs',[['normal','Normal'],['grande','Grande']])}</div><div class="setg"><b>Animação de abertura</b>${seg('splash',[['on','Ligada'],['off','Desligada']])}</div>${window.NodenRT?NodenRT.settingsHTML():''}${naHTML()}${pinSettingsHTML()}<div class="setg"><b>Seus dados</b><div style="display:flex;flex-wrap:wrap;gap:6px"><button class="sm out" data-bk="save">Baixar backup completo</button><button class="sm out" data-bk="load">Restaurar backup</button><button class="sm out" data-bk="trash">Lixeira</button></div><input type="file" id="bkIn" accept=".json,application/json" hidden></div><p class="hint" style="margin:0">Ícone, capa e largura de cada página ficam no botão ⋯ de cada página.</p><div class="acts"><span class="sp"></span><button class="pri" data-x>Pronto</button></div></div></div>`;
+<div class="setg"><b>Cor de destaque</b><div class="sw" style="padding:0;align-items:center">${(THEMES[cfg.mode]||{}).acc||cfg.mode==='custom'?`<button class="swc thme${cfg.acc==='tema'?' on':''}" data-cfg="acc:tema" style="background:${(THEMES[cfg.mode]||{}).acc||cfg.accC||'#ff6a1a'}" aria-label="Do tema" title="Cor do tema"></button>`:''}${Object.keys(ACC).map(k=>`<button class="swc${cfg.acc===k?' on':''}" data-cfg="acc:${k}" style="background:${ACC[k][1]}" aria-label="${k}"></button>`).join('')}<label class="swc swcu${cfg.acc==='custom'?' on':''}" title="Escolher qualquer cor" style="background:${hx2(cfg.accC)?cfg.accC:'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)'}"><input type="color" data-cc="accC" data-ac="1" value="${hx2(cfg.accC)?cfg.accC:'#ff6a1a'}" aria-label="Escolher qualquer cor de destaque"></label></div><p class="hint" style="margin:6px 0 0">O destaque pinta botões principais, seleção, alertas e marcações.</p></div>${bcHTML()}<div class="setg"><b>Tamanho do texto</b>${seg('fs',[['normal','Normal'],['grande','Grande']])}</div><div class="setg"><b>Animação de abertura</b>${seg('splash',[['on','Ligada'],['off','Desligada']])}</div>${window.NodenRT?NodenRT.settingsHTML():''}${naHTML()}${pinSettingsHTML()}<div class="setg"><b>Seus dados</b><div style="display:flex;flex-wrap:wrap;gap:6px"><button class="sm out" data-bk="save">Baixar backup completo</button><button class="sm out" data-bk="load">Restaurar backup</button><button class="sm out" data-bk="trash">Lixeira</button></div><input type="file" id="bkIn" accept=".json,application/json" hidden></div><p class="hint" style="margin:0">Ícone, capa e largura de cada página ficam no botão ⋯ de cada página.</p><div class="acts"><span class="sp"></span><button class="pri" data-x>Pronto</button></div></div></div>`;
 $('#bkIn').onchange=ev=>{const f=ev.target.files[0];if(f)restoreBackup(f)};
 modBox.querySelector('.card').onclick=e=>{if(e.target.closest('[data-x]'))return closeModal();const bk=e.target.closest('[data-bk]');if(bk){const a=bk.dataset.bk;if(a==='save')saveBackup();else if(a==='load')$('#bkIn').click();else trashDlg();return}const b=e.target.closest('[data-cfg]');if(!b)return;const[k,v]=b.dataset.cfg.split(':');cfg[k]=v;if(k==='mode'&&v==='noden')cfg.acc='branco';applyCfg();settingsDlg()}
 modBox.querySelector('.card').addEventListener('click',e=>{const t=e.target.closest('[data-th]');if(!t)return;const k=t.dataset.th;cfg.mode=k;const th=THEMES[k];cfg.acc=th.acc||k==='custom'?'tema':(k==='noden'?'branco':'vermelho');if(k==='custom'&&!hx2(cfg.accC))cfg.accC='#ff6a1a';applyCfg();const sc=modBox.querySelector('.card').scrollTop;settingsDlg();modBox.querySelector('.card').scrollTop=sc});
@@ -4434,6 +4441,59 @@ const _seLoc=stExit;stExit=function(){const r=_seLoc.apply(this,arguments);locSa
 function locRestore(){let L=null;try{L=JSON.parse(localStorage.getItem(LOC_K)||'null')}catch(e){}if(!L)return false;const p=L.p?P(L.p):null,okp=p&&!p.trash;
 if(L.st){if(okp&&p.kind==='design'){ST_APP=true;go(p.id)}else{goHome({noPush:true});stAppOpen()}return true}
 if(okp){go(p.id);return true}return false}
+
+/* ---------- botão +: "Nova página" no topo do menu ---------- */
+(() => {
+  const m = document.getElementById('fabMenu');
+  if (m && !m.querySelector('[data-fab="pg"]')) m.insertAdjacentHTML('afterbegin', '<button role="menuitem" data-fab="pg"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M12 11v6M9 14h6"/></svg><span>Nova página</span></button>');
+})();
+document.addEventListener('click', e => { if (e.target.closest('#fabMenu [data-fab="pg"]')) newAndGo(null); });
+
+/* ---------- cores dos botões: Ferramentas, Lixeira e Ajustes, botão + e o menu dele, + de Páginas ----------
+   Uma cor por grupo. Em Ajustes › Aparência a pessoa marca um ou mais grupos e toca numa cor. Muda só o ícone
+   (no botão + redondo, muda o fundo). Fica salvo em cfg.bc junto com as outras preferências de aparência. */
+const BC_G = [['tools', 'Ferramentas'], ['foot', 'Lixeira e Ajustes'], ['fab', 'Botão + e o menu dele'], ['padd', '+ de Páginas']];
+const BC_C = ['#ffffff', '#9aa0a6', '#ff5a5f', '#ff8a3d', '#f5c518', '#3ddc84', '#2ec4b6', '#4d8dff', '#a970ff', '#ff6fb5'];
+const bcSel = new Set(['tools']);
+const bcOk = c => /^#[0-9a-f]{6}$/i.test(c || '');
+function bcGet() { if (!cfg.bc || typeof cfg.bc !== 'object' || Array.isArray(cfg.bc)) cfg.bc = {}; return cfg.bc; }
+function bcCss() {
+  const b = bcGet(), on = c => lumH(c) > .55 ? '#111111' : '#ffffff';
+  let s = '';
+  if (bcOk(b.tools)) s += `#tools .tile .i{color:${b.tools}}`;
+  if (bcOk(b.foot)) s += `.sfoot .nav .i{color:${b.foot}}`;
+  if (bcOk(b.fab)) s += `#capFab,#capFab:hover,#capFab.open{background:${b.fab};color:${on(b.fab)};box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 1px color-mix(in srgb,${b.fab} 40%,transparent)}`
+    + `#fabMenu .i{color:${b.fab}}#fabMenu button[data-fab=fin]{background:${b.fab};border-color:${b.fab};color:${on(b.fab)}}#fabMenu button[data-fab=fin] .i{color:${on(b.fab)}}`;
+  if (bcOk(b.padd)) s += `.shr [data-newroot]{color:${b.padd}}.shr [data-newroot] .i{stroke-width:2.4}`;
+  let el = document.getElementById('bcCss');
+  if (!el) { el = document.createElement('style'); el.id = 'bcCss'; document.head.appendChild(el); }
+  if (el.textContent !== s) el.textContent = s;
+}
+{ const _bcApply = applyCfg; applyCfg = function () { _bcApply.apply(this, arguments); bcCss(); }; }
+bcCss();
+function bcHTML() {
+  const b = bcGet(), first = [...bcSel].find(k => bcOk(b[k]));
+  const dot = c => bcOk(c) ? `<i class="bc-dot" style="background:${c}"></i>` : '<i class="bc-dot bc-def" title="Cor padrão"></i>';
+  const ck = '<svg class="i bc-ck" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
+  return `<div class="setg" id="bcBox"><b>Cores dos botões</b><p class="hint" style="margin:0 0 8px">Marque um ou mais grupos e toque numa cor. Muda só o ícone.</p>
+    <div class="bc-gs" role="group" aria-label="Grupos de botões">${BC_G.map(([k, n]) => `<button class="bc-g${bcSel.has(k) ? ' on' : ''}" data-bcg="${k}" aria-pressed="${bcSel.has(k)}">${bcSel.has(k) ? ck : dot(b[k])}<span>${n}</span>${bcSel.has(k) ? dot(b[k]) : ''}</button>`).join('')}</div>
+    <div class="sw bc-sw" style="padding:0;align-items:center;margin-top:10px"><button class="swc bc-def${[...bcSel].every(k => !bcOk(b[k])) ? ' on' : ''}" data-bcc="" title="Cor padrão" aria-label="Cor padrão"></button>${BC_C.map(c => `<button class="swc${bcSel.size && [...bcSel].every(k => (b[k] || '').toLowerCase() === c) ? ' on' : ''}" data-bcc="${c}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('')}<label class="swc swcu" title="Escolher qualquer cor" style="background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)"><input type="color" data-bcp value="${first ? b[first] : '#4d8dff'}" aria-label="Escolher qualquer cor"></label></div>
+    <p class="hint" style="margin:8px 0 0">${bcSel.size ? 'Vai pintar: ' + BC_G.filter(([k]) => bcSel.has(k)).map(([, n]) => n).join(', ') + '.' : 'Nenhum grupo marcado.'}</p></div>`;
+}
+function bcRedraw() { const o = document.getElementById('bcBox'); if (o) o.outerHTML = bcHTML(); }
+function bcSet(c) {
+  if (!bcSel.size) { toast('Marque pelo menos um grupo'); return false; }
+  const b = bcGet(); bcSel.forEach(k => { if (bcOk(c)) b[k] = c.toLowerCase(); else delete b[k]; });
+  applyCfg(); return true;
+}
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-bcg]');
+  if (g) { const k = g.dataset.bcg; bcSel.has(k) ? bcSel.delete(k) : bcSel.add(k); bcRedraw(); return; }
+  const c = e.target.closest('[data-bcc]');
+  if (c && bcSet(c.dataset.bcc)) bcRedraw();
+});
+document.addEventListener('input', e => { const i = e.target.closest('[data-bcp]'); if (i) bcSet(i.value); });
+document.addEventListener('change', e => { if (e.target.closest('[data-bcp]')) bcRedraw(); });
 
 /* ---------- início ---------- */
 updCtx();renderTree();renderPage();appIcon();setTimeout(nativeAlarms,2500);

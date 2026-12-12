@@ -1797,7 +1797,7 @@ const CFGP = {
 };
 const cfgI = (k, c = '') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${CFGP[k]}"/></svg>`;
 const CFG_SECS = [
-  ['ap', 'Aparência', 'Tema, cores e tamanho do texto', 'pal', ['Tema', 'Cor de destaque', 'Tamanho do texto', 'Animação de abertura']],
+  ['ap', 'Aparência', 'Tema, cores, botões e tamanho do texto', 'pal', ['Tema', 'Cor de destaque', 'Cores dos botões', 'Tamanho do texto', 'Animação de abertura']],
   ['ct', 'Conta e plano', 'Sua conta, sincronização e assinatura', 'user', ['Conta e sincronização', 'Plano', 'Dono do app']],
   ['ia', 'Inteligência artificial', 'Escolha a IA que responde no Noden', 'spark', ['Inteligência artificial']],
   ['sg', 'Segurança', 'Proteja o Noden com um PIN', 'lock', ['Bloqueio com PIN']],
