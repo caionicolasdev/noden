@@ -37,6 +37,12 @@
      "Tirar as cores de uma foto e aplicar a marca no design todo com um toque",
      "A IA do Estúdio escreve com a voz da sua marca"
     ]
+   },
+   {
+    "t": "Navegação",
+    "items": [
+     "Ao recarregar a página, o Noden continua onde você estava: na mesma página, no Estúdio ou no mesmo design"
+    ]
    }
   ]
  },

@@ -1405,7 +1405,7 @@ function refreshAll(){renderTree();if(cur&&!editingActive())renderPage();else ne
 
 function onItems(s){const fc=s.metadata?.fromCache;const next=new Map(),tn=new Map();for(const d of s.docs){const v=fix({...d.data()});v.id=v.id||d.id;(v.trash?tn:next).set(v.id,v)}
 for(const id of dirty){next.delete(id);tn.delete(id);if(pages.has(id))next.set(id,pages.get(id));else if(trash.has(id))tn.set(id,trash.get(id))}pages=next;trash=tn;ver++;if(!fc||s.docs.length)loaded=true;afterLoad()}
-function afterLoad(){if(!loaded)return;if(!booted){booted=true;purgeTrash();goHome();return}
+function afterLoad(){if(!loaded)return;if(!booted){booted=true;purgeTrash();if(!locRestore())goHome();return}
 renderTree();if(cur&&!P(cur)){cur=null;renderPage();return}
 if(!cur)renderPage();else if(!dirty.has(cur)){if(editingActive())needRender=true;else renderPage()}
 if(brain.on)drawBrain()}
@@ -4408,6 +4408,16 @@ const _cl5=stClose;stClose=function(){stCellEnd();const o=$('#studio .st-bk');if
 const SL_KEY='noden-slash-use';let slUse=(()=>{try{return JSON.parse(localStorage.getItem(SL_KEY)||'{}')||{}}catch(e){return{}}})();
 const slashSort=first=>(a,b)=>{if(first){const sa=norm(a.l).startsWith(first)?1:0,sb=norm(b.l).startsWith(first)?1:0;if(sa!==sb)return sb-sa}const ua=slUse[a.l]||0,ub=slUse[b.l]||0;if(ua!==ub)return ub-ua;return a.l.localeCompare(b.l,'pt-BR',{sensitivity:'base',numeric:true})};
 const _applySlashSL=applySlash;applySlash=function(x){try{if(x&&x.l){slUse[x.l]=(slUse[x.l]||0)+1;localStorage.setItem(SL_KEY,JSON.stringify(slUse))}}catch(e){}return _applySlashSL.apply(this,arguments)};
+
+/* ---------- recarregar a página: continuar onde estava ---------- */
+const LOC_K='noden-loc';
+function locSave(){if(!booted)return;try{localStorage.setItem(LOC_K,JSON.stringify({p:cur||'',st:!!ST_APP}))}catch(e){}}
+const _rpLoc=renderPage;renderPage=function(){const r=_rpLoc.apply(this,arguments);locSave();return r};
+const _saLoc=stAppOpen;stAppOpen=function(){const r=_saLoc.apply(this,arguments);locSave();return r};
+const _seLoc=stExit;stExit=function(){const r=_seLoc.apply(this,arguments);locSave();return r};
+function locRestore(){let L=null;try{L=JSON.parse(localStorage.getItem(LOC_K)||'null')}catch(e){}if(!L)return false;const p=L.p?P(L.p):null,okp=p&&!p.trash;
+if(L.st){if(okp&&p.kind==='design'){ST_APP=true;go(p.id)}else{goHome({noPush:true});stAppOpen()}return true}
+if(okp){go(p.id);return true}return false}
 
 /* ---------- início ---------- */
 updCtx();renderTree();renderPage();appIcon();setTimeout(nativeAlarms,2500);
