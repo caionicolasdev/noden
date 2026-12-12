@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-/FTJneITSvj28hjxcirBgIbdd2OnCdXGoHDQTBWWvsc=' 'sha256-XGwlBYi1lGblx922/qAwfxzykwWCcGwPb5DJk1exUpg=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' blob: data: https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-vkE4+JaohqTdktyfTzpNzhZZGIIoxIDswqTDPe9KAl4=' 'sha256-HcIcFZqT9sVgGmJBmYlh7c9thDzHfBdCU4pCabXDTpk=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' blob: data: https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#121212"><meta name="mobile-web-app-capable" content="yes"><script>(function(){var P="beta:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script><script src="config.js?v=2.2.0-beta"></script><script src="supabase.js?v=2.2.0-beta"></script><script src="runtime.js?v=2.2.0-beta"></script>
+<title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><script>(function(){var P="beta:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script><script src="config.js?v=2.2.0-beta"></script><script src="supabase.js?v=2.2.0-beta"></script><script src="runtime.js?v=2.2.0-beta"></script>
 <meta name="description" content="Noden: notas, finanças e agenda com IA, sincronizado entre celular e PC.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
 <link href="vendor/fonts/jetbrains-mono.css" rel="stylesheet">
@@ -765,6 +765,10 @@ body.stapp .shell,body.stapp .shell.ai{grid-template-columns:minmax(0,1fr)!impor
 .bc-g .bc-ck{width:16px;height:16px;stroke-width:2.6}
 .bc-dot{display:inline-block;width:16px;height:16px;border-radius:50%;border:1px solid var(--line);flex:none}
 .bc-def{background:repeating-linear-gradient(45deg,var(--mute) 0 2px,transparent 2px 5px)!important;border:1px solid var(--line)}
+:root{--logo:light-dark(#2f9f6b,#5dc491);--logo-glow:#68e8a8}
+html:root .logo,html:root .lklogo,html:root .nrt-logo svg,html:root .mk-logo svg{color:var(--logo)}
+html:root .logo{filter:drop-shadow(0 0 2px color-mix(in srgb,var(--logo-glow) 55%,transparent))}
+html:root .lklogo{filter:drop-shadow(0 0 18px color-mix(in srgb,var(--logo-glow) 45%,transparent))}
 </style>
 
 <style>
@@ -1054,13 +1058,13 @@ mark.hl{background:color-mix(in srgb,#ffd84d 38%,transparent);color:inherit;bord
 <style>
 #splash{position:fixed;inset:0;z-index:300;background:#000;display:grid;place-items:center;align-content:center;gap:10px;transition:opacity .6s ease;cursor:pointer}
 #splash.out{opacity:0;pointer-events:none}
-#splImg{width:min(308px,70vw);height:auto;display:block}
+#splImg{width:min(330px,74vw);height:auto;max-height:78vh;display:block;object-fit:contain;background:#000}
 #splWord{width:min(300px,68vw);height:auto;display:block;margin-top:-8px;opacity:0;transform:translateY(6px);animation:sw .9s ease .6s forwards}
 @keyframes sw{to{opacity:.95;transform:none}}
 </style>
-<div id="splash" aria-hidden="true"><img id="splImg" src="splash.gif?v=2" alt="" width="308" height="308"><img id="splWord" src="wordmark.png" alt="Noden" width="1079" height="329"></div>
+<div id="splash" aria-hidden="true"><video id="splImg" muted playsinline autoplay preload="auto" disablepictureinpicture disableremoteplayback width="720" height="804"><source src="splash.webm?v=3" type="video/webm"><source src="splash.mp4?v=3" type="video/mp4"></video></div>
 <script>{const sp=document.getElementById('splash');let off=false;try{off=(JSON.parse(localStorage.getItem('noden-cfg')||'{}').splash==='off')}catch(e){}
-if(off)sp.remove();else{const im=document.getElementById('splImg');window.__splT=null;const mark=()=>{if(window.__splT==null)window.__splT=performance.now()};if(im.complete&&im.naturalWidth)mark();else{im.addEventListener('load',mark);im.addEventListener('error',()=>sp.remove())}}}</script>
+if(off)sp.remove();else{const v=document.getElementById('splImg');window.__splT=null;window.__splEnd=0;window.__splFail=false;const mark=()=>{if(window.__splT==null)window.__splT=performance.now()};const fail=()=>{if(window.__splFail)return;window.__splFail=true;v.removeAttribute('autoplay');v.poster='splash-end.png?v=3';mark()};v.muted=true;v.addEventListener('playing',mark);v.addEventListener('ended',()=>{window.__splEnd=performance.now()});v.addEventListener('error',fail,true);if(matchMedia('(prefers-reduced-motion: reduce)').matches){v.pause();fail()}else{try{const pr=v.play();if(pr&&pr.catch)pr.catch(fail)}catch(e){fail()}}}}</script>
 <style>
 .shell{height:100%;display:grid;grid-template-columns:260px minmax(0,1fr)}
 .shell.ai{grid-template-columns:260px minmax(0,1fr) 380px}
@@ -1968,7 +1972,7 @@ const backupRestore={};
 function exportMd(p){const lines=split(p.body).map(l=>{const w=l.trim().match(/^::(\w+)::$/);return w&&WID[w[1]]?`> [${WID[w[1]]}]`:l.replace(/\{\{([^|}]+)\|[\w-]+\}\}/g,'$1')});const props=p.props.filter(x=>x.k&&x.v).map(x=>`- **${x.k}:** ${x.v}`);
 const md=`# ${tname(p)}\n\n${props.length?props.join('\n')+'\n\n':''}${lines.join('\n')}\n`;saveFile((tname(p).replace(/[^\p{L}\d ._-]/gu,'').trim().slice(0,60)||'pagina')+'.md',md,'Página salva em Markdown')}
 /* ---------- ícone do app ---------- */
-function appIcon(){try{const sym=document.getElementById('nlogo');if(!sym)return;const defs=document.getElementById('nlg').outerHTML;const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="256" height="256" color="#ffffff"><defs>${defs}</defs><rect width="100" height="100" rx="22" fill="#050505"/><g transform="translate(9 9) scale(.82)">${sym.innerHTML}</g></svg>`;
+function appIcon(){try{const sym=document.getElementById('nlogo');if(!sym)return;const defs=document.getElementById('nlg').outerHTML;const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="256" height="256" color="#5dc491"><defs>${defs}</defs><rect width="100" height="100" rx="22" fill="#050505"/><g transform="translate(9 9) scale(.82)">${sym.innerHTML}</g></svg>`;
 const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.drawImage(img,0,0,256,256);const url=c.toDataURL('image/png');let l=document.querySelector('link[rel=icon]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l)}l.href=url;if(dk&&dk.app&&dk.app.dock)dk.app.dock.setIcon(url).catch(()=>{})};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}catch(e){}}
 /* ---------- arrastar blocos ---------- */
 let bdrag=null;
@@ -2539,10 +2543,9 @@ if(!P(cur))return;const last=L.length-1;if(!L[last].trim()&&btype(L[last])!=='wi
 /* ---------- abertura ---------- */
 {const sp=$('#splash');if(sp){const im=$('#splImg'),t0=performance.now(),RMs=matchMedia('(prefers-reduced-motion: reduce)').matches;let done=false;
 const hide=()=>{if(done)return;done=true;sp.classList.add('out');setTimeout(()=>sp.remove(),650)};sp.addEventListener('click',hide);
-if(RMs){im.src='splash-end.png?v=2';setTimeout(hide,1200)}
-else{const CY=1440;const iv=setInterval(()=>{const st=window.__splT,now=performance.now();if(st==null){if(now-t0>2500){clearInterval(iv);hide()}return}const el=now-st;
-if(el>=CY-45&&!im.dataset.end){im.dataset.end=1;im.src='splash-last.png'}
-if((loaded&&el>=CY+750)||el>=CY+5000){clearInterval(iv);hide()}},30)}}}
+{const iv=setInterval(()=>{const st=window.__splT,now=performance.now();if(st==null){if(now-t0>3000){clearInterval(iv);hide()}return}const el=now-st;
+const fin=window.__splFail?el>=1200:((window.__splEnd&&now-window.__splEnd>=250)||el>=4200);
+if((loaded&&fin)||el>=8000){clearInterval(iv);hide()}},30)}}}
 
 /* ---------- armazenamento extra (finanças, estoque, oficina) ---------- */
 const stores={};let storesReady=false;
