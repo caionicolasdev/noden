@@ -82,6 +82,13 @@ button.nrt-pri:hover,a.nrt-pri:hover{background:var(--acc,#fff);filter:brightnes
 .nrt-legal{margin:18px 0 0;text-align:center;font-size:12.5px;color:var(--mute,#9a9a9a)}
 .nrt-legal a{color:var(--mute,#9a9a9a)}
 .nrt-danger{color:#ff8f8f!important;border-color:rgba(255,100,100,.45)!important}
+.nrt-notice{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:2147483000;width:min(560px,calc(100% - 20px));display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--side,#1b1b1b);color:var(--ink,#eee);border:1px solid var(--line,#333);box-shadow:0 12px 34px rgba(0,0,0,.4);font-size:14px;line-height:1.45}
+.nrt-notice>div{flex:1}.nrt-notice.urg{border-color:#e5484d;background:color-mix(in srgb,#e5484d 18%,var(--side,#1b1b1b))}
+.nrt-notice + .nrt-notice{top:calc(86px + env(safe-area-inset-top,0px))}
+.nrt-auto{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 4px;font-size:13.5px}
+.nrt-seg{display:inline-flex;border:1px solid var(--line,#333);border-radius:99px;padding:3px;gap:3px}
+.nrt-seg button{border:0;background:none;color:var(--mute,#aaa);border-radius:99px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}
+.nrt-seg button.on{background:var(--ink,#eee);color:var(--bg,#111);font-weight:600}
 .nrt-pri.nrt-danger-b{background:#d33;color:#fff}
 .nrt-pv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .nrt-pv button{all:unset;cursor:pointer;border:1px solid var(--line,#333);border-radius:10px;padding:10px;font-size:13px;line-height:1.3}
@@ -192,6 +199,7 @@ const userAge = () => ageOf(user?.user_metadata?.birth);
 const isMinor = () => !!(acc && acc.minor) || (userAge() != null && userAge() < ADULT);
 const birthHTML = () => `<label for="nrtB">Data de nascimento</label><input id="nrtB" type="date" autocomplete="bday" min="1900-01-01" max="${isoDay(new Date())}" required aria-describedby="nrtBh"><small class="nrt-h" id="nrtBh" style="display:block;margin-top:4px;font-size:12.5px">Usada só para conferir a idade mínima e proteger menores de idade.</small>`;
 const consentHTML = (txt) => `<label class="nrt-ck"><input id="nrtOk" type="checkbox"><span>${txt || 'Li e aceito os'} <a href="termos.html" data-legal="termos.html">Termos de uso</a> e a <a href="privacidade.html" data-legal="privacidade.html">Política de Privacidade</a>.</span></label>`;
+const marketingHTML = () => `<label class="nrt-ck"><input id="nrtMk" type="checkbox"><span>Quero receber novidades e promoções do Noden por e-mail. <small>(Opcional. Dá para desligar quando quiser.)</small></span></label>`;
 const legalFoot = () => `<p class="nrt-legal"><a href="privacidade.html" data-legal="privacidade.html">Privacidade</a> · <a href="termos.html" data-legal="termos.html">Termos</a> · <a href="licencas.html" data-legal="licencas.html">Licenças</a></p>`;
 function checkBirthConsent(el, needB, needC) {
   if (needB) {
@@ -246,7 +254,7 @@ function loginUI(tab = 'in', note = '') {
     ${tab === 'up' ? birthHTML() : ''}
     <label for="nrtE">E-mail</label><input id="nrtE" type="email" autocomplete="email" inputmode="email" required>
     <label for="nrtP">Senha</label><input id="nrtP" type="password" autocomplete="${tab === 'up' ? 'new-password' : 'current-password'}" minlength="${tab === 'up' ? 8 : 6}" required placeholder="${tab === 'up' ? 'Pelo menos 8 caracteres' : ''}">
-    ${tab === 'up' ? consentHTML() : ''}
+    ${tab === 'up' ? consentHTML() + marketingHTML() : ''}
     <button class="nrt-pri" type="submit">${tab === 'up' ? 'Criar minha conta' : 'Entrar'}</button>
   </form>
   <div id="nrtMsg">${note ? `<div class="nrt-msg">${note}</div>` : ''}</div>
@@ -266,7 +274,8 @@ function loginUI(tab = 'in', note = '') {
     LS.set('nrt-email', email);
     try {
       if (tab === 'up') {
-        const meta = { name, birth: el.querySelector('#nrtB').value, consent_ver: LEGAL_VER, consent_at: new Date().toISOString() };
+        const mkt = !!el.querySelector('#nrtMk')?.checked;
+        const meta = { name, birth: el.querySelector('#nrtB').value, consent_ver: LEGAL_VER, consent_at: new Date().toISOString(), marketing: mkt, marketing_at: mkt ? new Date().toISOString() : null };
         const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: meta, emailRedirectTo: location.origin + location.pathname } });
         if (error) throw error;
         if (!data.session) { loginUI('in', `Pronto! Enviamos um link de confirmação para <b>${esc(email)}</b>. Abra o e-mail, toque no link e depois entre aqui.`); return; }
@@ -914,7 +923,8 @@ function aiDialog() {
       <label for="nrtM">Modelo</label>
       <div class="nrt-row" style="align-items:center"><input id="nrtM" list="nrtML" placeholder="${esc(pr.model || 'nome do modelo')}" value="${esc(cur.p === p ? cur.model : '')}" style="flex:2"><button class="nrt-sec" data-a="models" style="margin:0;flex:1;padding:11px">Ver modelos</button></div>
       <datalist id="nrtML"></datalist>
-      ${mode === 'cloud' ? `<label class="nrt-ck"><input type="checkbox" id="nrtS" ${cur.sync !== false ? 'checked' : ''}> Usar esta IA em todos os meus aparelhos</label>` : ''}
+      ${mode === 'cloud' ? `<label class="nrt-ck"><input type="checkbox" id="nrtS" ${cur.sync !== false ? 'checked' : ''}> Usar esta IA em todos os meus aparelhos (a chave fica guardada na sua conta; desmarque para ficar só neste aparelho)</label>` : ''}
+      <p class="nrt-h" style="font-size:12.5px;margin-top:10px">O Noden <b>não usa suas notas para treinar IA</b>. O texto que você pede para a IA ler vai direto do seu aparelho para a empresa escolhida, que segue as regras dela. Nunca mostre sua chave para ninguém.</p>
       <div id="nrtMsg"></div>
       <div class="nrt-row"><button class="nrt-sec" data-a="test">Testar</button><button class="nrt-pri" data-a="save">Salvar</button></div>
       <div class="nrt-foot">${cur.key ? '<button class="nrt-lnk" data-a="del">Remover IA</button>' : '<span></span>'}<button class="nrt-lnk" data-a="close">Fechar</button></div>`, true);
@@ -979,6 +989,7 @@ function ping(mins) {
 function onAcc(was, now) {
   updSync();
   if (now && now.sync === false) { try { store.unsubscribe(); } catch (e) {} }
+  try { noticeCheck(); } catch (e) {}
   document.querySelectorAll('[data-nrt-plan]').forEach(el => { el.innerHTML = planText(); });
   document.querySelectorAll('[data-nrt-planbtn]').forEach(el => { el.innerHTML = planButtons(); });
   if (was && was.sync === false && now.sync) { toast('Sincronização liberada'); store.resync(); drainUploads(); }
@@ -997,7 +1008,7 @@ function priceInfo(S, k) {
   const base = S['price_' + k] == null ? null : +S['price_' + k]; if (base == null) return null;
   const pv = S['promo_' + k] == null ? null : +S['promo_' + k], promo = pv != null && pv < base && promoOn(S), cur = promo ? pv : base;
   const cp = acc && acc.coupon_pct && (!acc.coupon_plans || acc.coupon_plans.includes(k)) ? +acc.coupon_pct : 0, dp = +(acc?.discount || 0), pct = Math.max(cp, dp);
-  return { base, promo, cur, pct, fin: Math.round(cur * (100 - pct)) / 100, why: !pct ? '' : cp >= dp ? 'cupom ' + acc.coupon : 'seu desconto', link: pct ? '' : (promo && S['plink_' + k]) || S['link_' + k] || '' };
+  return { base, promo, cur, pct, fin: Math.round(cur * (100 - pct)) / 100, why: !pct ? '' : cp >= dp ? 'cupom ' + acc.coupon : 'seu desconto', link: pct ? '' : (promo && S['plink_' + k]) || S['link_' + k] || '', alink: pct || k === 'life' ? '' : (promo && S['aplink_' + k]) || S['alink_' + k] || '' };
 }
 function contactBuy(S, txt) {
   const sp = String(S.support || '').trim(), d = sp.replace(/\D/g, '');
@@ -1006,6 +1017,7 @@ function contactBuy(S, txt) {
   if (d.length >= 10) return openLink(`https://wa.me/${d.length <= 11 ? '55' + d : d}?text=${encodeURIComponent(txt)}`);
   toast('Ainda não tem contato para pagamento. Tente mais tarde.');
 }
+let planAuto = false; // renovação automática: a pessoa escolhe (começa desligada)
 async function plansDialog() {
   let S;
   try { const r = await sb.from('noden_settings').select('*').eq('id', 1).single(); if (r.error) throw r.error; S = r.data; }
@@ -1019,26 +1031,32 @@ async function plansDialog() {
       return `<div class="nrt-plan${k === 'year' ? ' best' : ''}"><div class="nrt-plh"><b>${n}</b>${save >= 5 ? `<span class="nrt-tag">economize ${save}%</span>` : ''}</div>
         <div class="nrt-pr">${i.promo || i.pct ? `<s>${money(i.base)}</s> ` : ''}<strong>${money(i.fin)}</strong> <small>${per}</small></div>
         ${k === 'year' ? `<small class="nrt-h">equivale a ${money(i.fin / 12)} por mês</small>` : ''}${i.pct ? `<small class="nrt-h">${i.pct}% de desconto (${esc(i.why)})</small>` : ''}
+        <small class="nrt-h">${k === 'life' ? 'Paga uma vez. Nunca renova.' : planAuto ? `Renova sozinho todo ${k === 'year' ? 'ano' : 'mês'} até você cancelar. Avisamos 5 dias antes.` : `Não renova sozinho. Para continuar, você paga de novo quando vencer.`}</small>
         ${isMinor() ? '' : `<button class="nrt-pri" data-buy="${k}">Assinar ${n.toLowerCase()}</button>`}</div>`;
     }).join('');
     const anyPromo = PLANS.some(([k]) => { const i = priceInfo(S, k); return i && i.promo; });
     const el = overlay('nrt-plans', `<b style="font-size:19px">Planos do Noden</b><p class="nrt-h" style="margin-top:4px">Sincronize suas notas entre celular e PC. Sem plano, o Noden continua funcionando no aparelho.</p>
       ${anyPromo ? `<div class="nrt-promo"><svg class="mk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 1-6 1-9z"/></svg> ${esc(S.promo_label || 'Promoção')}${S.promo_until ? ' · até ' + fdt(S.promo_until) : ''}</div>` : ''}
+      ${cards && (S.price_month != null || S.price_year != null) ? `<div class="nrt-auto" role="group" aria-label="Renovação automática"><span>Renovação automática (mensal e anual)</span><div class="nrt-seg"><button data-auto="0" class="${planAuto ? '' : 'on'}" aria-pressed="${!planAuto}">Não, pago cada vez</button><button data-auto="1" class="${planAuto ? 'on' : ''}" aria-pressed="${planAuto}">Sim, até eu cancelar</button></div></div>` : ''}
       ${cards ? `<div class="nrt-plans">${cards}</div>` : `<div class="nrt-msg">Os planos ainda não foram cadastrados.</div><button class="nrt-pri" data-buy="ask">Falar com o suporte</button>`}
       <div class="nrt-cup">${acc?.coupon && acc.coupon_pct ? `<span>Cupom <b>${esc(acc.coupon)}</b> aplicado: ${acc.coupon_pct}%${acc.coupon_plans && acc.coupon_plans.length < 3 ? ' (' + acc.coupon_plans.map(x => ({ month: 'mensal', year: 'anual', life: 'definitivo' }[x])).join(', ') + ')' : ''}</span><button class="nrt-lnk" data-a="nocup">tirar</button>`
         : `<input id="nrtCup" placeholder="Tem cupom?" autocomplete="off" autocapitalize="characters" aria-label="Código do cupom"><button class="nrt-sec" data-a="cup" style="margin:0;width:auto;padding:10px 14px">Aplicar</button>`}</div>
       ${isMinor() ? '<div class="nrt-msg">A assinatura precisa ser feita por um adulto. Peça para seu pai, mãe ou responsável assinar com o e-mail desta conta.</div>' : ''}
       <div id="nrtMsg">${msgHTML || ''}</div>
+      <p class="nrt-h" style="font-size:12.5px;margin-top:10px"><b>Preço final, sem taxa escondida.</b> O Noden não cobra nada além do valor mostrado. Se você parcelar no cartão, o meio de pagamento pode cobrar juros, e eles aparecem antes de você confirmar.</p>
       <p class="nrt-h nrt-terms" style="font-size:12.5px;margin-top:10px"><b>Cancele quando quiser</b>, sem multa, em Ajustes › Conta e plano. <b>Arrependeu?</b> Você recebe todo o valor de volta se pedir em até 7 dias depois do pagamento (Código de Defesa do Consumidor, art. 49). Ao assinar, você concorda com os <a href="termos.html" data-legal="termos.html">Termos de uso</a> e a <a href="privacidade.html" data-legal="privacidade.html">Política de Privacidade</a>.${sellerLine()}</p>
       <p class="nrt-h" style="font-size:12.5px;margin-top:10px">Pague com o mesmo e-mail da sua conta (${esc(user?.email || '')}). Depois de pagar, a liberação pode levar algumas horas: toque em “Já paguei, verificar” nos Ajustes.</p>
       <div class="nrt-foot"><span></span><button class="nrt-lnk" data-a="close">Fechar</button></div>`, true);
     el.onclick = e => { if (e.target === el) closeOv('nrt-plans'); };
     el.querySelector('[data-a="close"]').onclick = () => closeOv('nrt-plans');
+    el.querySelectorAll('[data-auto]').forEach(b => b.onclick = () => { planAuto = b.dataset.auto === '1'; draw(); });
     el.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
       if (isMinor() && b.dataset.buy !== 'ask') return toast('A assinatura precisa ser feita por um adulto');
-      const k = b.dataset.buy, i = k === 'ask' ? null : priceInfo(S, k), n = (PLANS.find(x => x[0] === k) || [])[1] || '';
-      if (i && i.link) return openLink(i.link);
-      contactBuy(S, i ? `Olá! Quero assinar o Noden no plano ${n.toLowerCase()} por ${money(i.fin)}${i.pct ? ` (${i.pct}% de desconto${acc.coupon && i.why.startsWith('cupom') ? ', cupom ' + acc.coupon : ''})` : ''}. Meu e-mail no app: ${user?.email || ''}` : `Olá! Quero assinar o Noden. Meu e-mail no app: ${user?.email || ''}`);
+      const k = b.dataset.buy, i = k === 'ask' ? null : priceInfo(S, k), n = (PLANS.find(x => x[0] === k) || [])[1] || '', auto = planAuto && k !== 'life';
+      if (i) sb.rpc('noden_buy_intent', { plan: k, auto }).then(() => {}, () => {});
+      const ln = i ? (auto ? i.alink : i.link) : '';
+      if (ln) return openLink(ln);
+      contactBuy(S, i ? `Olá! Quero assinar o Noden no plano ${n.toLowerCase()}${k === 'life' ? '' : auto ? ' com renovação automática' : ' sem renovação automática'} por ${money(i.fin)}${i.pct ? ` (${i.pct}% de desconto${acc.coupon && i.why.startsWith('cupom') ? ', cupom ' + acc.coupon : ''})` : ''}. Meu e-mail no app: ${user?.email || ''}` : `Olá! Quero assinar o Noden. Meu e-mail no app: ${user?.email || ''}`);
     });
     const apply = async code => {
       const { data, error } = await sb.rpc('noden_coupon_apply', { c: code });
@@ -1051,6 +1069,74 @@ async function plansDialog() {
     el.querySelector('[data-a="nocup"]')?.addEventListener('click', () => apply(''));
   };
   draw();
+}
+/* avisos no topo: plano vencendo/renovando (5 dias antes) e aviso do dono para todos (ex.: incidente de segurança) */
+function noticeBar(id, html, cls, key) {
+  if (document.getElementById(id) || LS.get(key, '') === '1') return;
+  const d = document.createElement('div'); d.id = id; d.className = 'nrt-notice ' + (cls || ''); d.setAttribute('role', 'status');
+  d.innerHTML = `<div>${html}</div><button class="nrt-lnk" data-x aria-label="Fechar aviso">Ok</button>`;
+  d.querySelector('[data-x]').onclick = () => { LS.set(key, '1'); d.remove(); };
+  document.body.appendChild(d);
+}
+function noticeCheck() {
+  if (!acc) return;
+  if (acc.aviso && String(acc.aviso).trim()) noticeBar('nrt-aviso', `<b>${acc.aviso_nivel === 'urgente' ? 'Aviso importante' : 'Aviso'}:</b> ${esc(acc.aviso)}`, acc.aviso_nivel === 'urgente' ? 'urg' : '', 'nrt-aviso-' + (acc.aviso_at || acc.aviso).toString().slice(0, 40));
+  else document.getElementById('nrt-aviso')?.remove();
+  if (acc.access === 'paid' && acc.paid_until && !acc.admin) {
+    const left = Math.ceil((Date.parse(acc.paid_until) - Date.now()) / DAY);
+    if (left > 0 && left <= 5) noticeBar('nrt-renew', acc.buy_auto
+      ? `Seu plano <b>renova automaticamente em ${fdate(acc.paid_until)}</b>. Para não renovar, toque em Cancelar assinatura em Ajustes › Conta e plano.`
+      : `Seu plano <b>vence em ${fdate(acc.paid_until)}</b>. Para continuar sincronizando, renove em Ajustes › Conta e plano.`, '', 'nrt-renew-' + acc.paid_until.slice(0, 10) + '-' + new Date().toISOString().slice(0, 10));
+  }
+}
+async function marketingToggle(btn) {
+  if (mode !== 'cloud' || !user) return;
+  const on = !((acc && acc.marketing != null) ? acc.marketing : user.user_metadata?.marketing);
+  btn.disabled = true;
+  const { data, error } = await sb.auth.updateUser({ data: { marketing: on, marketing_at: new Date().toISOString() } });
+  btn.disabled = false;
+  if (error) return toast('Não consegui salvar: ' + error.message);
+  if (data && data.user) user = data.user; if (acc) acc.marketing = on;
+  btn.textContent = on ? 'Ligado · desligar' : 'Desligado · ligar';
+  toast(on ? 'Pronto: você vai receber novidades por e-mail' : 'Pronto: não vamos mandar novidades por e-mail');
+}
+/* canal de denúncia (conteúdo, direito autoral) e de privacidade: protocolo na hora, o dono vê no painel */
+const REP_K = { report: ['Denunciar conteúdo', 'Conte o que viu (conteúdo ilegal, ofensivo, golpe…) e onde está. Se tiver um link, cole aqui.'],
+  copyright: ['Direito autoral', 'Diga qual obra é sua, onde ela está sendo usada sem permissão (link) e como podemos falar com você.'],
+  privacy: ['Falar sobre meus dados', 'Pode pedir para ver, corrigir, levar ou apagar seus dados, tirar uma dúvida ou fazer uma reclamação.'] };
+async function reportDialog(kind) {
+  const [t, hint] = REP_K[kind] || REP_K.report;
+  const mail = CFG.empresa && CFG.empresa.email;
+  if (mode !== 'cloud' || !user) {
+    let S = {}; try { const r = await sb.from('noden_settings').select('*').eq('id', 1).single(); S = r.data || {}; } catch (e) {}
+    if (mail) return openLink(`mailto:${mail}?subject=${encodeURIComponent(t + ' · Noden')}`);
+    return contactBuy(S, `Olá! ${t} no Noden: `);
+  }
+  const el = overlay('nrt-rep', `<b style="font-size:18px">${esc(t)}</b><p class="nrt-h" style="margin-top:6px">${esc(hint)}</p>
+    <form id="nrtF" novalidate><label for="nrtRL">Link (opcional)</label><input id="nrtRL" maxlength="400" placeholder="https://…" autocomplete="off">
+    <label for="nrtR">Descrição</label><textarea id="nrtR" rows="4" maxlength="1000" style="box-sizing:border-box;width:100%;padding:10px;border-radius:9px;border:1px solid var(--line,#333);background:var(--side,#1b1b1b);color:inherit;font:inherit"></textarea>
+    <button class="nrt-pri" type="submit">Enviar</button></form><div id="nrtMsg"></div>
+    ${mail ? `<p class="nrt-h" style="font-size:12.5px">Também pode escrever para <b>${esc(mail)}</b>.</p>` : ''}
+    <div class="nrt-foot"><span></span><button class="nrt-lnk" data-a="close">Voltar</button></div>`, true);
+  el.style.zIndex = 2147483150;
+  const msg = (x, bad) => { el.querySelector('#nrtMsg').innerHTML = x ? `<div class="nrt-msg${bad ? ' bad' : ''}">${x}</div>` : ''; };
+  el.querySelector('[data-a="close"]').onclick = () => closeOv('nrt-rep');
+  el.querySelector('#nrtF').onsubmit = async e => {
+    e.preventDefault();
+    const d = el.querySelector('#nrtR').value.trim(), l = el.querySelector('#nrtRL').value.trim();
+    if (d.length < 5) return msg('Escreva pelo menos uma frase.', true);
+    const btn = el.querySelector('.nrt-pri'); btn.disabled = true; msg('Enviando…');
+    const { data, error } = await sb.rpc('noden_request', { kind, msg: (l ? 'Link: ' + l + '\n' : '') + d });
+    if (error || !data || !data.ok) {
+      btn.disabled = false;
+      if (data && data.msg) return msg(esc(data.msg), true);
+      let S = {}; try { const r = await sb.from('noden_settings').select('*').eq('id', 1).single(); S = r.data || {}; } catch (x) {}
+      contactBuy(S, `${t} no Noden. ${l ? 'Link: ' + l + '. ' : ''}${d} (meu e-mail: ${user?.email || ''})`);
+      return msg('Abrimos uma mensagem pronta para o suporte. Envie para concluir.');
+    }
+    el.querySelector('#nrtF').remove();
+    msg(`<b>Recebido: protocolo nº ${esc(String(data.id))}</b> em ${fdt(data.at)}. Vamos analisar e responder no e-mail <b>${esc(user?.email || '')}</b>.`);
+  };
 }
 function sellerLine() {
   const e = CFG.empresa; if (!e || !(e.nome || e.doc)) return '';
@@ -1252,7 +1338,10 @@ function admDraw() {
       <div><label for="pl_${k}">Link de pagamento</label><input id="pl_${k}" type="url" placeholder="https://mpago.la/…" value="${esc(S['link_' + k] || '')}"></div>
       <div><label for="pm_${k}">Preço na promoção (R$)</label><input id="pm_${k}" inputmode="decimal" placeholder="vazio = sem promoção" value="${S['promo_' + k] == null ? '' : (+S['promo_' + k]).toFixed(2).replace('.', ',')}"></div>
       <div><label for="pk_${k}">Link do preço de promoção</label><input id="pk_${k}" type="url" placeholder="https://mpago.la/…" value="${esc(S['plink_' + k] || '')}"></div>
+      ${k === 'life' ? '' : `<div><label for="pa_${k}">Link com renovação automática (assinatura)</label><input id="pa_${k}" type="url" placeholder="https://www.mercadopago.com.br/subscriptions/…" value="${esc(S['alink_' + k] || '')}"></div>
+      <div><label for="pq_${k}">Link com renovação, preço de promoção</label><input id="pq_${k}" type="url" placeholder="https://…" value="${esc(S['aplink_' + k] || '')}"></div>`}
     </div></div>`).join('')}
+    <p class="hint">A pessoa escolhe se quer renovação automática. "Link de pagamento" = paga uma vez; "Link com renovação" = assinatura que cobra de novo até cancelar.</p>
     <div class="g2"><div><label for="pr_lb">Nome da promoção</label><input id="pr_lb" placeholder="Black Friday" value="${esc(S.promo_label || '')}"></div>
       <div><label for="pr_un">Promoção acaba em (vazio = sem fim)</label><input id="pr_un" type="datetime-local" value="${dtl(S.promo_until)}"></div></div>
     ${S.promo_until && !promoOn(S) ? '<p class="hint">Essa promoção já acabou: os clientes veem o preço normal.</p>' : ''}
@@ -1269,13 +1358,19 @@ function admDraw() {
     <div class="cupp" role="group" aria-label="Planos do cupom">${PLANS.map(([k, n]) => `<label><input type="checkbox" data-cpl="${k}" checked> ${n}</label>`).join('')}</div>
     <div class="acts"><button class="bt pri" data-a="newcup">Criar cupom</button></div>`}
   </div>
-  <div class="acard"><h3>Pedidos de cancelamento e reembolso</h3>
+  <div class="acard"><h3>Aviso para todos os usuários</h3><p class="hint" style="margin:0 0 6px">Aparece no topo do app de todo mundo. Use, por exemplo, se houver um vazamento de dados (avise também a ANPD em até 3 dias úteis) ou uma parada programada.</p>
+    <textarea id="av_t" rows="3" maxlength="500" style="width:100%;box-sizing:border-box" placeholder="Ex.: Identificamos um problema de segurança em … Troque sua senha. Saiba mais: …">${esc(adm.set.aviso || '')}</textarea>
+    <div class="g2"><div><label for="av_n">Tipo</label><select id="av_n"><option value="info"${adm.set.aviso_nivel !== 'urgente' ? ' selected' : ''}>Informativo</option><option value="urgente"${adm.set.aviso_nivel === 'urgente' ? ' selected' : ''}>Urgente (vermelho)</option></select></div></div>
+    <div class="acts"><button class="bt pri" data-a="avpub">Publicar aviso</button>${adm.set.aviso ? '<button class="bt" data-a="avdel">Tirar aviso</button>' : ''}</div>
+  </div>
+  <div class="acard"><h3>Pedidos, denúncias e privacidade</h3>
     ${adm.req == null ? '<p class="hint">Rode o SQL novo no Supabase para receber os pedidos aqui.</p>' : (() => {
       const op = adm.req.filter(q => q.status === 'open'), dn = adm.req.length - op.length;
-      return (op.length ? op.map(q => `<div class="cup"><span><b>${q.kind === 'refund' ? 'Reembolso' : 'Cancelamento'}</b> · nº ${q.id} · ${esc(q.email || '')} · ${fdt(q.created_at)}${q.kind === 'refund' ? (q.within7 ? ' · <i>dentro dos 7 dias: devolver tudo</i>' : ' · fora dos 7 dias') : ''}${q.msg ? '<br><small>' + esc(q.msg) + '</small>' : ''}</span><span class="acts" style="margin:0"><button class="bt" data-rq="${q.id}">Resolvido</button></span></div>`).join('') : '<p class="hint">Nenhum pedido aberto.</p>')
+      return (op.length ? op.map(q => `<div class="cup"><span><b>${({ refund: 'Reembolso', cancel: 'Cancelamento', report: 'Denúncia', copyright: 'Direito autoral', privacy: 'Privacidade' })[q.kind] || esc(q.kind)}</b> · nº ${q.id} · ${esc(q.email || '')} · ${fdt(q.created_at)}${q.kind === 'refund' ? (q.within7 ? ' · <i>dentro dos 7 dias: devolver tudo</i>' : ' · fora dos 7 dias') : ''}${q.msg ? '<br><small style="white-space:pre-wrap">' + esc(q.msg) + '</small>' : ''}</span><span class="acts" style="margin:0"><button class="bt" data-rq="${q.id}">Resolvido</button></span></div>`).join('') : '<p class="hint">Nenhum pedido aberto.</p>')
         + (dn ? `<p class="hint">${dn} resolvido${dn === 1 ? '' : 's'}.</p>` : '') + '<p class="hint">Reembolso dentro de 7 dias: devolva tudo pelo Mercado Pago (Atividade › a venda › Devolver dinheiro) e cancele a renovação, se houver. Responda a pessoa por e-mail.</p>';
     })()}
   </div>
+  <div class="acts" style="margin:0 0 8px"><button class="bt" data-a="mktcopy">Copiar e-mails de quem aceitou novidades</button></div>
   <div class="stats">
     ${[['all', 'Clientes'], ['act', 'Usaram em 7 dias'], ['trial', 'Em teste'], ['paid', 'Pagando'], ['life', 'Pro para sempre'], ['free', 'Cortesia'], ['off', 'Sem sincronizar']].map(([k, l]) => `<div class="st"><b>${cnt[k]}</b><small>${l}</small></div>`).join('')}
   </div>
@@ -1309,7 +1404,7 @@ function admDraw() {
       if (raw.trim() && v['price_' + k] == null) return toast(`Preço do ${n.toLowerCase()} inválido`);
       if (rp.trim() && v['promo_' + k] == null) return toast(`Preço de promoção do ${n.toLowerCase()} inválido`);
       if (v['promo_' + k] != null && v['price_' + k] != null && v['promo_' + k] >= v['price_' + k]) return toast(`A promoção do ${n.toLowerCase()} precisa ser menor que o preço normal`);
-      for (const [f, id] of [['link_', '#pl_'], ['plink_', '#pk_']]) { const u = el.querySelector(id + k).value.trim(); if (u && !/^https:\/\//.test(u)) return toast('Os links precisam começar com https://'); v[f + k] = u; }
+      for (const [f, id] of [['link_', '#pl_'], ['plink_', '#pk_'], ['alink_', '#pa_'], ['aplink_', '#pq_']]) { const inp = el.querySelector(id + k); if (!inp) continue; const u = inp.value.trim(); if (u && !/^https:\/\//.test(u)) return toast('Os links precisam começar com https://'); v[f + k] = u; }
     }
     const { error } = await sb.from('noden_settings').update(v).eq('id', 1);
     if (error) return toast('Não consegui salvar: ' + error.message);
@@ -1341,6 +1436,17 @@ function admDraw() {
   el.querySelector('#as_o').onchange = e => { adm.sort = e.target.value; admDraw(); };
   el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { adm.f = b.dataset.f; admDraw(); });
   el.querySelectorAll('[data-u]').forEach(b => b.onclick = () => admClient(b.dataset.u));
+  const avSave = async (txt) => {
+    const { error } = await sb.from('noden_settings').update({ aviso: txt, aviso_nivel: el.querySelector('#av_n').value, aviso_at: new Date().toISOString() }).eq('id', 1);
+    if (error) return toast('Não consegui salvar: ' + error.message);
+    toast(txt ? 'Aviso publicado para todos' : 'Aviso retirado'); admLoad();
+  };
+  el.querySelector('[data-a="avpub"]')?.addEventListener('click', () => { const t = el.querySelector('#av_t').value.trim(); if (!t) return toast('Escreva o aviso'); avSave(t); });
+  el.querySelector('[data-a="avdel"]')?.addEventListener('click', () => avSave(''));
+  el.querySelector('[data-a="mktcopy"]')?.addEventListener('click', async () => {
+    const em = (adm.list || []).filter(c => c.marketing_ok).map(c => c.email).filter(Boolean);
+    try { await navigator.clipboard.writeText(em.join(', ')); toast(`${em.length} e-mail(s) copiados`); } catch (e) { prompt('Copie os e-mails:', em.join(', ')); }
+  });
   el.querySelectorAll('[data-rq]').forEach(b => b.onclick = async () => {
     const { error } = await sb.rpc('noden_admin_request_done', { rid: +b.dataset.rq, n: '' });
     if (error) return toast('Não consegui marcar: ' + error.message);
@@ -1356,6 +1462,8 @@ async function admClient(id) {
       ${c.minor ? '<span>Idade</span><b style="color:#f1c36a">Menor de 18 anos: só um adulto pode pagar</b>' : ''}
       ${c.paid_at ? `<span>Último pagamento</span><b>${fdt(c.paid_at)}${Date.now() - Date.parse(c.paid_at) <= 7 * DAY ? ' (dentro dos 7 dias de arrependimento)' : ''}</b>` : ''}
       ${c.purged ? '<span>Nuvem</span><b>Cópia apagada depois do teste</b>' : ''}
+      <span>Novidades por e-mail</span><b>${c.marketing_ok ? 'Aceitou' : 'Não aceitou (não mande)'}</b>
+      ${c.buy_plan ? `<span>Escolheu</span><b>${({ month: 'Mensal', year: 'Anual', life: 'Definitivo' })[c.buy_plan] || esc(c.buy_plan)}${c.buy_plan === 'life' ? '' : c.buy_auto ? ' com renovação automática' : ' sem renovação automática'}${c.buy_at ? ' · ' + fdt(c.buy_at) : ''}</b>` : ''}
       <span>Primeiro uso</span><b>${fdt(c.first_seen)}</b>
       <span>Último acesso</span><b>${ago(c.last_seen)}${c.last_seen ? ' (' + fdt(c.last_seen) + ')' : ''}</b>
       <span>Aparelhos</span><b>${esc((c.platforms || []).join(', ') || '—')}</b>
@@ -1562,7 +1670,7 @@ const MK = {
   sync: `<div class="mk mk-sync"><div class="mk-phone"><i></i><i></i><i></i></div><div class="mk-arrows">${ic('sync')}</div><div class="mk-pc"><i></i><i></i><i></i><i></i></div><div class="mk-keys"><kbd>Ctrl</kbd>+<kbd>K</kbd> busca · <kbd>Alt</kbd>+<kbd>N</kbd> lançar · botão <kbd>+</kbd> rápido</div></div>`
 };
 const WSLIDES = [
-  { mk: 'hello', t: 'Bem-vindo ao Noden', d: 'Notas, finanças, agenda e planilhas num lugar só. Tudo que você escreve fica salvo na hora, no celular e no PC.' },
+  { mk: 'hello', t: 'Bem-vindo ao Noden', d: 'Notas, finanças, agenda e planilhas num lugar só. Tudo que você escreve fica salvo na hora no aparelho e, com a sincronização, aparece também no celular e no PC.' },
   { mk: 'slash', t: 'O menu /', d: 'Numa linha vazia, digite <b>/</b> para escolher o que criar: títulos, listas, tarefas, tabelas, calendário e mais. No PC, o botão direito num espaço vazio abre o mesmo menu.' },
   { mk: 'select', t: 'Selecione para formatar', d: 'Selecione uma palavra e escolha: criar subpágina, marcar, <b>mudar a cor</b> ou prender uma nota nela.' },
   { mk: 'link', t: 'Ligue suas ideias', d: 'Digite dois colchetes para ligar uma página na outra. O <b>Cérebro</b> mostra tudo como um mapa.' },
@@ -1672,10 +1780,12 @@ function settingsHTML() {
   <div class="setg"><b>Atualizações</b><div class="nrt-line"><span>Noden ${esc(CFG.version)}${isAndroid ? ' · app do celular' : isExe ? ' · app do PC' : ''}</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-rt="nov">Novidades</button><button class="sm out" data-rt="upd">Procurar atualização</button></span></div></div>
   <div class="setg"><b>Privacidade</b>
     <div class="nrt-line"><span>Política de Privacidade, Termos de uso e licenças<br><small class="hint">O Noden não usa gravação de tela, anúncios nem rastreadores.${mode === 'cloud' && user?.user_metadata?.consent_at ? ' Você aceitou os termos em ' + new Date(user.user_metadata.consent_at).toLocaleDateString('pt-BR') + '.' : ''}</small></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-legal="privacidade.html">Privacidade</button><button class="sm out" data-legal="termos.html">Termos</button><button class="sm out" data-legal="licencas.html">Licenças</button></span></div>
+    ${mode === 'cloud' ? `<div class="nrt-line"><span>Novidades e promoções por e-mail<br><small class="hint">Opcional. Só mandamos se você ligar.</small></span><button class="sm out" data-rt="mkt">${(acc && acc.marketing != null ? acc.marketing : user?.user_metadata?.marketing) ? 'Ligado · desligar' : 'Desligado · ligar'}</button></div>` : ''}
+    <div class="nrt-line"><span>Dúvida ou pedido sobre seus dados (privacidade)</span><button class="sm out" data-rt="privacy">Falar sobre meus dados</button></div>
     <div class="nrt-line"><span>Baixar uma cópia de tudo (backup)</span><button class="sm out" data-rt="bkp">Baixar meus dados</button></div>
     ${mode === 'cloud' && !acc?.admin ? '<div class="nrt-line"><span>Apagar a conta, as notas na nuvem e os arquivos. Não dá para desfazer.</span><button class="sm out nrt-danger" data-rt="delacct">Apagar minha conta</button></div>' : ''}
   </div>
-  <div class="setg"><b>Ajuda</b><div class="nrt-line"><span>Tudo que dá para fazer no Noden</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-rt="guide">Abrir o guia</button>${CH ? '<button class="sm out" data-rt="welcome">Ver boas-vindas</button>' : ''}<button class="sm out" data-rt="tour">Fazer o tour</button></span></div></div></div>`;
+  <div class="setg"><b>Ajuda</b><div class="nrt-line"><span>Tudo que dá para fazer no Noden</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-rt="guide">Abrir o guia</button>${CH ? '<button class="sm out" data-rt="welcome">Ver boas-vindas</button>' : ''}<button class="sm out" data-rt="tour">Fazer o tour</button></span></div><div class="nrt-line"><span>Viu algo ilegal, ofensivo ou que usa obra sua sem permissão?</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-rt="report">Denunciar</button><button class="sm out" data-rt="copyright">Direito autoral</button></span></div></div></div>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-rt]'); if (!b) return;
@@ -1696,6 +1806,8 @@ document.addEventListener('click', e => {
   else if (a === 'bkp') { try { window.saveBackup(); } catch (e) { toast('Abra Ajustes → Seus dados para fazer o backup'); } }
   else if (a === 'delacct') deleteAccount();
   else if (a === 'cancel') requestDialog('cancel');
+  else if (a === 'report' || a === 'copyright' || a === 'privacy') reportDialog(a);
+  else if (a === 'mkt') marketingToggle(b);
   else if (a === 'refund') requestDialog('refund');
   else if (a === 'recheck') { toast('Verificando…'); ping(0).then(x => toast(x && x.sync ? 'Sincronização liberada' : 'Ainda não encontrei o pagamento. Pode levar alguns minutos.')); }
 });

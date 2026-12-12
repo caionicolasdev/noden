@@ -1,14 +1,12 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-/FTJneITSvj28hjxcirBgIbdd2OnCdXGoHDQTBWWvsc=' 'sha256-789SmUAMxdBO+z2LvjXCarPuqQbE5dsMDZkPiuU7zTc=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-/FTJneITSvj28hjxcirBgIbdd2OnCdXGoHDQTBWWvsc=' 'sha256-qU4gX2iMhcjxpTL21I/ZQ+TG+AOych59rA0fxc7ei4E=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#121212"><meta name="mobile-web-app-capable" content="yes"><script>(function(){var P="beta:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script><script src="config.js?v=2.1.0-beta"></script><script src="supabase.js?v=2.1.0-beta"></script><script src="runtime.js?v=2.1.0-beta"></script>
 <meta name="description" content="Noden: notas, finanças e agenda com IA, sincronizado entre celular e PC.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="vendor/fonts/jetbrains-mono.css" rel="stylesheet">
 <style>
 /* VOICE everyday work tool, quiet like Notion, fast on a phone
    IDEA a personal wiki whose pages grow as branches and connect like nodes
@@ -3420,7 +3418,7 @@ const ST_FMT=[{k:'slide',n:'Apresentação',d:'Slides 16:9',w:1920,h:1080},{k:'p
 const stFmt=k=>ST_FMT.find(f=>f.k===k);
 const ST_FONTS={'Inter':'Inter:wght@400;600;700;800','Poppins':'Poppins:wght@400;600;700;800','Montserrat':'Montserrat:wght@400;600;700;800','Raleway':'Raleway:wght@400;600;700','Nunito':'Nunito:wght@400;700;800','DM Sans':'DM+Sans:wght@400;700','Space Grotesk':'Space+Grotesk:wght@400;600;700','Archivo Black':'Archivo+Black','Anton':'Anton','Bebas Neue':'Bebas+Neue','Oswald':'Oswald:wght@400;600;700','Playfair Display':'Playfair+Display:wght@400;700;800','DM Serif Display':'DM+Serif+Display','Lora':'Lora:wght@400;700','Merriweather':'Merriweather:wght@400;700','Abril Fatface':'Abril+Fatface','Caveat':'Caveat:wght@400;700','Dancing Script':'Dancing+Script:wght@400;700','Pacifico':'Pacifico','JetBrains Mono':'JetBrains+Mono:wght@400;700'};
 const stFontsOn=new Set(['JetBrains Mono']);
-function stFont(f){const n=stFontName(f);if(stFontsOn.has(n)||!ST_FONTS[n])return;stFontsOn.add(n);const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+ST_FONTS[n]+'&display=swap';document.head.appendChild(l)}
+function stFont(f){const n=stFontName(f);if(stFontsOn.has(n)||!ST_FONTS[n])return;stFontsOn.add(n);const l=document.createElement('link');l.rel='stylesheet';l.href='vendor/fonts/'+n.toLowerCase().replace(/ /g,'-')+'.css';document.head.appendChild(l)}
 const stFontName=f=>ST_FONTS[f]?f:'Inter';
 /* ---------- valores seguros (designs podem vir de outro aparelho) ---------- */
 const stCol=(v,d='#000000')=>typeof v==='string'&&(/^#[0-9a-f]{3,8}$/i.test(v)||/^rgba?\([\d.,\s%]+\)$/i.test(v)||v==='transparent')?v:d;
@@ -4023,7 +4021,7 @@ const no=ov.querySelector('.stp-notes');if(no)no.textContent=pg.notes||'Sem anot
 stPresFit();if(STP.win&&!STP.win.closed)stPresWinShow(STP.win,i)}
 function stPresEnd(){if(!STP)return;clearInterval(STP.auto);clearInterval(STP.tick);document.removeEventListener('fullscreenchange',stPresFs);removeEventListener('resize',stPresFit);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});try{STP.win&&!STP.win.closed&&STP.win.close()}catch(e){}const i=STP.i;STP.ov.remove();STP=null;if(ST)stGoPage(i)}
 async function stPresWin(w,d){const urls={};for(const pg of d.pages){const srcs=[pg.bg&&pg.bg.img,...pg.els.map(e=>e.src)].filter(Boolean);for(const s of srcs){const u=stSrc(s);if(u.startsWith('/_blob/')&&!urls[u]){try{const r=await fetch(u);urls[u]=URL.createObjectURL(await r.blob())}catch(e){}}}}STP.urls=urls;
-const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');const fonts=[...document.querySelectorAll('link[href*="fonts.googleapis"]')].map(l=>`<link rel="stylesheet" href="${l.href}">`).join('');
+const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');const fonts=[...document.querySelectorAll('link[href*="vendor/fonts/"]')].map(l=>`<link rel="stylesheet" href="${l.href}">`).join('');
 w.document.open();w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Apresentação</title>${fonts}<style>${css}</style><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#s{position:fixed;inset:0}</style></head><body><div id="s" data-fit></div></body></html>`);w.document.close();
 w.addEventListener('keydown',e=>stPresKey(e));w.addEventListener('click',()=>stPresGo(STP.i+1));w.addEventListener('resize',()=>stPresWinShow(w,STP.i))}
 function stPresWinShow(w,i){if(!STP)return;const d=STP.d,box=w.document.getElementById('s');if(!box)return;let h=stPresSlide(d.pages[i],d,true);for(const [u,b] of Object.entries(STP.urls||{}))h=h.split(u).join(b);box.innerHTML=`<div class="stp-slide stt-${d.trans||'fade'}">${h}</div>`;const pg=box.querySelector('.stp-pg'),z=Math.min(w.innerWidth/d.w,w.innerHeight/d.h);pg.style.transform=`translate(${(w.innerWidth-d.w*z)/2}px,${(w.innerHeight-d.h*z)/2}px) scale(${z})`}
