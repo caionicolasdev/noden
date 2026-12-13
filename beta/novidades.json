@@ -1,5 +1,19 @@
 [
  {
+  "version": "3.0.2",
+  "date": "2026-12-13",
+  "title": "IA mais fácil de configurar",
+  "sections": [
+   {
+    "t": "Inteligência artificial",
+    "items": [
+     "Gemini 3.8 Flash é a IA padrão: grátis e já vem configurada, é só colar a chave",
+     "Passo a passo de como pegar a chave de cada IA, com botão para abrir o site certo"
+    ]
+   }
+  ]
+ },
+ {
   "version": "3.0.1",
   "date": "2026-12-13",
   "title": "Correções",

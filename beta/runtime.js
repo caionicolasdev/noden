@@ -101,6 +101,11 @@ button.nrt-pri:hover,a.nrt-pri:hover{background:var(--acc,#fff);filter:brightnes
 .nrt-seg button.on{background:var(--ink,#eee);color:var(--bg,#111);font-weight:600}
 .nrt-pri.nrt-danger-b{background:#d33;color:#fff}
 .nrt-pv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.nrt-steps{margin:12px 0 4px;border:1px solid var(--line,#333);border-radius:10px;padding:10px 12px}
+.nrt-steps summary{cursor:pointer;font-weight:600;font-size:14px}
+.nrt-steps ol{margin:8px 0 6px;padding-left:20px;font-size:13.5px;line-height:1.5}
+.nrt-steps li{margin:4px 0}
+.nrt-keybtn{display:block;text-align:center;text-decoration:none;margin:8px 0 2px}
 .nrt-pv button{all:unset;cursor:pointer;border:1px solid var(--line,#333);border-radius:10px;padding:10px;font-size:13px;line-height:1.3}
 .nrt-pv button b{display:block;font-size:14px}
 .nrt-pv button small{color:var(--mute,#9a9a9a)}
@@ -1046,12 +1051,21 @@ const desktop = {
 
 /* ---------- IA (chave da própria pessoa) ---------- */
 const PROV = {
-  gemini: { n: 'Gemini', by: 'Google', url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash', key: 'https://aistudio.google.com/apikey', tip: 'Tem uso grátis' },
-  openrouter: { n: 'OpenRouter', by: 'Várias IAs', url: 'https://openrouter.ai/api/v1', model: 'openrouter/auto', key: 'https://openrouter.ai/keys', tip: 'Modelos grátis com “:free”' },
-  anthropic: { n: 'Claude', by: 'Anthropic', url: 'https://api.anthropic.com/v1', model: 'claude-sonnet-5-5', key: 'https://console.anthropic.com/settings/keys', tip: 'Pago por uso' },
-  openai: { n: 'ChatGPT', by: 'OpenAI', url: 'https://api.openai.com/v1', model: 'gpt-5-mini', key: 'https://platform.openai.com/api-keys', tip: 'Pago por uso' },
-  deepseek: { n: 'DeepSeek', by: 'DeepSeek', url: 'https://api.deepseek.com', model: 'deepseek-chat', key: 'https://platform.deepseek.com/api_keys', tip: 'Pago por uso, barato' },
-  nemotron: { n: 'Nemotron', by: 'NVIDIA, pela OpenRouter', url: 'https://openrouter.ai/api/v1', model: 'nvidia/nemotron-3.5-lightning:free', key: 'https://openrouter.ai/keys', tip: 'Tem versão grátis (“:free”)' },
+  gemini: { n: 'Gemini', by: 'Google', url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.8-flash', key: 'https://aistudio.google.com/apikey', tip: 'Recomendado · grátis',
+    steps: ['Toque em <b>Abrir o site da chave</b> aqui embaixo e entre com a sua conta Google (a mesma do Gmail).', 'Se aparecer um aviso de termos, aceite. Depois toque em <b>Criar chave de API</b> (em inglês: <b>Create API key</b>). Se pedir um projeto, deixe o que ele sugerir.', 'Vai aparecer uma chave que começa com <b>AIza</b>. Toque em <b>Copiar</b> ao lado dela.', 'Volte aqui, cole no campo <b>Chave da API</b>, toque em <b>Testar</b> e depois em <b>Salvar</b>. O modelo já vem certo: não precisa mudar nada.'],
+    note: 'Não precisa de cartão. No uso grátis o Google pode usar o que você manda para a IA para melhorar os produtos dele: evite mandar coisas muito pessoais.' },
+  openrouter: { n: 'OpenRouter', by: 'Várias IAs', url: 'https://openrouter.ai/api/v1', model: 'openrouter/auto', key: 'https://openrouter.ai/keys', tip: 'Modelos grátis com “:free”',
+    steps: ['Toque em <b>Abrir o site da chave</b> e crie uma conta (dá para entrar com o Google).', 'Toque em <b>Create Key</b> (criar chave), dê um nome qualquer, como “Noden”, e confirme.', 'Copie a chave que começa com <b>sk-or-</b>. Ela só aparece uma vez.', 'Cole aqui e toque em <b>Testar</b> e <b>Salvar</b>. Para usar de graça, toque em <b>Ver modelos</b> e escolha um que termine com <b>:free</b>.'] },
+  anthropic: { n: 'Claude', by: 'Anthropic', url: 'https://api.anthropic.com/v1', model: 'claude-sonnet-5-5', key: 'https://console.anthropic.com/settings/keys', tip: 'Pago por uso',
+    steps: ['Toque em <b>Abrir o site da chave</b> e crie uma conta no Claude Console (é diferente da assinatura do chat).', 'Em <b>Billing</b> (cobrança), coloque créditos: sem crédito a chave não funciona.', 'Volte em <b>API Keys</b>, toque em <b>Create Key</b> e copie a chave que começa com <b>sk-ant-</b>.', 'Cole aqui, toque em <b>Testar</b> e <b>Salvar</b>.'],
+    note: 'A assinatura Claude Pro não vale aqui: o uso no app é cobrado à parte, pelo que você usar.' },
+  openai: { n: 'ChatGPT', by: 'OpenAI', url: 'https://api.openai.com/v1', model: 'gpt-5-mini', key: 'https://platform.openai.com/api-keys', tip: 'Pago por uso',
+    steps: ['Toque em <b>Abrir o site da chave</b> e entre com a sua conta da OpenAI.', 'Em <b>Billing</b> (cobrança), adicione uma forma de pagamento e créditos.', 'Volte em <b>API keys</b>, toque em <b>Create new secret key</b> e copie a chave que começa com <b>sk-</b>.', 'Cole aqui, toque em <b>Testar</b> e <b>Salvar</b>.'],
+    note: 'O ChatGPT Plus não vale aqui: o uso no app é cobrado à parte, pelo que você usar.' },
+  deepseek: { n: 'DeepSeek', by: 'DeepSeek', url: 'https://api.deepseek.com', model: 'deepseek-chat', key: 'https://platform.deepseek.com/api_keys', tip: 'Pago por uso, barato',
+    steps: ['Toque em <b>Abrir o site da chave</b> e crie uma conta na DeepSeek.', 'Em <b>Top up</b> (recarregar), coloque créditos: sem crédito a chave não funciona.', 'Em <b>API keys</b>, toque em <b>Create new API key</b> e copie a chave que começa com <b>sk-</b>.', 'Cole aqui, toque em <b>Testar</b> e <b>Salvar</b>.'] },
+  nemotron: { n: 'Nemotron', by: 'NVIDIA, pela OpenRouter', url: 'https://openrouter.ai/api/v1', model: 'nvidia/nemotron-3.5-lightning:free', key: 'https://openrouter.ai/keys', tip: 'Tem versão grátis (“:free”)',
+    steps: ['Toque em <b>Abrir o site da chave</b> e crie uma conta (dá para entrar com o Google).', 'Toque em <b>Create Key</b> (criar chave), dê um nome qualquer, como “Noden”, e confirme.', 'Copie a chave que começa com <b>sk-or-</b>. Ela só aparece uma vez.', 'Cole aqui e toque em <b>Testar</b> e <b>Salvar</b>. O modelo grátis já vem certo.'] },
   custom: { n: 'Outra IA', by: 'Compatível com OpenAI', url: '', model: '', key: '', tip: 'Groq, Ollama…' }
 };
 /* Várias IAs: "noden-ais" guarda a lista {list:[{id,name,p,key,model,url}],cur,sync}; "noden-ai" continua sendo a IA em uso (compatível com versões antigas). */
@@ -1342,6 +1356,7 @@ function aiDialog(start) {
       <input id="nrtN" maxlength="24" placeholder="${esc(pr.n)}" value="${esc(nm)}">
       ${p === 'custom' ? `<label for="nrtU">Endereço da API (compatível com OpenAI)</label><input id="nrtU" placeholder="https://api.groq.com/openai/v1" value="${esc(same ? cur.url || '' : '')}">` : ''}
       ${p === 'nemotron' ? '<p class="nrt-h" style="font-size:12.5px;margin-top:8px">A NVIDIA não deixa apps de navegador chamarem a API dela direto, então o Nemotron entra pela <b>OpenRouter</b> (a mesma chave da OpenRouter). Os modelos com “:free” são grátis.</p>' : ''}
+      ${pr.steps ? `<details class="nrt-steps"${p === 'gemini' && !(same && cur.key) ? ' open' : ''}><summary>Como pegar a chave (${pr.steps.length} passos)</summary><ol>${pr.steps.map(x => `<li>${x}</li>`).join('')}</ol>${pr.note ? `<p class="nrt-h" style="font-size:12.5px">${pr.note}</p>` : ''}${pr.key ? `<a class="nrt-sec nrt-keybtn" href="${pr.key}" target="_blank" rel="noopener">Abrir o site da chave ↗</a>` : ''}</details>` : ''}
       <label for="nrtK">Chave da API ${pr.key ? `· <a class="nrt-lnk" href="${pr.key}" target="_blank" rel="noopener">pegar a chave</a>` : ''}</label>
       <input id="nrtK" type="password" autocomplete="off" spellcheck="false" placeholder="${p === 'custom' ? 'Deixe vazio se não precisar' : 'Cole aqui'}" value="${esc(same ? cur.key || '' : '')}">
       <label for="nrtM">Modelo</label>
