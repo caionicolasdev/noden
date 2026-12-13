@@ -1,0 +1,4 @@
+Coleção de elementos do Noden Estúdio (502 itens), desenhada para o Noden.
+Gerada por app/elementos_prep.py a partir do pacote Noden-Estudio-502.
+Item "Símbolo do Fediverso" (essenciais): adaptação da proposta de Eukombos (2018), CC0 1.0.
+Os ícones de plataformas são desenhos próprios, não logotipos oficiais.

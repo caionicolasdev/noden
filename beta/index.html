@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-vkE4+JaohqTdktyfTzpNzhZZGIIoxIDswqTDPe9KAl4=' 'sha256-+9sgEQg4FWCkCJuBGENnjvNRlmKi7knZNjUg41ifQKU=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' blob: data: https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-vkE4+JaohqTdktyfTzpNzhZZGIIoxIDswqTDPe9KAl4=' 'sha256-mkj5wehBMvo1jpt91S8GXj9tVSCtdaGpEVwhGBdBftQ=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' blob: data: https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><script>(function(){var P="beta:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script><script src="config.js?v=2.2.0-beta"></script><script src="supabase.js?v=2.2.0-beta"></script><script src="runtime.js?v=2.2.0-beta"></script>
 <meta name="description" content="Noden: notas, finanças e agenda com IA, sincronizado entre celular e PC.">
@@ -770,6 +770,8 @@ html:root .logo,html:root .lklogo,html:root .nrt-logo svg,html:root .mk-logo svg
 html:root .logo{filter:drop-shadow(0 0 2px color-mix(in srgb,var(--logo-glow) 55%,transparent))}
 html:root .lklogo{filter:drop-shadow(0 0 18px color-mix(in srgb,var(--logo-glow) 45%,transparent))}
 .brand .wm{display:block;width:104px;height:30px;flex:none;background:var(--logo);-webkit-mask:url(wordmark-menta.png) left center/contain no-repeat;mask:url(wordmark-menta.png) left center/contain no-repeat;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--logo-glow) 30%,transparent))}
+.nbcats .st-ecart img{width:84%;height:84%;object-fit:contain;border-radius:8px}.nbcats .nbart{font:800 20px/1 system-ui,sans-serif;color:#fff;opacity:.9}
+.nbcnt{font-weight:500;color:var(--mute);font-size:.85em;margin-left:4px}.nbt img{width:100%;height:100%;object-fit:contain}
 .hbz{position:absolute;right:6px;bottom:6px;display:flex;gap:4px;z-index:2}
 .hbz button{width:32px;height:32px;min-height:32px;border-radius:9px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 82%,transparent);color:var(--mute);display:grid;place-items:center;padding:0;cursor:pointer}
 .hbz button:hover:not(:disabled){color:var(--acc);border-color:var(--acc)}.hbz button:disabled{opacity:.35;cursor:default}
@@ -3581,7 +3583,7 @@ const stFontName=f=>ST_FONTS[f]?f:'Inter';
 /* ---------- valores seguros (designs podem vir de outro aparelho) ---------- */
 const stCol=(v,d='#000000')=>typeof v==='string'&&(/^#[0-9a-f]{3,8}$/i.test(v)||/^rgba?\([\d.,\s%]+\)$/i.test(v)||v==='transparent')?v:d;
 const stN=(v,d=0)=>{v=Number(v);return Number.isFinite(v)?v:d};
-const stSrc=s=>{s=String(s||'');let m=s.match(/^asset:([\w-]+)$/);if(m)return'/_blob/'+m[1];if(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s))return s;return''};
+const stSrc=s=>{s=String(s||'');let m=s.match(/^asset:([\w-]+)$/);if(m)return'/_blob/'+m[1];m=s.match(/^nb:([a-z]+\/png\/[\w-]+\.png)$/);if(m)return'vendor/elementos/'+m[1];if(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s))return s;return''};
 const ST_TAGS=new Set(['path','circle','rect','line','polyline','polygon','ellipse']),ST_ATTRS=new Set(['d','cx','cy','r','x','y','width','height','rx','ry','x1','y1','x2','y2','points']);
 function stSvgSafe(s){let out='';String(s||'').replace(/<(\w+)\b([^>]*?)\/?>/g,(m,t,a)=>{if(!ST_TAGS.has(t))return'';let at='';a.replace(/([\w-]+)="([^"]*)"/g,(mm,k,v)=>{if(ST_ATTRS.has(k)&&/^[-\d.,\sa-zA-Z]*$/.test(v))at+=` ${k}="${v}"`});out+=`<${t}${at}/>`});return out}
 /* ---------- formas ---------- */
@@ -4122,7 +4124,7 @@ VND.jszip=['vendor/jszip.min.js','https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist
 /* ---------- desenhar uma página em imagem ---------- */
 async function stRaster(pg,d,o={}){const h2i=await vndLoad('h2i','htmlToImage');const host=document.createElement('div');host.style.cssText='position:fixed;left:-100000px;top:0;pointer-events:none;';
 const els=(pg.els||[]).filter(e=>!(e.t==='img'&&!stSrc(e.src))&&(!o.skip||!o.skip(e)));host.innerHTML=`<div class="st-pg0 st-exp" style="position:relative;transform:none;width:${d.w}px;height:${d.h}px;${o.transparent?'background:transparent;':stBgCSS(pg.bg)}">${els.map(stElHTML).join('')}</div>`;document.body.appendChild(host);
-try{const node=host.firstChild;for(const e of els){if(e.t==='text')stFont(e.f)}await document.fonts.ready;await Promise.all([...node.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
+try{const node=host.firstChild;for(const e of els){if(e.t==='text')stFont(e.f)}await nbInlineImgs(node);await document.fonts.ready;await Promise.all([...node.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
 const cv=await h2i.toCanvas(node,{width:d.w,height:d.h,pixelRatio:o.scale||1,cacheBust:false,imagePlaceholder:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',skipAutoScale:true,backgroundColor:o.transparent?undefined:(o.jpg?stBgMain(pg.bg):undefined)});return cv}finally{host.remove()}}
 const stCvBlob=(cv,type,q)=>new Promise(r=>cv.toBlob(r,type,q));
 const stSafeName=s=>String(s||'design').replace(/[^\p{L}\p{N} ._-]+/gu,'').trim().slice(0,60)||'design';
@@ -5732,14 +5734,14 @@ function stCleanSVGLocal(txt){const doc=new DOMParser().parseFromString(txt,'ima
 function stUpElDlg(){const G=stGal(),me=stLS.get('noden-st-author','')||(G?G.me():'');modBox.innerHTML=`<div class="mod"><div class="card st-upel" style="width:min(500px,100%)"><h3>Enviar um elemento</h3><label class="st-upf"><input type="file" accept="image/svg+xml,image/png,image/webp,image/jpeg,.svg" id="stUeF"><span class="st-upp">${sI('upl')}<b>Escolher arquivo</b><small>SVG, PNG, WebP ou JPG, até 1 MB. Use fundo transparente.</small></span></label>
 <label class="st-bkf"><span>Nome do elemento</span><input id="stUeN" maxlength="60" placeholder="Ex.: Ramo de flores secas"></label><label class="st-bkf"><span>Palavras para achar (opcional)</span><input id="stUeT" maxlength="200" placeholder="Ex.: flor natural casamento"></label>
 <label class="st-chk"><input type="checkbox" id="stUeP"${G?'':' checked disabled'}> Privado (só para mim)</label>${G?'':'<p class="hint">Para enviar para a galeria da comunidade, entre na sua conta do Noden. Sem conta, o elemento fica só neste aparelho.</p>'}
-<div id="stUePub"${G?'':' hidden'}><label class="st-bkf"><span>Nome do autor</span><input id="stUeA" maxlength="60" value="${esc(me)}" placeholder="Como você quer aparecer"></label><label class="st-chk"><input type="checkbox" id="stUeX"> Enviar como anônimo</label><p class="hint">Público: vai para a galeria da comunidade depois que for aprovado. Envie só o que você criou ou tem direito de usar. Nada de marcas, logos ou personagens de outras pessoas.</p></div>
+<div id="stUePub"${G?'':' hidden'}><label class="st-chk"><input type="checkbox" id="stUeX" checked> Enviar como anônimo <small>(ninguém vê quem enviou)</small></label><label class="st-bkf" id="stUeAw" hidden><span>Seu nome (aparece junto do elemento)</span><input id="stUeA" maxlength="60" value="${esc(me)}" placeholder="Como você quer aparecer"></label><p class="hint">Público: vai para a galeria da comunidade depois que for aprovado. Envie só o que você criou ou tem direito de usar. Nada de marcas, logos ou personagens de outras pessoas.</p></div>
 <div class="acts"><span class="sp"></span><button data-x>Cancelar</button><button class="pri" data-ok>Enviar</button></div></div></div>`;
 const F=$('#stUeF'),pv=modBox.querySelector('.st-upp');let file=null;F.onchange=()=>{file=F.files[0]||null;if(!file)return;if(file.size>1048576){toast('O arquivo pode ter até 1 MB');file=null;F.value='';return}const u=URL.createObjectURL(file);pv.innerHTML=`<img src="${u}" alt=""><small>${esc(file.name)}</small>`;const n=$('#stUeN');if(!n.value)n.value=file.name.replace(/\.[a-z0-9]+$/i,'').replace(/[-_]+/g,' ').slice(0,60)};
-const priv=$('#stUeP'),pub=$('#stUePub'),anon=$('#stUeX');priv.onchange=()=>{pub.hidden=priv.checked};anon.onchange=()=>{$('#stUeA').disabled=anon.checked};
+const priv=$('#stUeP'),pub=$('#stUePub'),anon=$('#stUeX');priv.onchange=()=>{pub.hidden=priv.checked};anon.onchange=()=>{$('#stUeAw').hidden=anon.checked;if(!anon.checked)setTimeout(()=>$('#stUeA').focus(),30)};
 modBox.querySelector('.card').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-x'))return closeModal();if(!b.hasAttribute('data-ok'))return;if(!file){toast('Escolha um arquivo');return}const nome=$('#stUeN').value.trim();if(!nome){toast('Dê um nome para o elemento');$('#stUeN').focus();return}
 const tipo={'image/svg+xml':'svg','image/png':'png','image/webp':'webp','image/jpeg':'jpg'}[file.type];if(!tipo){toast('Use SVG, PNG, WebP ou JPG');return}if(tipo==='svg'&&file.size>400000){toast('O SVG pode ter até 400 KB');return}b.disabled=true;b.textContent='Enviando…';
 try{if(priv.checked){let blob=file;if(tipo==='svg')blob=new Blob([stCleanSVGLocal(await file.text())],{type:'image/svg+xml'});const [w,h]=await stImgDims(blob);const up=await stBlobToStore(blob,w,h);const L=stMyEls();L.unshift({id:uid(),n:nome,tg:$('#stUeT').value.trim().slice(0,200),...up});stLS.set('noden-st-myels',L.slice(0,300));closeModal();toast('Elemento guardado em Seus elementos')}
-else{const autor=anon.checked?null:$('#stUeA').value.trim()||null;if(autor)stLS.set('noden-st-author',autor);await G.upload({file,nome,tags:$('#stUeT').value.trim(),autor});stCommView.t=0;closeModal();toast('Enviado! Ele aparece para todos depois de aprovado.')}
+else{const autor=anon.checked?null:$('#stUeA').value.trim()||null;if(!anon.checked&&!autor){toast('Escreva seu nome ou marque Enviar como anônimo');$('#stUeA').focus();b.disabled=false;b.textContent='Enviar';return}if(autor)stLS.set('noden-st-author',autor);await G.upload({file,nome,tags:$('#stUeT').value.trim(),autor});stCommView.t=0;closeModal();toast('Enviado! Ele aparece para todos depois de aprovado.')}
 if(ST&&ST.tab==='el'){ST.elv='mine';stPanelFill()}}catch(x){toast(x&&x.message||'Não consegui enviar');b.disabled=false;b.textContent='Enviar'}}}
 /* telas */
 function stGalTile(row,o={}){return`<div class="st-galt" data-gid="${esc(row.id)}"><button data-a="${o.act||'galadd'}" data-v="${esc(row.id)}" class="st-gfxb" title="${esc(row.nome)}${row.autor?' · por '+esc(row.autor):o.anon===false?'':' · anônimo'}"><img data-gimg="${esc(row.id)}" alt="${esc(row.nome)}"></button><small>${esc(row.nome)}</small>${o.extra||''}</div>`}
@@ -5752,7 +5754,7 @@ box.innerHTML=`${pend.length?`<div class="st-galadm"><b class="st-sub">${sI('loc
 async function stMineView(c){const G=stGal(),L=stMyEls();c.insertAdjacentHTML('beforeend',`<button class="st-eback" data-a="elv" data-v="">${sI('chev','flip')}<b>Seus elementos</b></button><button class="st-big pri" data-a="upel">${sI('upl')}Enviar um elemento</button><b class="st-sub">Privados (só seus)</b>${L.length?`<div class="st-galgrid">${L.map((x,i)=>`<div class="st-galt"><button data-a="myadd" data-v="${i}" class="st-gfxb" title="${esc(x.n)}"><img src="${stSrc(x.src)}" alt="${esc(x.n)}" loading="lazy"></button><small>${esc(x.n)}</small><i class="st-galdel" data-a="mydel" data-v="${i}" role="button" aria-label="Apagar ${esc(x.n)}">×</i></div>`).join('')}</div>`:'<p class="st-hint">Nenhum ainda. Envie e marque "Privado".</p>'}<b class="st-sub">Enviados para a comunidade</b><div class="st-galmine">${G?'<p class="st-hint">Carregando…</p>':'<p class="st-hint">Entre na sua conta para enviar para a comunidade.</p>'}</div>`);
 if(!G)return;const box=c.querySelector('.st-galmine');try{const rows=await G.mine();if(!box.isConnected)return;ST_GALMINE=rows;box.innerHTML=rows.length?`<div class="st-galgrid">${rows.map(r=>stGalTile(r,{act:'galaddm',extra:`<span class="st-galst ${r.status}">${r.status==='aprovado'?'Aprovado':'Em análise'}</span><i class="st-galdel" data-a="galrm" data-v="${esc(r.id)}" role="button" aria-label="Apagar ${esc(r.nome)}">×</i>`})).join('')}</div>`:'<p class="st-hint">Você ainda não enviou nenhum.</p>';stGalFill(box,rows)}catch(e){box.innerHTML='<p class="st-hint">Não consegui carregar agora.</p>'}}
 const _elp8=stElPanel;stElPanel=function(sec){const v=ST.elv||'';if(v==='comm'||v==='mine'){const c=$('#studio .st-pc');c.innerHTML=`<input class="st-search" type="search" placeholder="${v==='comm'?'Buscar na comunidade':'Buscar elementos e ícones'}" data-a2="esearch" value="${esc(ST.elq||'')}" aria-label="Buscar">`;if(v==='comm')stCommView(c);else stMineView(c);return}
-_elp8.apply(this,arguments);if(!v&&!ST.elq){const c=$('#studio .st-pc'),cats=c&&c.querySelector('.st-ecats');if(cats)cats.insertAdjacentHTML('afterend',`<button class="st-lnk st-upl" data-a="upel">${sI('upl')} Enviar um elemento seu</button>`)}};
+_elp8.apply(this,arguments);if(!v&&!ST.elq){const c=$('#studio .st-pc'),cats=c&&c.querySelector('.st-ecats');if(cats)cats.insertAdjacentHTML('afterend',`<button class="st-big st-upl" data-a="upel">${sI('upl')}Enviar um elemento seu</button>`)}};
 /* a busca dentro da comunidade não deve sair da tela */
 const _act8=stAct;stAct=function(a,v,b,ev){const G=stGal();switch(a){
 case'upel':return stUpElDlg();
@@ -5856,6 +5858,55 @@ const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!pts.size)pan=n
 c.addEventListener('dblclick',e=>{if(hbHit(e))return;e.preventDefault();const r=c.getBoundingClientRect(),z=HB.z||1;hbZoomSet(z>=4?1:z*2,e.clientX-r.left,e.clientY-r.top)});
 hbZUI()}
 window.nodenHBState=()=>{const g=hbGeo();return{z:HB.z||1,px:HB.px||0,py:HB.py||0,s:g.s,ox:g.ox,oy:g.oy,W:HB.W,H:HB.H,pts:[...HB.as].map(([id,i])=>({id,x:HB.pts[i].x,y:HB.pts[i].y,t:(P(id)||{}).title}))}};
+
+/* ========== Coleção Nøden: 502 elementos prontos (8 categorias) ==========
+   Arquivos em vendor/elementos/ (gerados por app/elementos_prep.py). O catálogo (nomes, palavras e
+   miniaturas) só carrega quando a pessoa abre os Elementos; o desenho de cada categoria só quando usa. */
+const NB={bu:{},list:null,by:null,p:null,load:{},
+  cats:[['formas','Formas','#f34932','#ffb62d','formas_cobogo_02'],['essenciais','Essenciais','#0f766e','#5eead4','essenciais_placa_aberto_33'],['ilustracoes','Ilustrações','#7c3aed','#c4b5fd','ilustracoes_violao_58'],['adesivos','Adesivos','#db2777','#f9a8d4','adesivos_liquidacao_10'],['molduras','Molduras','#b45309','#fcd34d','molduras_foto_em_cavalete_58'],['rabiscos','Rabiscos','#334155','#94a3b8','rabiscos_lacada_longa_01'],['graficos','Gráficos','#2563eb','#93c5fd','graficos_curva_de_crescimento_03'],['efeitos','Efeitos','#111827','#6b7280','efeitos_pontos_em_circulo_02']]};
+const nbCatOf=k=>{const m=/^nb_([a-z]+)_/.exec(String(k||''));return m&&NB.cats.some(c=>c[0]===m[1])?m[1]:null};
+const nbURL=p=>'vendor/elementos/'+p;
+function nbCatalog(){if(NB.list)return Promise.resolve(NB.list);return NB.p||(NB.p=fetch(nbURL('catalogo.json')).then(r=>{if(!r.ok)throw new Error('http');return r.json()}).then(j=>{NB.list=j.itens;NB.by=new Map(j.itens.map(x=>[x.k,x]));return NB.list}).catch(e=>{NB.p=null;throw e}))}
+function nbBundle(c){return NB.load[c]||(NB.load[c]=fetch(nbURL(c+'.json')).then(r=>{if(!r.ok)throw new Error('http');return r.json()}).then(j=>{for(const k in j)if(/^nb_[a-z]+_[\w]+$/.test(k))ST_GFX[k]=j[k];return j}).catch(e=>{delete NB.load[c];throw e}))}
+/* desenha os elementos da coleção (cores trocáveis, texto e área de foto); os que ainda não carregaram aparecem assim que chegam */
+const _gfxNB=stGfxSVG;stGfxSVG=function(k,e,cols){const G=ST_GFX[k];
+if(!G){const c=nbCatOf(k);if(c&&!NB.load[c])nbBundle(c).then(()=>{if(typeof ST!=='undefined'&&ST)stRender()}).catch(()=>{});return c?'':_gfxNB.apply(this,arguments)}
+if(G.cat!=='nb')return _gfxNB.apply(this,arguments);
+(G.ff||[]).forEach(f=>{try{stFont(f)}catch(x){}});
+let s=_gfxNB.apply(this,arguments);
+if(G.ar){const id='x'+String(e&&e.id||k).replace(/[^\w]/g,'')+'pa',[x,y,w,h]=G.ar.b;let url=e&&e.ph?stSrc(e.ph):'';url=nbBlob(url);
+s=s.split('{area}').join(url?`<clipPath id="${id}">${G.ar.g}</clipPath><image href="${esc(url)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>`:G.ar.g.replace(/^<(\w+)/,'<$1 fill="#d9dde3"'))}
+return s};
+/* foto guardada no aparelho: sem o service worker (1ª abertura, app do celular), busca o arquivo direto */
+function nbBlob(url){const m=/^\/_blob\/([\w-]+)$/.exec(url);if(!m||(navigator.serviceWorker&&navigator.serviceWorker.controller)||!(window.NodenRT&&NodenRT.blobURL))return url;const id=m[1];if(NB.bu[id])return NB.bu[id];
+if(!NB.bu['p'+id]){NB.bu['p'+id]=1;NodenRT.blobURL(id).then(u=>{if(u){NB.bu[id]=u;if(typeof ST!=='undefined'&&ST)stRender()}}).catch(()=>{})}return url}
+/* telas */
+const nbTile=x=>`<div class="st-galt nbt"><button data-a="nbadd" data-v="${esc(x.k)}" class="st-gfxb" title="${esc(x.n)}${x.ph?' · com área para foto':''}${x.tx?' · com texto editável':''}"><img src="${esc(nbURL(x.th))}" alt="${esc(x.n)}" loading="lazy" width="96" height="96"></button><small>${esc(x.n)}</small></div>`;
+const nbQ=(x,q)=>norm(x.n+' '+x.tg+' '+x.sc+' '+(NB.cats.find(c=>c[0]===x.c)||[])[1]).includes(q);
+function nbCatsHTML(){return`<div class="st-mh"><b class="st-sub">Coleção Nøden <small class="nbcnt">502 elementos</small></b></div><div class="st-ecats nbcats">${NB.cats.map(([k,n,c1,c2,a])=>`<button data-a="elv" data-v="nb_${k}" class="st-ecat"><span class="st-ecart" style="background:linear-gradient(140deg,${c1},${c2})">${a?`<img src="${nbURL(k+'/thumbs/'+a+'.webp')}" alt="" loading="lazy">`:`<b class="nbart">${n.slice(0,2)}</b>`}</span><small>${n}</small></button>`).join('')}</div>`}
+async function nbCatView(c,cat){const name=(NB.cats.find(x=>x[0]===cat)||[])[1]||cat;c.insertAdjacentHTML('beforeend',`<button class="st-eback" data-a="elv" data-v="">${sI('chev','flip')}<b>${esc(name)}</b></button><div class="nbbox"><p class="st-hint">Carregando…</p></div>`);const box=c.querySelector('.nbbox');
+try{const L=(await nbCatalog()).filter(x=>x.c===cat);if(!box.isConnected)return;const q=norm(ST.elq||''),R=q?L.filter(x=>nbQ(x,q)):L;if(!R.length){box.innerHTML=`<p class="st-hint">Nada com esse nome em ${esc(name)}.</p>`;return}
+const subs=[...new Set(R.map(x=>x.sc))];box.innerHTML=`<p class="st-hint">${R.length} elemento${R.length===1?'':'s'}${L.some(x=>x.tp==='svg')?'. Depois de pôr no design, toque nele para trocar as cores'+(L.some(x=>x.tx)?' e o texto':'')+(L.some(x=>x.ph)?'. Nas molduras, use Colocar foto':''):''}.</p>`+subs.map(s=>`${s?`<b class="st-sub">${esc(s)}</b>`:''}<div class="st-galgrid">${R.filter(x=>x.sc===s).map(nbTile).join('')}</div>`).join('');
+nbBundle(cat).catch(()=>{})}catch(e){box.innerHTML='<p class="st-hint">Não consegui abrir agora. Confira a internet e tente de novo.</p>'}}
+async function nbSearchInto(c,q){const sec=document.createElement('div');sec.className='nbsearch';sec.innerHTML='<b class="st-sub">Coleção Nøden</b><p class="st-hint">Procurando…</p>';const first=c.querySelector('b.st-sub');if(first)first.before(sec);else c.appendChild(sec);
+try{const R=(await nbCatalog()).filter(x=>nbQ(x,q));if(!sec.isConnected)return;sec.innerHTML=`<b class="st-sub">Coleção Nøden${R.length?` <small class="nbcnt">${R.length}</small>`:''}</b>`+(R.length?`<div class="st-galgrid">${R.slice(0,60).map(nbTile).join('')}</div>${R.length>60?`<p class="st-hint">Mostrando 60 de ${R.length}. Escreva mais palavras para achar mais rápido.</p>`:''}`:'<p class="st-hint">Nada com esse nome na coleção.</p>')}catch(e){sec.remove()}}
+const _elpNB=stElPanel;stElPanel=function(sec){const v=ST.elv||'';
+if(v.startsWith('nb_')){const c=$('#studio .st-pc');c.innerHTML=`<input class="st-search" type="search" placeholder="Buscar em ${esc((NB.cats.find(x=>'nb_'+x[0]===v)||[])[1]||'')}" data-a2="esearch" value="${esc(ST.elq||'')}" aria-label="Buscar">`;nbCatView(c,v.slice(3));return}
+_elpNB.apply(this,arguments);const c=$('#studio .st-pc');if(!c)return;
+if(!v&&!ST.elq){const cats=c.querySelector('.st-ecats');if(cats){const hd=cats.previousElementSibling;(hd&&hd.matches('b.st-sub')?hd:cats).insertAdjacentHTML('beforebegin',nbCatsHTML())}nbCatalog().catch(()=>{})}
+else if(!v&&ST.elq)nbSearchInto(c,norm(ST.elq))};
+/* pôr no design */
+const _actNB=stAct;stAct=function(a,v,b,ev){
+if(a==='nbadd'){(async()=>{try{await nbCatalog();const x=NB.by.get(v);if(!x)return;
+if(x.tp==='png'){stAddImage({src:'nb:'+x.f,w:x.w,h:x.h})}else{await nbBundle(x.c);if(!ST_GFX[v])throw 0;stAddGfx(v);if(x.ph)toast('Toque em Colocar foto para pôr a sua foto na moldura')}if(innerWidth<760)stPanel(null)}catch(e){toast('Não consegui pôr esse elemento. Confira a internet.')}})();return}
+if(a==='nbph'||a==='nbphx'){const e=stSelEls()[0];if(!e)return;if(a==='nbphx'){delete e.ph;stRenderEls([e]);stCommit();stToolbar();return}
+const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;try{const c=await stCompress(f);const src=await stPutBlob(c.blob,c);if(!src)throw 0;e.ph=src;stRenderEls([e]);stCommit();stToolbar()}catch(x){toast(x&&x.code?x.message:'Não consegui abrir essa foto')}};inp.click();return}
+return _actNB.apply(this,arguments)};
+const _tbNB=stToolbar;stToolbar=function(){_tbNB.apply(this,arguments);if(!ST||ST.crop)return;const tb=$('#studio .st-tb'),els=stSelEls();if(!tb||els.length!==1)return;const e=els[0];if(e.t!=='gfx')return;const G=ST_GFX[e.k];if(!G||!G.ar)return;
+tb.insertAdjacentHTML('beforeend',`<button data-a="nbph" class="st-tx">${sI('img')}${e.ph?'Trocar foto':'Colocar foto'}</button>${e.ph?`<button data-a="nbphx" class="st-tx">${sI('x')}Tirar foto</button>`:''}`)};
+/* ao baixar (PNG/JPG/PDF/PowerPoint), a foto dentro da moldura vai junto: troca o endereço pelo próprio arquivo */
+async function nbInlineImgs(node){await Promise.all([...node.querySelectorAll('svg image')].map(async im=>{const h=im.getAttribute('href')||'';if(!h||h.startsWith('data:'))return;try{const b=await (await fetch(h)).blob();const d=await new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=rej;f.readAsDataURL(b)});im.setAttribute('href',d)}catch(e){}}))}
+window.nodenSTRaster=(pg,d,o)=>stRaster(pg,d,o);
 
 /* ---------- início ---------- */
 updCtx();renderTree();renderPage();appIcon();setTimeout(nativeAlarms,2500);
