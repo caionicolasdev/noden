@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-vkE4+JaohqTdktyfTzpNzhZZGIIoxIDswqTDPe9KAl4=' 'sha256-BCXGKduih2v0WtzsrhYuazuQ77/OmyQ3KrUQZRFGAtM=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' blob: data: https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-vkE4+JaohqTdktyfTzpNzhZZGIIoxIDswqTDPe9KAl4=' 'sha256-RstqY0RcTpyUUoTfwzpVkrSThgJ/Ci+2Gj4N0Eeq2/U=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' blob: data: https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><script>(function(){var P="beta:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script><script src="config.js?v=2.2.0-beta"></script><script src="supabase.js?v=2.2.0-beta"></script><script src="runtime.js?v=2.2.0-beta"></script>
 <meta name="description" content="Noden: notas, finanças e agenda com IA, sincronizado entre celular e PC.">
@@ -770,6 +770,10 @@ html:root .logo,html:root .lklogo,html:root .nrt-logo svg,html:root .mk-logo svg
 html:root .logo{filter:drop-shadow(0 0 2px color-mix(in srgb,var(--logo-glow) 55%,transparent))}
 html:root .lklogo{filter:drop-shadow(0 0 18px color-mix(in srgb,var(--logo-glow) 45%,transparent))}
 .brand .wm{display:block;width:104px;height:30px;flex:none;background:var(--logo);-webkit-mask:url(wordmark-menta.png) left center/contain no-repeat;mask:url(wordmark-menta.png) left center/contain no-repeat;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--logo-glow) 30%,transparent))}
+.hbz{position:absolute;right:6px;bottom:6px;display:flex;gap:4px;z-index:2}
+.hbz button{width:32px;height:32px;min-height:32px;border-radius:9px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 82%,transparent);color:var(--mute);display:grid;place-items:center;padding:0;cursor:pointer}
+.hbz button:hover:not(:disabled){color:var(--acc);border-color:var(--acc)}.hbz button:disabled{opacity:.35;cursor:default}
+.hbz svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 </style>
 
 <style>
@@ -2061,14 +2065,14 @@ function hbSize(){if(!HB.can)return;const r=HB.can.getBoundingClientRect(),dpr=d
 const roHB=new ResizeObserver(hbSize);
 function hbMount(){const box=$('#hArt');if(!HB.can||!box.contains(HB.can)){box.innerHTML='<div class="hbrain"><canvas aria-label="Seu cérebro: cada página acende um ponto"></canvas><div class="htip" hidden></div></div><div class="hcap"></div>';HB.can=box.querySelector('canvas');HB.ctx=HB.can.getContext('2d');roHB.observe(HB.can);
 HB.can.addEventListener('pointermove',e=>hbHover(e));HB.can.addEventListener('pointerleave',()=>{HB.hov=null;box.querySelector('.htip').hidden=true;HB.can.style.cursor=''});
-HB.can.addEventListener('click',e=>{const h=hbHit(e);if(h)go(h)})}
+HB.can.addEventListener('click',e=>{if(HB.moved){HB.moved=false;return}const h=hbHit(e);if(h)go(h)});hbZoomInit()}
 hbCols();hbAssign();hbSize();const n=HB.as.size,pct=Math.max(n?1:0,Math.round(n/HB.pts.length*100));box.querySelector('.hcap').innerHTML=n?`<b>${n} página${n===1?'':'s'}</b>`:'Cada página que você criar vira um ponto. Com o tempo, eles formam um cérebro.';
 if(!HB.raf)HB.raf=requestAnimationFrame(hbLoop)}
-const hbGeo=()=>{const s=Math.min(HB.W/94,HB.H/76);return{s,ox:(HB.W-84*s)/2-11*s,oy:(HB.H-73*s)/2-2.5*s}};
+const hbGeo=()=>{const s0=Math.min(HB.W/94,HB.H/76),ox0=(HB.W-84*s0)/2-11*s0,oy0=(HB.H-73*s0)/2-2.5*s0,z=HB.z||1,cx=HB.W/2,cy=HB.H/2;return{s:s0*z,ox:cx+(ox0-cx)*z+(HB.px||0),oy:cy+(oy0-cy)*z+(HB.py||0)}};
 function hbHit(e){const r=HB.can.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,{s,ox,oy}=hbGeo();let best=null,bd=(innerWidth<700?18:12)**2;for(const[id,i]of HB.as){const p=HB.pts[i],d=(ox+p.x*s-x)**2+(oy+p.y*s-y)**2;if(d<bd){bd=d;best=id}}return best}
 function hbHover(e){const id=hbHit(e),tip=$('#hArt .htip');HB.hov=id;HB.can.style.cursor=id?'pointer':'';if(!id){tip.hidden=true;return}const{s,ox,oy}=hbGeo(),p=HB.pts[HB.as.get(id)],pg=P(id);tip.textContent=iconTxt(pg)+tname(pg);tip.style.left=(ox+p.x*s)+'px';tip.style.top=(oy+p.y*s)+'px';tip.hidden=false}
 function hbLoop(t){if(cur||brain.on||!HB.can||!document.body.contains(HB.can)||$('#homeView').hidden){HB.raf=0;return}hbDraw(t);HB.raf=requestAnimationFrame(hbLoop)}
-function hbDraw(t){const c=HB.ctx,W=HB.W,H=HB.H,col=HB.col;if(!c||!W||!col)return;const dpr=devicePixelRatio||1,rm=RM.matches;if(rm&&HB.drawn===HB.as.size+':'+W)return;HB.drawn=HB.as.size+':'+W;
+function hbDraw(t){const c=HB.ctx,W=HB.W,H=HB.H,col=HB.col;if(!c||!W||!col)return;const dpr=devicePixelRatio||1,rm=RM.matches;const dk=HB.as.size+':'+W+':'+(HB.z||1)+':'+(HB.px||0)+':'+(HB.py||0);if(rm&&HB.drawn===dk)return;HB.drawn=dk;
 c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);const{s,ox,oy}=hbGeo(),X=x=>ox+x*s,Y=y=>oy+y*s;
 const lit=new Set(HB.as.values()),hv=HB.hov;
 c.lineWidth=.8;c.strokeStyle=col.ink;c.globalAlpha=.16;c.beginPath();HB.mesh.forEach(([i,j])=>{if(!lit.has(i)||!lit.has(j))return;const a=HB.pts[i],b=HB.pts[j];c.moveTo(X(a.x),Y(a.y));c.lineTo(X(b.x),Y(b.y))});c.stroke();
@@ -2080,7 +2084,7 @@ for(const[id,i]of HB.as){const p=HB.pts[i],x=X(p.x),y=Y(p.y),isR=roots.has(id),b
 const g=c.createRadialGradient(x,y,0,x,y,r*4.2);g.addColorStop(0,col.ink);g.addColorStop(1,'transparent');c.globalAlpha=(isR?.28:.18)*pulse*(HB.dark?1:.35);c.fillStyle=g;c.beginPath();c.arc(x,y,r*4.2,0,6.283);c.fill();
 c.globalAlpha=1;c.fillStyle=col.ink;c.beginPath();c.arc(x,y,r,0,6.283);c.fill()}
 c.font='500 11.5px "JetBrains Mono",ui-monospace,monospace';c.lineJoin='round';
-const placed=[];for(const id of roots){if(!HB.as.has(id))continue;const p=HB.pts[HB.as.get(id)],pg=P(id),x=X(p.x),y=Y(p.y),txt=trunc(tname(pg),16),w=c.measureText(txt).width,h=14;
+const placed=[],lab=(HB.z||1)>=2?[...roots,...[...HB.as.keys()].filter(i=>!roots.has(i))]:[...roots];for(const id of lab){if(!HB.as.has(id))continue;const p=HB.pts[HB.as.get(id)],pg=P(id),x=X(p.x),y=Y(p.y);if(x<-2||y<-2||x>W+2||y>H+2)continue;const txt=trunc(tname(pg),16),w=c.measureText(txt).width,h=14;
 const cands=[[x-w/2,y-h-8],[x-w/2,y+8],[x+9,y-h/2],[x-9-w,y-h/2],[x-w/2,y-h-20],[x-w/2,y+20]];let best=null,bo=1e9;
 for(const[cx,cy]of cands){const rx=Math.min(Math.max(cx,3),W-w-3),ry=Math.min(Math.max(cy,2),H-h-2);const ov=placed.reduce((a,r)=>a+Math.max(0,Math.min(rx+w,r[0]+r[2])-Math.max(rx,r[0]))*Math.max(0,Math.min(ry+h,r[1]+r[3])-Math.max(ry,r[1])),0)+(cx!==rx||cy!==ry?40:0);if(ov<bo){bo=ov;best=[rx,ry]}if(ov===0)break}
 placed.push([best[0]-2,best[1],w+4,h]);c.textAlign='left';c.globalAlpha=1;c.lineWidth=4;c.strokeStyle=col.side;c.strokeText(txt,best[0],best[1]+11);c.fillStyle=col.mute;c.fillText(txt,best[0],best[1]+11)}
@@ -5828,6 +5832,28 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => { const i = e.target.closest('[data-bcp]'); if (i) bcSet(i.value); });
 document.addEventListener('change', e => { if (e.target.closest('[data-bcp]')) bcRedraw(); });
+
+/* ---------- zoom no cérebro da tela inicial (roda do mouse, pinça no celular, botões + e −) ---------- */
+function hbZoomSet(z,ax,ay){if(!HB.can||!HB.W)return;const o=HB.z||1;z=Math.max(1,Math.min(6,z));if(ax==null){ax=HB.W/2;ay=HB.H/2}
+const cx=HB.W/2,cy=HB.H/2,k=z/o;HB.px=ax-cx-(ax-(HB.px||0)-cx)*k;HB.py=ay-cy-(ay-(HB.py||0)-cy)*k;HB.z=z;if(z<=1.001){HB.z=1;HB.px=HB.py=0}hbClamp();hbZUI()}
+function hbClamp(){const z=HB.z||1,mx=HB.W*(z-1)/2+30,my=HB.H*(z-1)/2+30;HB.px=Math.max(-mx,Math.min(mx,HB.px||0));HB.py=Math.max(-my,Math.min(my,HB.py||0))}
+function hbZUI(){const z=HB.z||1,w=HB.can&&HB.can.parentElement;if(w){const r=w.querySelector('[data-hbz="0"]');if(r)r.hidden=z<=1;const o=w.querySelector('[data-hbz="out"]');if(o)o.disabled=z<=1;const i=w.querySelector('[data-hbz="in"]');if(i)i.disabled=z>=6}
+if(HB.can)HB.can.style.touchAction=z>1?'none':'pan-y';const t=$('#hArt .htip');if(t)t.hidden=true;HB.hov=null;if(RM.matches)hbDraw(performance.now())}
+function hbZoomInit(){const c=HB.can,w=c.parentElement,pts=new Map();let pinch=null,pan=null;
+w.insertAdjacentHTML('beforeend','<div class="hbz"><button type="button" data-hbz="0" aria-label="Voltar ao tamanho normal" title="Voltar ao tamanho normal" hidden><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg></button><button type="button" data-hbz="out" aria-label="Afastar" title="Afastar" disabled><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button type="button" data-hbz="in" aria-label="Aproximar" title="Aproximar"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>');
+w.querySelector('.hbz').addEventListener('click',e=>{const b=e.target.closest('[data-hbz]');if(!b)return;e.stopPropagation();const v=b.dataset.hbz,z=HB.z||1;hbZoomSet(v==='in'?z*1.6:v==='out'?z/1.6:1)});
+c.style.touchAction='pan-y';
+c.addEventListener('wheel',e=>{e.preventDefault();const r=c.getBoundingClientRect();hbZoomSet((HB.z||1)*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+c.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});HB.moved=false;
+if(pts.size===2){const[a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:HB.z||1};pan=null}
+else if(pts.size===1&&(HB.z||1)>1){pan={x:e.clientX,y:e.clientY,px:HB.px||0,py:HB.py||0};try{c.setPointerCapture(e.pointerId)}catch(_){}}});
+c.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const r=c.getBoundingClientRect();
+if(pinch&&pts.size>=2){const[a,b]=[...pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch.d>0){hbZoomSet(pinch.z*d/pinch.d,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);pinch.z=HB.z||1;pinch.d=d}HB.moved=true}
+else if(pan){const dx=e.clientX-pan.x,dy=e.clientY-pan.y;if(Math.abs(dx)+Math.abs(dy)>4)HB.moved=true;HB.px=pan.px+dx;HB.py=pan.py+dy;hbClamp();if(HB.moved){const t=$('#hArt .htip');if(t)t.hidden=true}if(RM.matches)hbDraw(performance.now())}});
+const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!pts.size)pan=null};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+c.addEventListener('dblclick',e=>{if(hbHit(e))return;e.preventDefault();const r=c.getBoundingClientRect(),z=HB.z||1;hbZoomSet(z>=4?1:z*2,e.clientX-r.left,e.clientY-r.top)});
+hbZUI()}
+window.nodenHBState=()=>{const g=hbGeo();return{z:HB.z||1,px:HB.px||0,py:HB.py||0,s:g.s,ox:g.ox,oy:g.oy,W:HB.W,H:HB.H,pts:[...HB.as].map(([id,i])=>({id,x:HB.pts[i].x,y:HB.pts[i].y,t:(P(id)||{}).title}))}};
 
 /* ---------- início ---------- */
 updCtx();renderTree();renderPage();appIcon();setTimeout(nativeAlarms,2500);

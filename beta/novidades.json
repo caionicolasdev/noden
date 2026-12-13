@@ -13,6 +13,12 @@
     ]
    },
    {
+    "t": "Tela inicial",
+    "items": [
+     "Zoom no cérebro de pontos: roda do mouse, pinça com dois dedos ou botões + e −; com zoom aparecem os nomes das subpáginas"
+    ]
+   },
+   {
     "t": "Montar mais rápido",
     "items": [
      "Mudar o tamanho reorganiza os itens no novo formato e pode criar uma cópia",
