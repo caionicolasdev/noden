@@ -1,5 +1,311 @@
 [
  {
+  "version": "3.0.0",
+  "date": "2026-12-13",
+  "title": "Noden 3.0: Estúdio com 80 modelos, várias IAs e cara nova",
+  "sections": [
+   {
+    "t": "Estúdio: 80 modelos prontos e início novo",
+    "items": [
+     "80 modelos editáveis em 11 categorias: posts, propagandas, stories, carrosséis, currículos, apresentações para o trabalho e para a faculdade, documentos, eventos e datas, banners e capas de vídeo (176 páginas)",
+     "Início do Estúdio novo: menu ao lado (Criar design, Início, Modelos, Seus designs, Favoritos, Kit de marca, Importar e Voltar ao Noden), atalhos para começar em branco e vitrine de modelos",
+     "Busca por nome, assunto ou tamanho (com ou sem acento), filtro por categoria e formato, e coração para guardar os modelos favoritos",
+     "Prévia de todas as páginas antes de usar; \"Usar modelo\" cria um design seu com textos, cores e fotos editáveis",
+     "No painel Modelos do editor aparecem os modelos do mesmo tamanho para inserir no design (dá para desfazer)",
+     "O Estúdio segue sempre o tema escolhido nos Ajustes do Noden",
+     "Barra de opções flutuante e agrupada, páginas com sombra e botões maiores para o dedo no celular"
+    ]
+   },
+   {
+    "t": "IA: várias ao mesmo tempo",
+    "items": [
+     "Dá para cadastrar mais de uma IA (ex.: Claude, ChatGPT, DeepSeek) e dar o nome que quiser para cada uma",
+     "No topo do painel da IA aparece uma barra com os nomes: um toque troca a IA que responde",
+     "DeepSeek entra na lista de IAs prontas",
+     "Nemotron, da NVIDIA, entra pela OpenRouter (tem versão grátis)"
+    ]
+   },
+   {
+    "t": "Estúdio: Coleção Nøden",
+    "items": [
+     "502 elementos novos em 8 categorias: Formas, Essenciais, Ilustrações, Adesivos, Molduras, Rabiscos, Gráficos e Efeitos",
+     "Cores trocáveis, textos editáveis e molduras com Colocar foto (a foto fica recortada no formato da moldura)",
+     "Busca por nome ou palavra (ex.: liquidação, café, aniversário)",
+     "Enviar um elemento seu para a comunidade: anônimo por padrão, ou com o seu nome se desmarcar a caixinha"
+    ]
+   },
+   {
+    "t": "Nova cara",
+    "items": [
+     "Abertura nova, em verde menta",
+     "Logo e nome Nøden em verde menta no app, no ícone e no site",
+     "Tema Menta, o novo tema principal (quem usava o padrão vai para ele; quem escolheu outro tema continua no seu)"
+    ]
+   },
+   {
+    "t": "Órbita",
+    "items": [
+     "O Cérebro agora se chama Órbita",
+     "Zoom na Órbita da tela inicial: roda do mouse, pinça com dois dedos ou botões + e −; com zoom aparecem os nomes das subpáginas",
+     "Fundo com grade de pontinhos discretos, na cor do tema, na tela inicial e na Órbita"
+    ]
+   },
+   {
+    "t": "Montar mais rápido",
+    "items": [
+     "Mudar o tamanho reorganiza os itens no novo formato e pode criar uma cópia",
+     "Criar em massa: uma página para cada linha de uma planilha colada ou de uma tabela das suas notas",
+     "Estilos com um toque: cores e fontes prontas, Misturar e cores tiradas de uma foto",
+     "Arraste uma foto para dentro de uma moldura para trocar"
+    ]
+   },
+   {
+    "t": "Alinhar e organizar",
+    "items": [
+     "Réguas (Shift+R) e guias que você puxa da régua, com encaixe",
+     "Alt + clique (ou o menu) escolhe o item que está atrás",
+     "Travar só a posição, deixando editar o texto",
+     "Espaçar igualmente pelo menu do botão direito"
+    ]
+   },
+   {
+    "t": "Texto e fotos",
+    "items": [
+     "Texto em curva",
+     "Listas com marcadores e numeradas",
+     "Texto com degradê ou com foto dentro",
+     "Contorno de adesivo em fotos e elementos"
+    ]
+   },
+   {
+    "t": "Páginas e apresentação",
+    "items": [
+     "Ver todas as páginas em grade: arrastar para mudar a ordem, esconder, duplicar e seções",
+     "Tempo de cada página e ordem das animações",
+     "Gravar a apresentação com a câmera e a voz",
+     "Controlar a apresentação pelo celular, com as anotações na tela dele"
+    ]
+   },
+   {
+    "t": "Baixar",
+    "items": [
+     "Vídeo (MP4) e GIF animado",
+     "PDF para gráfica com sangria e marcas de corte",
+     "SVG em vetor",
+     "Escolher a qualidade para o arquivo ficar menor",
+     "Verificar o design antes de baixar: texto pequeno, item fora da página, foto borrada e pouco contraste"
+    ]
+   },
+   {
+    "t": "Organização",
+    "items": [
+     "Pastas e favoritos nos seus designs",
+     "Favoritos, usados recentemente e filtro por cor nos elementos",
+     "Histórico de versões para voltar como estava antes"
+    ]
+   },
+   {
+    "t": "Notas e elementos",
+    "items": [
+     "Gráficos e tabelas trazendo os dados das tabelas das suas notas, com Atualizar da nota",
+     "Envie seus próprios elementos: privados (só seus) ou públicos para a galeria da comunidade, com seu nome ou anônimo",
+     "Os públicos só aparecem depois de aprovados"
+    ]
+   },
+   {
+    "t": "Modelos da marca",
+    "items": [
+     "Modelos da marca podem travar layout, fontes e cores: quem usa só troca textos e fotos"
+    ]
+   },
+   {
+    "t": "Segurança",
+    "items": [
+     "Na galeria da comunidade, quem envia como anônimo fica anônimo de verdade: ninguém consegue descobrir quem enviou",
+     "Arquivos da galeria são conferidos de novo toda vez que abrem (SVG limpo, imagem falsa não abre)",
+     "Outro site não consegue abrir o Noden escondido dentro dele",
+     "Ao fechar ou recarregar, o que estava para salvar é gravado na hora"
+    ]
+   },
+   {
+    "t": "Correções",
+    "items": [
+     "Abertura no celular sem o quadro cinza com botão de play antes do vídeo"
+    ]
+   }
+  ]
+ },
+ {
+  "version": "2.1.0",
+  "date": "2026-12-11",
+  "title": "Estúdio: menu, ferramentas e kit de marca",
+  "sections": [
+   {
+    "t": "Segurança",
+    "items": [
+     "Verificação em duas etapas (opcional): além da senha, um código do celular para entrar (Ajustes › Privacidade)",
+     "Fotos guardadas sem a localização (GPS) e sem os dados da câmera",
+     "Arquivos perigosos são recusados: imagem gigante, \"bomba de zip\", SVG com código e programa disfarçado de foto",
+     "Leitor de PDF e de planilhas atualizados (corrigem falhas conhecidas)",
+     "Limite de tentativas mais firme contra chutes (cupons, pedidos e códigos)"
+    ]
+   },
+   {
+    "t": "Transparência",
+    "items": [
+     "Você escolhe se a assinatura mensal ou anual renova sozinha, e o app avisa 5 dias antes de vencer ou renovar",
+     "Preço final, sem taxa escondida",
+     "Novidades por e-mail só se você quiser (opcional, liga e desliga em Ajustes › Seus dados)",
+     "Botões para falar sobre seus dados, denunciar conteúdo e avisar sobre direito autoral, com protocolo",
+     "Fontes no próprio Noden: o app não chama mais o Google",
+     "O Noden não usa suas notas para treinar IA",
+     "Data de nascimento: digite (as barras entram sozinhas) ou escolha no calendário"
+    ]
+   },
+   {
+    "t": "Botões e cores",
+    "items": [
+     "Nova página direto no botão +, acima de Evento ou lembrete",
+     "Ajustes › Aparência › Cores dos botões: escolha a cor das Ferramentas, da Lixeira e Ajustes, do botão + e do + de Páginas (marque vários grupos e pinte de uma vez)"
+    ]
+   },
+   {
+    "t": "Privacidade e seus direitos",
+    "items": [
+     "Política de Privacidade, Termos de uso e Licenças, sempre a um toque (Ajustes › Seus dados)",
+     "Criar conta pede a data de nascimento e o aceite dos termos (contas a partir de 12 anos; assinatura só para maiores de 18)",
+     "Botão para baixar todos os seus dados e para apagar a conta na hora",
+     "O Noden não usa gravação de tela, anúncios nem rastreadores"
+    ]
+   },
+   {
+    "t": "Assinatura",
+    "items": [
+     "Botões Cancelar assinatura e Pedir reembolso em Ajustes › Conta e plano, com número de protocolo na hora",
+     "Arrependeu? Reembolso total em até 7 dias depois do pagamento"
+    ]
+   },
+   {
+    "t": "Segurança",
+    "items": [
+     "Proteção extra contra código malicioso em páginas, arquivos e planilhas",
+     "A IA pede sua confirmação antes de apagar ou substituir alguma coisa",
+     "Só fotos, áudios e PDF podem ser enviados, conferidos de verdade"
+    ]
+   },
+   {
+    "t": "Menu do botão direito",
+    "items": [
+     "Clique com o botão direito (ou segure o dedo) num item: copiar, copiar estilo, colar, duplicar, excluir, camada, alinhar à página, bloquear, link, comentário e texto alternativo",
+     "Texto mágico e Traduzir texto com IA direto no menu",
+     "Salvar na marca: guarde qualquer item para usar em outros designs"
+    ]
+   },
+   {
+    "t": "Ferramentas",
+    "items": [
+     "Barra ao lado do design: selecionar, caneta, marcador, marca-texto, borracha, formas e linhas desenhadas arrastando",
+     "Nota adesiva, texto, assinatura feita com o dedo e tabela com células editáveis"
+    ]
+   },
+   {
+    "t": "Elementos",
+    "items": [
+     "Categorias como formas, elementos gráficos, animações, gráficos, tabelas, molduras, grades, mockups, decorações e ícones",
+     "Mais de 110 elementos gráficos originais: contato, setas à mão, papel rasgado, fitas, flores, adesivos, selos, festas, Natal, objetos e abstratos, com cores que você troca",
+     "Gráficos de colunas, barras, linha, área, pizza, rosca e progresso, com dados que dá para colar da planilha",
+     "Mockups de camiseta, caneca, quadro, sacola e cartão de visita",
+     "Movimento contínuo: pulsar, flutuar, girar, balançar e outros"
+    ]
+   },
+   {
+    "t": "Kit de marca",
+    "items": [
+     "Vários kits com logotipos, paletas, fontes de título, subtítulo e corpo, voz da marca, fotos, elementos, ícones, diretrizes e modelos",
+     "Criar marca com ajuda: nome e estilo viram cores, fontes, voz e opções de logo",
+     "Tirar as cores de uma foto e aplicar a marca no design todo com um toque",
+     "A IA do Estúdio escreve com a voz da sua marca"
+    ]
+   },
+   {
+    "t": "Navegação",
+    "items": [
+     "Ao recarregar a página, o Noden continua onde você estava: na mesma página, no Estúdio ou no mesmo design"
+    ]
+   }
+  ]
+ },
+ {
+  "version": "2.0.9",
+  "date": "2026-12-11",
+  "title": "Noden Estúdio",
+  "sections": [
+   {
+    "t": "Estúdio",
+    "items": [
+     "Novo editor de design: apresentações, posts, stories, folhas A4, logos, banners e capas de vídeo",
+     "Abre pelo Estúdio no menu lateral, como um app à parte, com o botão Voltar ao Noden",
+     "22 temas e mais de 45 modelos, como agenda, linha do tempo, equipe, currículo, cardápio, certificado e vaga",
+     "Mais de 40 formas, decorações feitas à mão, molduras, grades de fotos, celular e notebook com tela, mais de 2 mil ícones e QR code"
+    ]
+   },
+   {
+    "t": "Texto e cores",
+    "items": [
+     "50 fontes separadas por estilo, com busca",
+     "Efeitos prontos: Elevar, Sombra, Neon, Eco, Vazado, Recorte, Falha, Contorno e Fundo",
+     "Paletas prontas, 28 degradês e kit da marca com cores, letras e logos"
+    ]
+   },
+   {
+    "t": "Apresentar e baixar",
+    "items": [
+     "Apresentar em tela cheia, modo apresentador com anotações e cronômetro, ou passando sozinho",
+     "Transições entre páginas e animações nos itens",
+     "Baixar em PNG (com fundo transparente), JPG, PDF ou PowerPoint com textos editáveis",
+     "Links nos itens funcionam na apresentação e no PDF"
+    ]
+   },
+   {
+    "t": "Importar e IA",
+    "items": [
+     "Importar PowerPoint (.pptx), PDF ou foto",
+     "IA cria uma página ou uma apresentação inteira a partir de uma descrição",
+     "Transforme uma nota em slides, com IA ou sem IA",
+     "Ideias de títulos e reescrever textos (mais curto, mais formal, em inglês…)"
+    ]
+   },
+   {
+    "t": "Menu /",
+    "items": [
+     "Os blocos ficam em ordem alfabética e os que você mais usa sobem para o topo"
+    ]
+   },
+   {
+    "t": "Seus dados",
+    "items": [
+     "Quem guarda tudo só no aparelho recebe um lembrete para fazer backup",
+     "Quando o teste grátis acaba, o app mostra até quando a cópia na nuvem fica guardada"
+    ]
+   }
+  ]
+ },
+ {
+  "version": "2.0.6",
+  "date": "2026-12-11",
+  "title": "Botão voltar do celular",
+  "sections": [
+   {
+    "t": "Celular",
+    "items": [
+     "O voltar do celular fecha o que estiver aberto e volta para a página anterior, em vez de sair do app",
+     "No Início, aperte voltar duas vezes para sair",
+     "App Android novo (2.1): o Noden avisa para atualizar"
+    ]
+   }
+  ]
+ },
+ {
   "version": "2.0.4",
   "date": "2026-12-11",
   "title": "Ajustes organizados e menu das páginas",
