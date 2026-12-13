@@ -1,7 +1,7 @@
 [
  {
-  "version": "2.2.0",
-  "date": "2026-12-12",
+  "version": "2.2.1",
+  "date": "2026-12-13",
   "title": "Estúdio: mais rápido de montar e de organizar",
   "sections": [
    {
@@ -14,6 +14,15 @@
      "No painel Modelos do editor aparecem os modelos do mesmo tamanho para inserir no design (dá para desfazer)",
      "O Estúdio segue sempre o tema escolhido nos Ajustes do Noden",
      "Barra de opções flutuante e agrupada, páginas com sombra e botões maiores para o dedo no celular"
+    ]
+   },
+   {
+    "t": "IA: várias ao mesmo tempo",
+    "items": [
+     "Dá para cadastrar mais de uma IA (ex.: Claude, ChatGPT, DeepSeek) e dar o nome que quiser para cada uma",
+     "No topo do painel da IA aparece uma barra com os nomes: um toque troca a IA que responde",
+     "DeepSeek entra na lista de IAs prontas",
+     "Nemotron, da NVIDIA, entra pela OpenRouter (tem versão grátis)"
     ]
    },
    {
@@ -116,6 +125,12 @@
      "Arquivos da galeria são conferidos de novo toda vez que abrem (SVG limpo, imagem falsa não abre)",
      "Outro site não consegue abrir o Noden escondido dentro dele",
      "Ao fechar ou recarregar, o que estava para salvar é gravado na hora"
+    ]
+   },
+   {
+    "t": "Correções",
+    "items": [
+     "Abertura no celular sem o quadro cinza com botão de play antes do vídeo"
     ]
    }
   ]

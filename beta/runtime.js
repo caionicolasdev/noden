@@ -105,6 +105,18 @@ button.nrt-pri:hover,a.nrt-pri:hover{background:var(--acc,#fff);filter:brightnes
 .nrt-pv button b{display:block;font-size:14px}
 .nrt-pv button small{color:var(--mute,#9a9a9a)}
 .nrt-pv button.on{border-color:var(--acc,#fff);background:var(--soft,#262626)}
+.nrt-ais{display:grid;gap:8px;margin:12px 0 6px}
+.nrt-ai1{display:flex;align-items:center;gap:8px;border:1px solid var(--line,#333);border-radius:11px;padding:9px 10px}
+.nrt-ai1.on{border-color:var(--acc,#fff);background:var(--soft,#262626)}
+.nrt-ai1>div{flex:1;min-width:0}.nrt-ai1 b{display:block;font-size:15px}.nrt-ai1 small{display:block;color:var(--mute,#9a9a9a);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nrt-ai1 button{border:1px solid var(--line,#333);background:none;color:var(--ink,#eee);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer;min-height:36px}
+.nrt-ai1 .nrt-aion{font-size:12px;color:var(--acc,#fff);font-weight:650;padding:0 4px}
+.nrt-aisw{display:flex;gap:4px;padding:8px 12px;border-bottom:1px solid var(--line,#333);overflow-x:auto;scrollbar-width:none;align-items:center}
+.nrt-aisw::-webkit-scrollbar{display:none}
+.nrt-aisw button{flex:none;border:1px solid var(--line,#333);background:none;color:var(--mute,#aaa);border-radius:99px;padding:6px 13px;font:inherit;font-size:13px;font-weight:550;cursor:pointer;min-height:34px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nrt-aisw button.on{background:var(--ink,#eee);color:var(--bg,#111);border-color:var(--ink,#eee)}
+.nrt-aisw button.nrt-aiadd{width:34px;padding:0;color:var(--mute,#aaa);font-size:18px;line-height:1}
+@media(pointer:coarse){.nrt-aisw button{min-height:40px}.nrt-aisw button.nrt-aiadd{width:40px}}
 .nrt-novs{max-height:min(60vh,520px);overflow:auto;margin:12px -4px 4px;padding:0 4px}
 .nrt-novs section{border-top:1px solid var(--line,#333);padding:10px 0}
 .nrt-novs h4{margin:0 0 4px;font-size:15px}.nrt-novs h4 small{color:var(--mute,#999);font-weight:500;font-size:12px;margin-left:4px}
@@ -1029,22 +1041,69 @@ const PROV = {
   openrouter: { n: 'OpenRouter', by: 'Várias IAs', url: 'https://openrouter.ai/api/v1', model: 'openrouter/auto', key: 'https://openrouter.ai/keys', tip: 'Modelos grátis com “:free”' },
   anthropic: { n: 'Claude', by: 'Anthropic', url: 'https://api.anthropic.com/v1', model: 'claude-sonnet-5-5', key: 'https://console.anthropic.com/settings/keys', tip: 'Pago por uso' },
   openai: { n: 'ChatGPT', by: 'OpenAI', url: 'https://api.openai.com/v1', model: 'gpt-5-mini', key: 'https://platform.openai.com/api-keys', tip: 'Pago por uso' },
-  custom: { n: 'Outra IA', by: 'Compatível com OpenAI', url: '', model: '', key: '', tip: 'Groq, DeepSeek, Ollama…' }
+  deepseek: { n: 'DeepSeek', by: 'DeepSeek', url: 'https://api.deepseek.com', model: 'deepseek-chat', key: 'https://platform.deepseek.com/api_keys', tip: 'Pago por uso, barato' },
+  nemotron: { n: 'Nemotron', by: 'NVIDIA, pela OpenRouter', url: 'https://openrouter.ai/api/v1', model: 'nvidia/nemotron-3.5-lightning:free', key: 'https://openrouter.ai/keys', tip: 'Tem versão grátis (“:free”)' },
+  custom: { n: 'Outra IA', by: 'Compatível com OpenAI', url: '', model: '', key: '', tip: 'Groq, Ollama…' }
 };
+/* Várias IAs: "noden-ais" guarda a lista {list:[{id,name,p,key,model,url}],cur,sync}; "noden-ai" continua sendo a IA em uso (compatível com versões antigas). */
 const aiGet = () => LS.get('noden-ai', null);
-function aiSet(v, sync) {
-  LS.set('noden-ai', v);
-  if (mode === 'cloud') { if (sync && v) store.put('_me', 'ai', v); else if (sync === false) store.put('_me', 'ai', null); }
+const aiOk = a => !!(a && (a.key || a.p === 'custom'));
+const aiName = a => String((a && a.name) || (PROV[a && a.p] || PROV.custom).n).slice(0, 24);
+function aiAll() {
+  let o = LS.get('noden-ais', null);
+  if (!o || !Array.isArray(o.list)) {
+    const a = aiGet(); o = { list: [], cur: '', sync: a ? a.sync !== false : true };
+    if (aiOk(a)) { const id = a.id || ('ai' + Date.now().toString(36)); o.list.push({ ...a, id, name: aiName(a) }); o.cur = id; }
+    if (o.list.length) LS.set('noden-ais', o);
+  }
+  o.list = o.list.filter(aiOk);
+  if (!o.list.some(x => x.id === o.cur)) o.cur = o.list[0] ? o.list[0].id : '';
+  return o;
+}
+function aiSaveAll(o, sync) {
+  if (typeof sync === 'boolean') o.sync = sync;
+  const a = o.list.find(x => x.id === o.cur) || null;
+  LS.set('noden-ais', o);
+  if (a) LS.set('noden-ai', { ...a, sync: o.sync }); else LS.del('noden-ai');
+  if (mode === 'cloud') {
+    if (o.sync && o.list.length) { store.put('_me', 'ais', { list: o.list, cur: o.cur }); store.put('_me', 'ai', a ? { ...a, sync: true } : null); }
+    else if (sync === false || !o.list.length) { store.put('_me', 'ais', null); store.put('_me', 'ai', null); }
+  }
+  aiSwitchRender();
+  document.querySelectorAll('[data-nrt-ai]').forEach(x => x.textContent = aiLabel());
+}
+function aiSet(v, sync) { const o = aiAll(); if (v) { const id = v.id || ('ai' + Date.now().toString(36)); const i = o.list.findIndex(x => x.id === id); const it = { ...v, id, name: aiName(v) }; delete it.sync; if (i >= 0) o.list[i] = it; else o.list.push(it); o.cur = id; } aiSaveAll(o, sync); }
+function aiUse(id) { const o = aiAll(); if (!o.list.some(x => x.id === id)) return; o.cur = id; aiSaveAll(o); }
+function aiFromCloud(x) {
+  if (!x || !Array.isArray(x.list)) return false;
+  const o = { list: x.list.filter(aiOk), cur: x.cur, sync: true }; if (!o.list.length) return false;
+  LS.set('noden-ais', o); const a = o.list.find(z => z.id === o.cur) || o.list[0]; LS.set('noden-ai', { ...a, sync: true });
+  aiSwitchRender(); document.querySelectorAll('[data-nrt-ai]').forEach(z => z.textContent = aiLabel()); return true;
 }
 async function aiPull() {
   try {
-    const d = await store.collection('_me').doc('ai').get();
-    const local = aiGet();
-    if (d.exists && d.data() && (!local || !local.key)) LS.set('noden-ai', d.data());
-    store.collection('_me').onSnapshot(q => { const x = q.docs.find(z => z.id === 'ai'); if (x && x.data() && x.data().key) LS.set('noden-ai', x.data()); }, () => {});
+    const local = aiAll();
+    const m = await store.collection('_me').doc('ais').get();
+    if (m.exists && m.data() && local.sync !== false && !(local.list.length > 1 && !(m.data().list || []).length)) aiFromCloud(m.data());
+    else {
+      const d = await store.collection('_me').doc('ai').get();
+      if (d.exists && d.data() && !local.list.length) { LS.del('noden-ais'); LS.set('noden-ai', d.data()); aiAll(); aiSwitchRender(); }
+    }
+    store.collection('_me').onSnapshot(q => { const x = q.docs.find(z => z.id === 'ais'); if (x && x.data() && aiAll().sync !== false) aiFromCloud(x.data()); }, () => {});
   } catch (e) {}
 }
-const aiLabel = () => { const a = aiGet(); if (!a || !a.key) return 'Nenhuma IA configurada'; const p = PROV[a.p] || PROV.custom; return `${p.n}${a.model ? ' · ' + a.model : ''}`; };
+const aiLabel = () => { const a = aiGet(); if (!aiOk(a)) return 'Nenhuma IA configurada'; const n = aiAll().list.length; return `${aiName(a)}${a.model ? ' · ' + a.model : ''}${n > 1 ? ` (+${n - 1})` : ''}`; };
+/* barra no topo do painel da IA: |Claude|GPT|DeepSeek| + */
+function aiSwitchRender() {
+  const pane = document.getElementById('aiPane'); if (!pane) return;
+  const head = pane.querySelector('.aih'); if (!head) return;
+  let bar = pane.querySelector('.nrt-aisw');
+  const o = aiAll();
+  if (!o.list.length) { if (bar) bar.remove(); return; }
+  if (!bar) { bar = document.createElement('div'); bar.className = 'nrt-aisw'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Escolher a IA'); head.after(bar);
+    bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.add) return aiDialog('new'); aiUse(b.dataset.id); const a = aiGet(); toast('Usando ' + aiName(a)); }); }
+  bar.innerHTML = o.list.map(x => `<button role="tab" data-id="${esc(x.id)}" aria-selected="${x.id === o.cur}" class="${x.id === o.cur ? 'on' : ''}" title="${esc(aiName(x) + (x.model ? ' · ' + x.model : ''))}">${esc(aiName(x))}</button>`).join('') + '<button class="nrt-aiadd" data-add="1" title="Adicionar outra IA" aria-label="Adicionar outra IA">+</button>';
+}
 const aiBase = a => String(a.url || (PROV[a.p] || {}).url || '').replace(/\/+$/, '');
 
 async function toB64(blob) { const buf = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000)); return btoa(s); }
@@ -1126,7 +1185,7 @@ async function runOpenAI(a, msgs, o) {
   if (o.imgs && o.imgs.length) { const last = conv[conv.length - 1]; last.content = [{ type: 'text', text: last.content }, ...o.imgs.map(i => ({ type: 'image_url', image_url: { url: `data:${i.type};base64,${i.b64}` } }))]; }
   const headers = { 'content-type': 'application/json' };
   if (a.key) headers.authorization = 'Bearer ' + a.key;
-  if (a.p === 'openrouter') { headers['HTTP-Referer'] = location.origin; headers['X-Title'] = 'Noden'; }
+  if (a.p === 'openrouter' || a.p === 'nemotron') { headers['HTTP-Referer'] = location.origin; headers['X-Title'] = 'Noden'; }
   let all = '';
   for (let turn = 0; turn < 14; turn++) {
     const body = { model: a.model || (PROV[a.p] || {}).model, messages: conv, stream: true };
@@ -1235,35 +1294,66 @@ async function listModels(a) {
   const j = await r.json(); return (j.data || j.models || []).map(x => String(x.id || x.name || '').replace(/^models\//, '')).filter(Boolean).sort();
 }
 
-function aiDialog() {
-  const cur = aiGet() || { p: 'gemini', key: '', model: '', url: '', sync: true };
-  let p = cur.p || 'gemini';
-  const draw = () => {
-    const pr = PROV[p];
+function aiDialog(start) {
+  /* start: undefined = lista (ou formulário se não houver IA), 'new' = adicionar, id = editar */
+  let view = start === 'new' ? 'form' : (start && aiAll().list.some(x => x.id === start)) ? 'form' : (aiAll().list.length ? 'list' : 'form');
+  let editId = start && start !== 'new' ? start : '';
+  let p = 'gemini', nameTouched = false;
+  const syncBox = () => mode === 'cloud' ? `<label class="nrt-ck"><input type="checkbox" id="nrtS" ${aiAll().sync !== false ? 'checked' : ''}> Usar minhas IAs em todos os meus aparelhos (as chaves ficam guardadas na sua conta; desmarque para ficar só neste aparelho)</label>` : '';
+  const drawList = () => {
+    const o = aiAll();
     const el = overlay('nrt-ai', `<b style="font-size:18px">Inteligência artificial</b>
-      <p class="nrt-h" style="margin-top:4px">Use a IA que preferir com a sua própria chave. Ela responde no painel lateral, lê fotos de nota fiscal e cria coisas no app por você.</p>
+      <p class="nrt-h" style="margin-top:4px">Suas IAs. A marcada é a que responde no painel lateral; no topo do painel dá para trocar com um toque.</p>
+      <div class="nrt-ais">${o.list.map(x => { const pr = PROV[x.p] || PROV.custom; return `<div class="nrt-ai1${x.id === o.cur ? ' on' : ''}"><div><b>${esc(aiName(x))}</b><small>${esc(pr.n)}${x.model ? ' · ' + esc(x.model) : ''}</small></div>${x.id === o.cur ? '<span class="nrt-aion">Em uso</span>' : `<button data-use="${esc(x.id)}">Usar</button>`}<button data-edit="${esc(x.id)}">Editar</button><button data-rm="${esc(x.id)}" aria-label="Tirar ${esc(aiName(x))}">Tirar</button></div>`; }).join('')}</div>
+      <button class="nrt-sec" data-a="add" style="width:100%">+ Adicionar outra IA</button>
+      ${syncBox()}
+      <p class="nrt-h" style="font-size:12.5px;margin-top:10px">O Noden <b>não usa suas notas para treinar IA</b>. O texto que você pede para a IA ler vai direto do seu aparelho para a empresa escolhida. Nunca mostre suas chaves para ninguém.</p>
+      <div class="nrt-foot"><span></span><button class="nrt-lnk" data-a="close">Fechar</button></div>`, true);
+    el.onclick = e => {
+      if (e.target === el) return closeOv('nrt-ai');
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.a === 'close') return closeOv('nrt-ai');
+      if (b.dataset.a === 'add') { view = 'form'; editId = ''; p = 'gemini'; nameTouched = false; return draw(); }
+      if (b.dataset.use) { aiUse(b.dataset.use); toast('Usando ' + aiName(aiGet())); return draw(); }
+      if (b.dataset.edit) { view = 'form'; editId = b.dataset.edit; nameTouched = true; return draw(); }
+      if (b.dataset.rm) { const o2 = aiAll(); const x = o2.list.find(z => z.id === b.dataset.rm); if (!x || !confirm('Tirar a IA “' + aiName(x) + '”? A chave dela sai do Noden.')) return; o2.list = o2.list.filter(z => z.id !== x.id); if (o2.cur === x.id) o2.cur = o2.list[0] ? o2.list[0].id : ''; aiSaveAll(o2); toast('IA tirada: ' + aiName(x)); if (!o2.list.length) { view = 'form'; editId = ''; } return draw(); }
+    };
+    const sb = el.querySelector('#nrtS'); if (sb) sb.onchange = () => { const o2 = aiAll(); aiSaveAll(o2, sb.checked); };
+  };
+  const drawForm = () => {
+    const o = aiAll(); const cur = o.list.find(x => x.id === editId) || null;
+    if (cur && !drawForm.seen) { p = cur.p || 'gemini'; drawForm.seen = editId; }
+    const same = cur && cur.p === p;
+    const pr = PROV[p];
+    const nm = same || (cur && nameTouched) ? aiName(cur) : pr.n;
+    const el = overlay('nrt-ai', `<b style="font-size:18px">${cur ? 'Editar IA' : o.list.length ? 'Adicionar outra IA' : 'Inteligência artificial'}</b>
+      <p class="nrt-h" style="margin-top:4px">Use a IA que preferir com a sua própria chave. ${o.list.length && !cur ? 'Depois você troca entre elas no topo do painel da IA.' : 'Ela responde no painel lateral, lê fotos de nota fiscal e cria coisas no app por você.'}</p>
       <div class="nrt-pv">${Object.entries(PROV).map(([k, v]) => `<button data-p="${k}" class="${k === p ? 'on' : ''}"><b>${v.n}</b><small>${v.by} · ${v.tip}</small></button>`).join('')}</div>
-      ${p === 'custom' ? `<label for="nrtU">Endereço da API (compatível com OpenAI)</label><input id="nrtU" placeholder="https://api.groq.com/openai/v1" value="${esc(cur.p === 'custom' ? cur.url : '')}">` : ''}
+      <label for="nrtN">Nome que aparece no painel</label>
+      <input id="nrtN" maxlength="24" placeholder="${esc(pr.n)}" value="${esc(nm)}">
+      ${p === 'custom' ? `<label for="nrtU">Endereço da API (compatível com OpenAI)</label><input id="nrtU" placeholder="https://api.groq.com/openai/v1" value="${esc(same ? cur.url || '' : '')}">` : ''}
+      ${p === 'nemotron' ? '<p class="nrt-h" style="font-size:12.5px;margin-top:8px">A NVIDIA não deixa apps de navegador chamarem a API dela direto, então o Nemotron entra pela <b>OpenRouter</b> (a mesma chave da OpenRouter). Os modelos com “:free” são grátis.</p>' : ''}
       <label for="nrtK">Chave da API ${pr.key ? `· <a class="nrt-lnk" href="${pr.key}" target="_blank" rel="noopener">pegar a chave</a>` : ''}</label>
-      <input id="nrtK" type="password" autocomplete="off" spellcheck="false" placeholder="${p === 'custom' ? 'Deixe vazio se não precisar' : 'Cole aqui'}" value="${esc(cur.p === p ? cur.key : '')}">
+      <input id="nrtK" type="password" autocomplete="off" spellcheck="false" placeholder="${p === 'custom' ? 'Deixe vazio se não precisar' : 'Cole aqui'}" value="${esc(same ? cur.key || '' : '')}">
       <label for="nrtM">Modelo</label>
-      <div class="nrt-row" style="align-items:center"><input id="nrtM" list="nrtML" placeholder="${esc(pr.model || 'nome do modelo')}" value="${esc(cur.p === p ? cur.model : '')}" style="flex:2"><button class="nrt-sec" data-a="models" style="margin:0;flex:1;padding:11px">Ver modelos</button></div>
+      <div class="nrt-row" style="align-items:center"><input id="nrtM" list="nrtML" placeholder="${esc(pr.model || 'nome do modelo')}" value="${esc(same ? cur.model || '' : '')}" style="flex:2"><button class="nrt-sec" data-a="models" style="margin:0;flex:1;padding:11px">Ver modelos</button></div>
       <datalist id="nrtML"></datalist>
-      ${mode === 'cloud' ? `<label class="nrt-ck"><input type="checkbox" id="nrtS" ${cur.sync !== false ? 'checked' : ''}> Usar esta IA em todos os meus aparelhos (a chave fica guardada na sua conta; desmarque para ficar só neste aparelho)</label>` : ''}
+      ${o.list.length ? '' : syncBox()}
       <p class="nrt-h" style="font-size:12.5px;margin-top:10px">O Noden <b>não usa suas notas para treinar IA</b>. O texto que você pede para a IA ler vai direto do seu aparelho para a empresa escolhida, que segue as regras dela. Nunca mostre sua chave para ninguém.</p>
       <div id="nrtMsg"></div>
       <div class="nrt-row"><button class="nrt-sec" data-a="test">Testar</button><button class="nrt-pri" data-a="save">Salvar</button></div>
-      <div class="nrt-foot">${cur.key ? '<button class="nrt-lnk" data-a="del">Remover IA</button>' : '<span></span>'}<button class="nrt-lnk" data-a="close">Fechar</button></div>`, true);
+      <div class="nrt-foot">${o.list.length ? '<button class="nrt-lnk" data-a="back">Voltar para minhas IAs</button>' : '<span></span>'}<button class="nrt-lnk" data-a="close">Fechar</button></div>`, true);
     const msg = (t, bad) => { el.querySelector('#nrtMsg').innerHTML = t ? `<div class="nrt-msg${bad ? ' bad' : ''}">${t}</div>` : ''; };
-    const read = () => ({ p, key: el.querySelector('#nrtK').value.trim(), model: el.querySelector('#nrtM').value.trim() || pr.model, url: p === 'custom' ? (el.querySelector('#nrtU')?.value.trim() || '') : '', sync: el.querySelector('#nrtS') ? el.querySelector('#nrtS').checked : false });
-    el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { p = b.dataset.p; draw(); });
+    const read = () => ({ id: cur ? cur.id : '', name: (el.querySelector('#nrtN').value.trim() || pr.n).slice(0, 24), p, key: el.querySelector('#nrtK').value.trim(), model: el.querySelector('#nrtM').value.trim() || pr.model, url: p === 'custom' ? (el.querySelector('#nrtU')?.value.trim() || '') : '' });
+    el.querySelector('#nrtN').oninput = () => { nameTouched = true; };
+    el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const n = el.querySelector('#nrtN').value.trim(); p = b.dataset.p; if (!nameTouched || !n) nameTouched = false; draw(); if (nameTouched && n) document.getElementById('nrtN').value = n; });
     el.onclick = e => { if (e.target === el) closeOv('nrt-ai'); };
     el.querySelector('[data-a="close"]').onclick = () => closeOv('nrt-ai');
-    el.querySelector('[data-a="del"]')?.addEventListener('click', () => { LS.del('noden-ai'); if (mode === 'cloud') store.put('_me', 'ai', null); closeOv('nrt-ai'); toast('IA removida'); });
+    el.querySelector('[data-a="back"]')?.addEventListener('click', () => { view = 'list'; drawForm.seen = ''; draw(); });
     el.querySelector('[data-a="models"]').onclick = async () => {
       const a = read(); if (!a.key && p !== 'custom') return msg('Cole a chave primeiro.', true);
       msg('Buscando modelos…');
-      try { const ms = await listModels(a); el.querySelector('#nrtML').innerHTML = ms.map(x => `<option value="${esc(x)}">`).join(''); msg(ms.length ? `${ms.length} modelos encontrados. Toque no campo “Modelo” para escolher.` : 'Nenhum modelo listado.'); el.querySelector('#nrtM').focus(); }
+      try { let ms = await listModels(a); if (p === 'nemotron') ms = ms.filter(x => /nemotron/i.test(x)); el.querySelector('#nrtML').innerHTML = ms.map(x => `<option value="${esc(x)}">`).join(''); msg(ms.length ? `${ms.length} modelos encontrados. Toque no campo “Modelo” para escolher.` : 'Nenhum modelo listado.'); el.querySelector('#nrtM').focus(); }
       catch (e) { msg(esc(e.message), true); }
     };
     el.querySelector('[data-a="test"]').onclick = async () => {
@@ -1276,10 +1366,15 @@ function aiDialog() {
     el.querySelector('[data-a="save"]').onclick = () => {
       const a = read(); if (!a.key && p !== 'custom') return msg('Cole a chave da API.', true);
       if (p === 'custom' && !a.url) return msg('Coloque o endereço da API.', true);
-      aiSet(a, a.sync); closeOv('nrt-ai'); toast('IA salva: ' + aiLabel());
-      document.querySelectorAll('[data-nrt-ai]').forEach(x => x.textContent = aiLabel());
+      const o2 = aiAll(); if (o2.list.some(x => x.id !== a.id && aiName(x).toLowerCase() === a.name.toLowerCase())) return msg('Já tem uma IA com esse nome. Escolha outro.', true);
+      const sb = el.querySelector('#nrtS');
+      aiSet(a, sb ? sb.checked : undefined); drawForm.seen = '';
+      toast('IA salva: ' + aiLabel());
+      if (aiAll().list.length > 1) { view = 'list'; draw(); } else closeOv('nrt-ai');
     };
   };
+  const draw = () => view === 'list' ? drawList() : drawForm();
+  drawForm.seen = '';
   draw();
 }
 
@@ -2037,7 +2132,7 @@ async function signOut() {
   if (store.pending() && navigator.onLine) { toast('Enviando o que falta…'); await store.flush(true); }
   if (store.pending() && !confirm('Ainda tem alterações que não subiram (sem internet). Sair mesmo assim? Elas serão perdidas.')) return;
   const uid = user?.id; signingOut = true;
-  ['noden-ai', 'noden-lock', 'nrt-acc', 'nrt-upq', 'nrt-paused-at'].forEach(k => LS.del(k));
+  ['noden-ai', 'noden-ais', 'noden-lock', 'nrt-acc', 'nrt-upq', 'nrt-paused-at'].forEach(k => LS.del(k));
   try { await sb.auth.signOut(); } catch (e) {}
   if (uid) await IDB.delPrefix(uid + ':');
   try { await caches.delete(BLOB_CACHE); } catch (e) {}
@@ -2569,4 +2664,7 @@ window.claude = { use: name => (caps[name] ? caps[name]() : Promise.resolve(null
 boot().catch(e => { console.error(e); mode = 'local'; readyRes('local'); });
 addEventListener('online', () => setTimeout(drainUploads, 1500));
 ready.then(m => { if (m === 'cloud') setTimeout(drainUploads, 3000); });
+/* barra de escolher a IA no painel lateral */
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => aiSwitchRender()); else setTimeout(() => aiSwitchRender(), 0);
+addEventListener('storage', e => { if (/noden-ais?$/.test(e.key || '')) aiSwitchRender(); });
 })();
