@@ -4,7 +4,7 @@ const CH = '-beta';
 const V = 'noden' + CH + '-2.2.0-beta';
 const BLOBS = 'noden-blobs' + CH;
 const MINE = CH ? /^noden-beta-\d/ : /^noden-\d/;
-const CORE = ['./', 'index.html', 'config.js', 'runtime.js', 'supabase.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'splash.mp4', 'splash.webm', 'splash-end.png', 'wordmark-menta.png'];
+const CORE = ['./', 'index.html', 'config.js', 'runtime.js', 'supabase.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'splash.mp4', 'splash.webm', 'splash-end.png', 'wordmark-menta.png', 'vendor/n80/catalogo.json'];
 let cred = null;
 
 self.addEventListener('install', e => {
