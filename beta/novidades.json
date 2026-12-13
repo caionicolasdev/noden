@@ -13,9 +13,11 @@
     ]
    },
    {
-    "t": "Tela inicial",
+    "t": "Órbita",
     "items": [
-     "Zoom no cérebro de pontos: roda do mouse, pinça com dois dedos ou botões + e −; com zoom aparecem os nomes das subpáginas"
+     "O Cérebro agora se chama Órbita",
+     "Zoom na Órbita da tela inicial: roda do mouse, pinça com dois dedos ou botões + e −; com zoom aparecem os nomes das subpáginas",
+     "Fundo com grade de pontinhos discretos, na cor do tema, na tela inicial e na Órbita"
     ]
    },
    {

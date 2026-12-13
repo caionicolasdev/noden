@@ -2128,7 +2128,7 @@ const WSLIDES = [
   { mk: 'hello', t: 'Bem-vindo ao Noden', d: 'Notas, finanças, agenda e planilhas num lugar só. Tudo que você escreve fica salvo na hora no aparelho e, com a sincronização, aparece também no celular e no PC.' },
   { mk: 'slash', t: 'O menu /', d: 'Numa linha vazia, digite <b>/</b> para escolher o que criar: títulos, listas, tarefas, tabelas, calendário e mais. No PC, o botão direito num espaço vazio abre o mesmo menu.' },
   { mk: 'select', t: 'Selecione para formatar', d: 'Selecione uma palavra e escolha: criar subpágina, marcar, <b>mudar a cor</b> ou prender uma nota nela.' },
-  { mk: 'link', t: 'Ligue suas ideias', d: 'Digite dois colchetes para ligar uma página na outra. O <b>Cérebro</b> mostra tudo como um mapa.' },
+  { mk: 'link', t: 'Ligue suas ideias', d: 'Digite dois colchetes para ligar uma página na outra. A <b>Órbita</b> mostra tudo como um mapa.' },
   { mk: 'tools', t: 'Finanças, planilhas e agenda', d: 'Lance entradas e saídas, transforme uma página em planilha igual ao Excel, marque eventos com despertador e transforme PDF em página.' },
   { mk: 'ai', t: 'Uma IA do seu lado', d: 'O painel <b>IA</b> resume, organiza, cria páginas e lança dinheiro por você. Escolha a IA que preferir. O Gemini tem uso grátis.', btn: ['ai', 'Escolher minha IA'] },
   { mk: 'sync', t: 'Sempre com você', d: 'Use no celular e no PC com a mesma conta. Funciona sem internet e envia tudo quando a conexão voltar.' }
