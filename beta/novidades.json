@@ -1,5 +1,28 @@
 [
  {
+  "version": "3.0.1",
+  "date": "2026-12-13",
+  "title": "Correções",
+  "sections": [
+   {
+    "t": "Correções",
+    "items": [
+     "“Selecionar tudo” agora pega a página toda: no celular aparece o botão “Selecionar a página toda”; no computador, aperte Ctrl+A duas vezes",
+     "Botão voltar (do celular e o do topo do app) funciona de novo depois de sair e voltar para o app, e fecha as janelas abertas antes de sair",
+     "Início mais limpo, sem a Órbita pequena em cima do “Boa noite” (ela continua no botão Abrir Órbita)",
+     "Links das notas abrem de novo: também os que começam com www. ou http:// e os do tipo [texto](endereço)"
+    ]
+   },
+   {
+    "t": "Celular",
+    "items": [
+     "Novo em Ajustes › Celular: escolha o navegador que abre os links (Chrome, Samsung Internet, Firefox, Edge, Opera, Brave, DuckDuckGo ou o padrão)",
+     "No app do Android, os links agora sempre abrem fora do Noden, inclusive os do site do Noden"
+    ]
+   }
+  ]
+ },
+ {
   "version": "3.0.0",
   "date": "2026-12-13",
   "title": "Noden 3.0: Estúdio com 80 modelos, várias IAs e cara nova",

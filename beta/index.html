@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-UFNcrN556iLeYb01La8TfypXwd6rqYlvmbxp9U9PdJE=' 'sha256-OLctosVHP+IMPWaW4HgKQsWV8ptrlIkfJD8ZM6h37P8=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' blob: data: https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-UFNcrN556iLeYb01La8TfypXwd6rqYlvmbxp9U9PdJE=' 'sha256-+AxwWSx8MPpPo2rPB3yJmVz++oDcSG82+WTokAeyMuI=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' blob: data: https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><script>(function(){var P="beta:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script><script src="config.js?v=3.0.0-beta"></script><script src="supabase.js?v=3.0.0-beta"></script><script src="runtime.js?v=3.0.0-beta"></script>
+<title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><script>(function(){var P="beta:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script><script src="config.js?v=3.0.1-beta"></script><script src="supabase.js?v=3.0.1-beta"></script><script src="runtime.js?v=3.0.1-beta"></script>
 <meta name="description" content="Noden: notas, finanças e agenda com IA, sincronizado entre celular e PC.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
 <link href="vendor/fonts/jetbrains-mono.css" rel="stylesheet">
@@ -1253,6 +1253,12 @@ body.stapp #studio .st-bknav button.on{background:var(--st-selected);color:var(-
  #studio .n80 .st-hfold{gap:6px}
  #studio .n80 .st-hfold button{font-size:12px;padding:6px 9px}
 }
+/* 3.0.1: início sem a Órbita pequena; botão "Selecionar a página toda" */
+#homeView #hArt{display:none!important}
+#homeView .hband{grid-template-columns:minmax(0,1fr)}
+.pgall-chip{position:fixed;z-index:60;border:1px solid var(--line);background:var(--ink);color:var(--bg);border-radius:999px;padding:9px 16px;font:inherit;font-size:14px;font-weight:650;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;min-height:40px}
+.pgall-chip[hidden]{display:none}
+.blk.pgall textarea{min-height:60vh}
 :root{--logo:light-dark(#2f9f6b,#5dc491);--logo-glow:#68e8a8}
 html:root .logo,html:root .lklogo,html:root .nrt-logo svg,html:root .mk-logo svg{color:var(--logo)}
 html:root .logo{filter:drop-shadow(0 0 2px color-mix(in srgb,var(--logo-glow) 55%,transparent))}
@@ -2119,7 +2125,7 @@ const WID={oficina:'Oficina',financas:'Finanças',estoque:'Estoque',preco:'Calcu
 function btype(r){r=r??'';if(/^```/.test(r))return'code';if(r.includes('\n')&&/^\s*\|/.test(r)&&isSepLine(r.split('\n')[1]||''))return'table';if(/^!\[[^\]]*\]\(asset:[\w-]+\)\s*$/.test(r))return'img';const w=r.trim().match(/^::(\w+)::$/);if(w&&WID[w[1]])return'wid';if(/^\s*---+\s*$/.test(r))return'hr';let m;if(m=r.match(/^(#{1,3})\s/))return'h'+m[1].length;if(/^\s*[-*]\s+\[( |x|X)\]/.test(r))return'todo';if(/^\s*(?:[-*]\s+)?[^:\s][^:]*?\s*::\s*[^:\s].*$/.test(r)&&!/https?:\/\//.test(r))return'fc';if(/^\s*[-*]\s+/.test(r))return'li';if(/^\s*\d+[.)]\s+/.test(r))return'ol';if(/^>\s?/.test(r))return'q';return'p'}
 const dec=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&');
 function lk(t,c,k){const p=byTitle(dec(t));return `<a href="#" class="${c}${p?'':' miss'}" data-link="${t}" data-k="${k}">${c==='mt'?'@':''}${p?icoIn(p):''}${t}</a>`}
-function inline(s){return s.replace(/\{\{([^|{}\n]+)\|([\w-]+)\}\}/g,(m,w,id)=>fnSpan(w,id)).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/==(?=\S)([^=\n]*?\S)==/g,'<mark class="hl">$1</mark>').replace(/~~(?=\S)([^~\n]*?\S)~~/g,'<s>$1</s>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g,'$1<i>$2</i>').replace(/\[\[([^\]]+)\]\]/g,(m,t)=>lk(t,'wl','[[')).replace(/@\[([^\]]+)\]/g,(m,t)=>lk(t,'mt','@')).replace(/(https:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/(^|\s)#([\p{L}\d_-]+)/gu,'$1<span class="tg">#$2</span>')}
+function inline(s){return s.replace(/\{\{([^|{}\n]+)\|([\w-]+)\}\}/g,(m,w,id)=>fnSpan(w,id)).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/==(?=\S)([^=\n]*?\S)==/g,'<mark class="hl">$1</mark>').replace(/~~(?=\S)([^~\n]*?\S)~~/g,'<s>$1</s>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g,'$1<i>$2</i>').replace(/\[\[([^\]]+)\]\]/g,(m,t)=>lk(t,'wl','[[')).replace(/@\[([^\]]+)\]/g,(m,t)=>lk(t,'mt','@')).replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)<]+)\)|((?:https?:\/\/|\bwww\.)[^\s<]+)/gi,(m,t,u,r)=>{if(u)return'<a href="'+u+'" target="_blank" rel="noopener">'+t+'</a>';let x=r,tail='';const q=x.match(/[.,;:!?)\]]+$/);if(q&&!(q[0][0]===')'&&x.includes('('))){tail=q[0];x=x.slice(0,-tail.length)}return'<a href="'+(/^www\./i.test(x)?'https://'+x:x)+'" target="_blank" rel="noopener">'+x+'</a>'+tail}).replace(/(^|\s)#([\p{L}\d_-]+)/gu,'$1<span class="tg">#$2</span>')}
 function bHTML(r,i,n){if(btype(r)==='table')return tHTML(r,i);const t=btype(r),ind=(r.match(/^(\s*)/)[1].length/2|0);let h='',m;
 switch(t){
 case'code':h=`<pre><code>${esc(r.replace(/^```[^\n]*\n?/,'').replace(/\n?```\s*$/,''))}</code></pre>`;break;
@@ -3775,7 +3781,7 @@ if(shell.classList.contains('nav')){shell.classList.remove('nav');return true}
 if(innerWidth<=760&&shell.classList.contains('ai')){toggleAI(false);return true}
 if(brain.on){closeBrain();return true}
 let i=navI-1;while(i>=0&&!okN(navH[i]))i--;if(i>=0){navI=i;toN(navH[i]);return true}
-if(cur){goHome();return true}return false}
+if(cur){goHome({noPush:true});navH=['__home'];navI=0;return true}return false}
 /* app Android chama isto direto: o voltar não depende do histórico do navegador */
 window.nodenBack=()=>{if(backStep())return'ok';if(Date.now()-exitAt<2200)return'exit';exitAt=Date.now();toast('Aperte voltar de novo para sair');return'wait'};
 /* o Chrome ignora no voltar as entradas criadas sem toque; recria a proteção no próximo toque */
@@ -6668,6 +6674,117 @@ api.panel=async(root,app,d)=>{
   return resultado;
  };
 })();
+
+/* ===== Noden 3.0.1 =====
+   Início sem a Órbita pequena, "selecionar a página toda" nas notas e botão voltar mais firme.
+   Fica no fim dos módulos, no mesmo escopo do app. */
+
+/* ---------- início: sem a Órbita pequena em cima do "Boa noite" ---------- */
+hbMount = function () { const b = $('#hArt'); if (b) { b.innerHTML = ''; b.hidden = true; } };
+{ const b = $('#hArt'); if (b) { b.innerHTML = ''; b.hidden = true; } HB.can = null; }
+
+/* ---------- selecionar a página toda ----------
+   Cada linha da nota é editada sozinha, então o "Selecionar tudo" do celular só pegava a linha.
+   Agora: com a linha toda selecionada aparece "Selecionar a página toda"; no PC, Ctrl+A duas vezes. */
+let pgAll = null;
+const pgAllChip = document.createElement('button');
+pgAllChip.type = 'button'; pgAllChip.className = 'pgall-chip'; pgAllChip.hidden = true; pgAllChip.textContent = 'Selecionar a página toda';
+document.body.appendChild(pgAllChip);
+pgAllChip.addEventListener('pointerdown', e => e.preventDefault());
+pgAllChip.addEventListener('click', () => pageAllOpen());
+function pgChipHide() { pgAllChip.hidden = true; }
+function pgChipCheck() {
+  if (!ta || document.activeElement !== ta || L.length < 2 || !ta.value || ta.selectionStart !== 0 || ta.selectionEnd !== ta.value.length) return pgChipHide();
+  pgAllChip.hidden = false;
+  /* embaixo, no meio da tela visível (acima do teclado): não briga com o menu de texto do celular, que fica em cima da seleção */
+  const vv = window.visualViewport, vh = vv ? vv.height + vv.offsetTop : innerHeight, vw = vv ? vv.width : innerWidth;
+  const w = pgAllChip.offsetWidth, h = pgAllChip.offsetHeight;
+  pgAllChip.style.left = Math.max(8, (vw - w) / 2) + 'px'; pgAllChip.style.top = Math.max(8, vh - h - 18) + 'px';
+}
+document.addEventListener('selectionchange', () => { clearTimeout(pgChipCheck.t); pgChipCheck.t = setTimeout(pgChipCheck, 60); });
+if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (!pgAllChip.hidden) pgChipCheck(); });
+function pageAllOpen() {
+  if (!cur || !P(cur) || pgAll) return;
+  if (ei >= 0) stopEdit();
+  hideSel(); hideMenu(); pgChipHide();
+  const orig = L.join('\n');
+  blocksEl.innerHTML = '<div class="blk editing pgall"><textarea class="bt" rows="1" spellcheck="true" aria-label="Texto da página toda"></textarea></div>';
+  const t = blocksEl.querySelector('textarea'); t.value = orig; grow(t);
+  pgAll = { t, tm: 0 };
+  t.addEventListener('input', () => { grow(t); clearTimeout(pgAll.tm); pgAll.tm = setTimeout(pageAllSave, 500); });
+  t.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); t.blur(); } e.stopPropagation(); });
+  t.addEventListener('blur', () => setTimeout(() => { if (pgAll && document.activeElement !== pgAll.t) pageAllClose(); }, 0));
+  t.focus({ preventScroll: true }); t.setSelectionRange(0, t.value.length);
+  toast('Página toda selecionada');
+}
+function pageAllSave() { if (!pgAll) return; const v = pgAll.t.value; if (v === L.join('\n')) return; L = split(v); if (!L.length) L = ['']; saveL(); }
+function pageAllClose() { if (!pgAll) return; clearTimeout(pgAll.tm); pageAllSave(); pgAll = null; renderBlocks(); renderKids(); if (needRender) setTimeout(() => { if (!editingActive()) renderPage(); }, 30); }
+const _ea301 = editingActive; editingActive = function () { return !!pgAll || _ea301.apply(this, arguments); };
+const _go301 = go; go = function () { pageAllClose(); return _go301.apply(this, arguments); };
+const _gh301 = goHome; goHome = function () { pageAllClose(); return _gh301.apply(this, arguments); };
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || String(e.key).toLowerCase() !== 'a' || pgAll || !cur) return;
+  const stv = $('#studio'); if (stv && !stv.hidden) return;
+  const a = document.activeElement;
+  if (ta && a === ta) { if (!ta.value || (ta.selectionStart === 0 && ta.selectionEnd === ta.value.length)) { e.preventDefault(); e.stopPropagation(); setTimeout(pageAllOpen, 0); } return; }
+  if (a && a !== document.body && a.closest && a.closest('input,textarea,select,[contenteditable]')) return;
+  if (!$('#homeView').hidden || brain.on) return;
+  e.preventDefault(); e.stopPropagation(); setTimeout(pageAllOpen, 0);
+}, true);
+
+/* ---------- botão voltar ---------- */
+const _bs301 = backStep;
+backStep = function () {
+  if (typeof locked !== 'undefined' && locked) return false; /* na tela de bloqueio, voltar sai do app */
+  if (pgAll) { pageAllClose(); return true; }
+  if (!pgAllChip.hidden) { pgChipHide(); }
+  if (window.nodenOvBack && nodenOvBack()) return true; /* janela do Noden por cima (novidades, IA, planos…) */
+  const st = $('#studio');
+  if (st && !st.hidden) {
+    const dl = st.querySelector('dialog.n80-dialog[open]'); if (dl) { dl.close(); return true; }
+    const g = st.querySelector('.n80.n80-open'); if (g) { const c = g.querySelector('.n80-curtain'); if (c) c.click(); else g.classList.remove('n80-open'); return true; }
+  }
+  return _bs301.apply(this, arguments);
+};
+/* a seta "voltar" do topo: sem página anterior na lista, volta para o Início */
+$('#backBtn').onclick = () => {
+  if (pgAll) { pageAllClose(); return; }
+  let i = navI - 1; while (i >= 0 && !okN(navH[i])) i--;
+  if (i >= 0) { navI = i; toN(navH[i]); } else if (cur || brain.on) goHome();
+};
+/* ao voltar para o app (ou depois de o celular recarregar a página), recria a proteção do voltar no próximo toque */
+bgArm = false;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) bgArm = false; });
+addEventListener('pageshow', e => { if (e.persisted) { bgArm = false; backGuard(); } });
+/* para os testes: o que está aberto agora (só leitura) */
+window.nodenPage = () => ({ id: cur, body: cur && P(cur) ? P(cur).body : null, lines: L.length, all: !!pgAll });
+
+/* ---------- links: abrir no navegador escolhido (app do Android) ----------
+   No app do Android os links das notas às vezes abriam dentro do próprio app (os do site do Noden) ou não abriam.
+   Agora todo link http(s) vai para fora, no navegador escolhido em Ajustes › Celular. */
+const NAVS = [['', 'Navegador padrão do celular'], ['com.android.chrome', 'Chrome'], ['com.sec.android.app.sbrowser', 'Samsung Internet'], ['org.mozilla.firefox', 'Firefox'], ['com.microsoft.emmx', 'Edge'], ['com.opera.browser', 'Opera'], ['com.brave.browser', 'Brave'], ['com.duckduckgo.mobile.android', 'DuckDuckGo']];
+const navGet = () => { try { const v = localStorage.getItem('noden-navegador') || ''; return NAVS.some(n => n[0] === v) ? v : ''; } catch (e) { return ''; } };
+function openExt(url) {
+  const m = /^(https?):\/\/(.+)$/i.exec(String(url || '')); if (!m) return false;
+  const pkg = navGet();
+  (window.__nodenNav || (x => { location.href = x; }))(`intent://${m[2]}#Intent;scheme=${m[1].toLowerCase()};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;${pkg ? 'package=' + pkg + ';' : ''}end`);
+  return true;
+}
+window.nodenOpenLink = openExt;
+document.addEventListener('click', e => {
+  if (!window.NodenAndroid || e.defaultPrevented) return;
+  const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+  const h = a.getAttribute('href') || ''; if (!/^https?:\/\//i.test(h) || a.hasAttribute('download')) return;
+  e.preventDefault(); e.stopPropagation(); openExt(h);
+}, true);
+{ const _wo = window.open; window.open = function (u, ...r) { if (window.NodenAndroid && /^https?:\/\//i.test(String(u || ''))) { openExt(u); return { closed: false, close() {}, focus() {} }; } return _wo.call(window, u, ...r); }; }
+const _naHTML301 = naHTML;
+naHTML = function () {
+  const h = _naHTML301.apply(this, arguments); if (!h) return h;
+  const v = navGet();
+  return h.replace(/<\/div>\s*$/, `<div class="navsel" style="margin-top:12px"><b style="display:block;margin-bottom:4px">Abrir links no navegador</b><select data-nav="1" aria-label="Navegador para abrir os links" style="width:100%;min-height:40px">${NAVS.map(n => `<option value="${n[0]}"${n[0] === v ? ' selected' : ''}>${n[1]}</option>`).join('')}</select><p class="hint" style="margin:6px 0 0">Os links das notas abrem fora do Noden, nesse navegador. Se ele não estiver instalado, o link não abre: escolha outro.</p></div></div>`);
+};
+document.addEventListener('change', e => { const s = e.target.closest && e.target.closest('select[data-nav]'); if (!s) return; try { s.value ? localStorage.setItem('noden-navegador', s.value) : localStorage.removeItem('noden-navegador'); } catch (_) {} toast('Links vão abrir no ' + s.options[s.selectedIndex].text); });
 
 /* ---------- início ---------- */
 updCtx();renderTree();renderPage();appIcon();setTimeout(nativeAlarms,2500);

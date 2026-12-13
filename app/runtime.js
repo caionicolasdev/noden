@@ -204,6 +204,15 @@ function overlay(id, html, modal) {
   return el;
 }
 const closeOv = id => { const el = document.getElementById(id); if (el) el.remove(); };
+/* botão voltar do celular: fecha a janela do Noden que estiver por cima (as que têm Fechar). Login, PIN, código de 2 etapas e migração não fecham. */
+const OV_BACK = ['nrt-ai', 'nrt-nov', 'nrt-del', 'nrt-tool', 'nrt-plans', 'nrt-rep', 'nrt-req', 'nrt-adm-c', 'nrt-welcome'];
+window.nodenOvBack = () => {
+  const ov = [...document.querySelectorAll('html > .nrt-m')].filter(e => OV_BACK.includes(e.id)).pop();
+  if (!ov) return false;
+  const x = ov.querySelector('[data-a="close"],[data-a="no"],[data-a="skip"],[data-a="later"]');
+  if (x) x.click(); if (document.getElementById(ov.id) === ov) closeOv(ov.id);
+  return true;
+};
 const LOGO = `<div class="nrt-logo"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#nlogo"/></svg><b>Noden</b>`;
 
 /* ---------- idade (ECA Digital) e aceite dos termos (LGPD) ---------- */
@@ -2469,7 +2478,7 @@ const CFG_SECS = [
   ['sg', 'Segurança', 'Proteja o Noden com um PIN', 'lock', ['Bloqueio com PIN']],
   ['dd', 'Seus dados', 'Backup, privacidade e apagar a conta', 'db', ['Seus dados', 'Privacidade']],
   ['md', 'Módulos', 'Ligue só o que você usa', 'grid', ['Módulos extras']],
-  ['av', 'Avisos do celular', 'Permissões de notificação e alarme', 'bell', []],
+  ['av', 'Celular', 'Avisos, alarmes e navegador dos links', 'bell', []],
   ['sb', 'Atualizações e ajuda', 'Versão, novidades, guia e tour', 'info', ['Atualizações', 'Ajuda']]
 ];
 const cfgS = { sec: 'ap', open: false, top: {} };
