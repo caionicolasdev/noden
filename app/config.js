@@ -1,7 +1,7 @@
 /* Configuração do Noden. Gerado pelo build.py */
 window.NODEN_CFG = {
-  "supaUrl": "https://yuqrkfoqapvbvmpplsfq.supabase.co",
-  "supaKey": "sb_publishable_0UFmeWMV774BRi3AGGJzMw_GDebmH-2",
+  "supaUrl": "https://pyvotmxuvuifnmayhqjo.supabase.co",
+  "supaKey": "sb_publishable_yiIfauEiE9aBRr4RS93HQw_Iq3lBAiF",
   "allowLocal": true,
   "legalVer": "2026-12-12b",
   "version": "3.0.1"
