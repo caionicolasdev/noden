@@ -179,7 +179,7 @@ if (document.body) applyMods(); else document.addEventListener('DOMContentLoaded
 
 /* ---------- Supabase ---------- */
 const sb = (CFG.supaUrl && CFG.supaKey && window.supabase)
-  ? window.supabase.createClient(CFG.supaUrl, CFG.supaKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'noden-auth' } })
+  ? window.supabase.createClient(CFG.supaUrl, CFG.supaKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: CFG.supaUrl === 'https://pyvotmxuvuifnmayhqjo.supabase.co' ? 'noden-auth-br' : 'noden-auth' } })
   : null;
 let user = null, mode = null, recovering = false, signingOut = false, firstPing = Promise.resolve();
 let readyRes; const ready = new Promise(r => { readyRes = r; });
