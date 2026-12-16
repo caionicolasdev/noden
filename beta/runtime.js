@@ -172,15 +172,9 @@ button.nrt-pri:hover,a.nrt-pri:hover{background:var(--acc,#fff);filter:brightnes
  background:var(--ink,#eee);color:var(--bg,#111);padding:10px 10px 10px 16px;border-radius:12px;font:14px/1.3 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:calc(100% - 24px)}
 #nrt-bar button{all:unset;cursor:pointer;font-weight:700;padding:6px 10px;border-radius:8px;background:var(--bg,#111);color:var(--ink,#eee)}
 #nrt-bar button.x{background:none;color:inherit;opacity:.6}
-body.nrt-no-ofi [data-open="ofi"],body.nrt-no-ofi [data-open="osnew"],body.nrt-no-ofi [data-fab="os"]{display:none!important}
 .nrt-set .nrt-line{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
 `;
 (document.head || document.documentElement).appendChild(css);
-
-/* ---------- módulos opcionais ---------- */
-const MODS = Object.assign({ ofi: false }, LS.get('noden-mods', {}));
-const applyMods = () => { if (document.body) document.body.classList.toggle('nrt-no-ofi', !MODS.ofi); };
-if (document.body) applyMods(); else document.addEventListener('DOMContentLoaded', applyMods);
 
 /* ---------- Supabase ---------- */
 const sb = (CFG.supaUrl && CFG.supaKey && window.supabase)
@@ -210,7 +204,7 @@ function overlay(id, html, modal) {
 }
 const closeOv = id => { const el = document.getElementById(id); if (el) el.remove(); };
 /* botão voltar do celular: fecha a janela do Noden que estiver por cima (as que têm Fechar). Login, PIN, código de 2 etapas e migração não fecham. */
-const OV_BACK = ['nrt-ai', 'nrt-nov', 'nrt-del', 'nrt-tool', 'nrt-plans', 'nrt-rep', 'nrt-req', 'nrt-adm-c', 'nrt-welcome'];
+const OV_BACK = ['nrt-mcp', 'nrt-ai', 'nrt-nov', 'nrt-del', 'nrt-tool', 'nrt-plans', 'nrt-rep', 'nrt-req', 'nrt-adm-c', 'nrt-welcome'];
 window.nodenOvBack = () => {
   const ov = [...document.querySelectorAll('html > .nrt-m')].filter(e => OV_BACK.includes(e.id)).pop();
   if (!ov) return false;
@@ -515,6 +509,83 @@ async function onSignedIn(u, fresh) {
   if (CH && !(acc && acc.admin)) { betaBlock(); return; }
   readyRes('cloud');
   aiPull();
+  oauthCheck();
+}
+
+/* ---------- conector: Claude, ChatGPT e outras IAs usando o Noden (MCP) ---------- */
+const MCP_URL = CFG.mcpEnabled === true && CFG.supaUrl ? CFG.supaUrl.replace(/\/+$/, '') + '/functions/v1/noden-mcp' : '';
+const okRedirect = u => /^https:\/\//.test(u || '') || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(u || '');
+async function oauthCheck() {
+  let aid = ''; try { aid = sessionStorage.getItem('noden-oauth') || ''; sessionStorage.removeItem('noden-oauth'); } catch (e) {}
+  if (!aid || !MCP_URL || !sb?.auth?.oauth) return;
+  let d = null;
+  try { const r = await sb.auth.oauth.getAuthorizationDetails(aid); if (!r.error) d = r.data; } catch (e) {}
+  if (!d) { toast('Esse pedido de conexão expirou. Peça para conectar de novo pela IA.'); return; }
+  if (!d.authorization_id && d.redirect_url) { if (okRedirect(d.redirect_url)) location.href = d.redirect_url; return; }
+  const app = esc((d.client && (d.client.name || d.client.client_name)) || 'Um aplicativo');
+  let host = ''; try { host = new URL(d.redirect_uri || (d.client && d.client.redirect_uris && d.client.redirect_uris[0]) || '').host; } catch (e) {}
+  const pausa = !syncOK();
+  const el = overlay('nrt-oauth', `<b style="font-size:18px">Conectar ao Noden</b>
+    <p class="nrt-h" style="margin-top:6px"><b>${app}</b>${host ? ` <small>(${esc(host)})</small>` : ''} quer acessar o seu Noden como <b>${esc(user?.email || '')}</b>.</p>
+    <div class="nrt-steps" style="margin-top:10px"><b style="font-size:14px">Ele vai poder:</b><ul style="margin:6px 0 2px;padding-left:20px;font-size:13.5px;line-height:1.5">
+      <li>buscar e ler as suas páginas</li><li>criar páginas e editar o texto delas</li><li>mandar páginas para a lixeira (dá para restaurar por 30 dias)</li></ul>
+      <b style="font-size:14px">Não vai poder:</b><ul style="margin:6px 0 2px;padding-left:20px;font-size:13.5px;line-height:1.5">
+      <li>ver suas chaves de IA, seus arquivos, seu plano ou pagamentos</li><li>apagar nada de vez nem apagar a sua conta</li></ul></div>
+    ${pausa ? '<p class="nrt-msg">A sincronização na nuvem está pausada na sua conta. A IA só enxerga o que está na nuvem: ative um plano para ela ver suas notas.</p>' : ''}
+    <p class="nrt-h" style="font-size:12.5px;margin-top:8px">Só aceite se foi você que pediu agora. Dá para desligar quando quiser em Ajustes → Conectar a uma IA.</p>
+    <div id="nrtMsg"></div>
+    <div class="nrt-row"><button class="nrt-sec" data-a="no">Recusar</button><button class="nrt-pri" data-a="yes">Permitir</button></div>`, true);
+  el.addEventListener('click', async e => {
+    const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+    el.querySelectorAll('button').forEach(x => x.disabled = true);
+    let r = null;
+    try { r = b.dataset.a === 'yes' ? await sb.auth.oauth.approveAuthorization(aid) : await sb.auth.oauth.denyAuthorization(aid); } catch (err) {}
+    const url = r && r.data && r.data.redirect_url;
+    if (url && okRedirect(url)) { el.querySelector('#nrtMsg').innerHTML = `<div class="nrt-msg">${b.dataset.a === 'yes' ? 'Conectado! Voltando para a IA…' : 'Recusado. Voltando…'}</div>`; location.href = url; return; }
+    el.querySelector('#nrtMsg').innerHTML = '<div class="nrt-msg">Não deu certo. O pedido pode ter expirado: peça para conectar de novo pela IA.</div>';
+    el.querySelectorAll('button').forEach(x => x.disabled = false);
+  });
+}
+async function connectorDialog() {
+  if (!MCP_URL || mode !== 'cloud') {
+    const el=overlay('nrt-mcp', `<b>Conectar um assistente</b>
+      <p class="nrt-h">No modo conectado, você conversa no assistente e autoriza o acesso às páginas do Noden. A conexão direta ainda não está ativa neste ambiente.</p>
+      <p class="nrt-h">O Claude Free permite um conector personalizado. No ChatGPT, o suporte completo depende do plano e das permissões do espaço de trabalho.</p>
+      <p class="nrt-h">Agora você pode usar “Usar sem chave” na barra de IA para copiar um pedido e trazer a resposta. Seus dados não são enviados automaticamente.</p>
+      <button class="nrt-sec" data-exit>Fechar</button>`,true);
+    el.querySelector('[data-exit]').onclick=()=>closeOv('nrt-mcp');return;
+  }
+  const url = MCP_URL;
+  const draw = async () => {
+    let grants = null;
+    try { if (sb?.auth?.oauth?.listGrants) { const r = await sb.auth.oauth.listGrants(); if (!r.error) grants = r.data || []; } } catch (e) {}
+    const list = Array.isArray(grants) ? (grants.length ? grants.map(g => { const c = g.client || {}; const id = c.client_id || c.id || g.client_id || ''; return `<div class="nrt-line"><span>${esc(c.client_name || c.name || 'App')}<br><small class="hint">desde ${esc(String(g.granted_at || g.created_at || '').slice(0, 10))}</small></span><button class="sm out nrt-danger" data-rv="${esc(id)}">Desconectar</button></div>`; }).join('') : '<p class="nrt-h" style="font-size:13px">Nenhuma IA conectada ainda.</p>') : '';
+    const el = overlay('nrt-mcp', `<b style="font-size:18px">Conectar a uma IA</b>
+      <p class="nrt-h" style="margin-top:4px">Use sua conta do assistente sem uma chave de API. Valem os limites do seu plano e da sincronização. A IA busca, lê, cria e edita as suas páginas.</p>
+      <label>Endereço do conector</label>
+      <div class="nrt-row" style="align-items:center;margin-top:4px"><input id="nrtMcp" readonly value="${esc(url)}" style="flex:2"><button class="nrt-sec" data-a="copy" style="margin:0;flex:1;padding:11px">Copiar</button></div>
+      <details class="nrt-steps" open><summary>No Claude (um conector no plano Free)</summary><ol>
+        <li>Abra <b>Configurações → Conectores</b> e toque em <b>Adicionar conector personalizado</b>.</li>
+        <li>Dê o nome <b>Noden</b> e cole o endereço acima. Salve.</li>
+        <li>Toque em <b>Conectar</b>: vai abrir o Noden pedindo permissão. Toque em <b>Permitir</b>.</li>
+        <li>Pronto: no chat, ative o Noden no botão de ferramentas e peça, por exemplo, “resuma minhas notas da semana”.</li></ol></details>
+      <details class="nrt-steps"><summary>No ChatGPT Business, Enterprise ou Edu</summary><ol>
+        <li>Na web, peça ao administrador para abrir as configurações do espaço e criar um conector MCP personalizado.</li>
+        <li>Toque em <b>Criar</b>, dê o nome <b>Noden</b>, cole o endereço acima e escolha login <b>OAuth</b>.</li>
+        <li>Conecte e toque em <b>Permitir</b> no Noden.</li></ol>
+        <p class="nrt-h" style="font-size:12.5px">Os nomes dos menus podem mudar um pouco conforme o plano e a versão de cada IA.</p></details>
+      <p class="nrt-h" style="font-size:12.5px;margin-top:8px">A IA só vê as <b>páginas</b> que estão na nuvem (precisa da sincronização ativa). Ela não vê chaves de IA, arquivos, plano nem pagamentos, e não apaga nada de vez. ${!syncOK() ? '<b>Sua sincronização está pausada agora.</b>' : ''}</p>
+      ${grants !== null ? `<b style="display:block;margin-top:12px">IAs conectadas</b>${list}` : ''}
+      <div id="nrtMsg"></div>
+      <div class="nrt-foot"><span></span><button class="nrt-lnk" data-a="close">Fechar</button></div>`, true);
+    el.onclick = async e => {
+      const b = e.target.closest('[data-a],[data-rv]'); if (!b) return;
+      if (b.dataset.a === 'close') return closeOv('nrt-mcp');
+      if (b.dataset.a === 'copy') { try { await navigator.clipboard.writeText(url); toast('Endereço copiado'); } catch (err) { const i = el.querySelector('#nrtMcp'); i.select(); toast('Selecione e copie'); } return; }
+      if (b.dataset.rv) { b.disabled = true; try { const r = await sb.auth.oauth.revokeGrant({ clientId: b.dataset.rv }); if (r && r.error) throw r.error; toast('IA desconectada'); } catch (err) { toast('Não deu para desconectar agora'); } draw(); }
+    };
+  };
+  draw();
 }
 
 function hasLocalData() {
@@ -539,13 +610,21 @@ async function migrateLocal() {
   const put = (coll, v) => { if (v && v.id) store.put(coll, String(v.id), JSON.parse(JSON.stringify(v))); };
   try { const o = JSON.parse(localStorage.getItem('noden-local-v2') || '{}'); (o.items || []).forEach(v => put('items', v)); (o.sessions || []).forEach(v => put('sessions', v)); } catch (e) {}
   try { const o = JSON.parse(localStorage.getItem('noden-ev-local') || '{}'); (o.events || []).forEach(v => put('events', v)); (o.tones || []).forEach(v => put('tones', v)); } catch (e) {}
-  const map = { financas: 'fin', estoque: 'stock', clientes: 'clients', ordens: 'os' };
+  const map = { financas: 'fin', estoque: 'stock' };
   try { const o = JSON.parse(localStorage.getItem('noden-x-local') || '{}'); for (const k in map) (o[k] || []).forEach(v => put(map[k], v)); } catch (e) {}
   await store.flush(true);
   ['noden-local-v2', 'noden-ev-local', 'noden-x-local'].forEach(k => { try { const v = localStorage.getItem(k); if (v) { localStorage.setItem(k + '-levado', v); localStorage.removeItem(k); } } catch (e) {} });
 }
 
 async function boot() {
+  // pedido de conexão de uma IA (Claude, ChatGPT…): o Supabase manda para cá com ?authorization_id=
+  try {
+    const q = new URLSearchParams(location.search), aid = q.get('authorization_id');
+    if (aid) {
+      if (/^[A-Za-z0-9_-]{8,200}$/.test(aid)) sessionStorage.setItem('noden-oauth', aid);
+      q.delete('authorization_id'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+    }
+  } catch (e) {}
   if (!sb && CH) { overlay('nrt', `${LOGO}<p>Versão de teste do Noden</p></div><div class="nrt-msg">A beta ainda não foi ligada ao banco de teste.</div><a class="nrt-pri" href="../" style="text-decoration:none">Abrir o Noden normal</a>`); return; }
   if (!sb) { mode = 'local'; readyRes('local'); return; }
   sb.auth.onAuthStateChange((ev, session) => {
@@ -554,7 +633,8 @@ async function boot() {
     if (ev === 'SIGNED_IN' && session && !recovering && mode !== 'cloud' && document.getElementById('nrt') && !document.getElementById('nrtF')) onSignedIn(session.user);
     if (ev === 'SIGNED_OUT' && mode === 'cloud' && !signingOut) location.reload();
   });
-  if (LS.get('noden-rt-mode', '') === 'local' && CFG.allowLocal) { mode = 'local'; readyRes('local'); return; }
+  let oauthWait = false; try { oauthWait = !!sessionStorage.getItem('noden-oauth'); } catch (e) {}
+  if (LS.get('noden-rt-mode', '') === 'local' && CFG.allowLocal && !oauthWait) { mode = 'local'; readyRes('local'); return; }
   let session = null;
   try { session = (await sb.auth.getSession()).data.session; } catch (e) {}
   if (/type=recovery/.test(location.hash)) { recovering = true; newPassUI(); return; }
@@ -1252,7 +1332,6 @@ function toolRisk(name, a) {
   if (name === 'remover_evento') return 'apagar um evento da agenda';
   if (name === 'apagar_lancamento') return 'apagar um lançamento das finanças';
   if (name === 'ajustar_estoque') return 'mudar a quantidade do estoque';
-  if (name === 'oficina_atualizar_os') return 'alterar uma ordem de serviço';
   if (name === 'definir_meta') return 'trocar a meta do mês';
   return '';
 }
@@ -1288,7 +1367,7 @@ async function sample(msgs, opts = {}) {
   if (!m.length) throw err('Mensagem vazia', 'bad_input');
   const imgs = [];
   for (const b of opts.images || []) if (b instanceof Blob) imgs.push({ type: b.type || 'image/jpeg', b64: await toB64(b) });
-  const tools = (opts.tools || []).filter(t => MODS.ofi || !/^oficina_/.test(t.name));
+  const tools = opts.tools || [];
   const o = { ...opts, tools, imgs, system: [SYS_BASE, opts.system].filter(Boolean).join('\n\n') };
   try {
     const text = a.p === 'anthropic' ? await runAnthropic(a, m, o) : await runOpenAI(a, m, o);
@@ -2149,7 +2228,7 @@ function remoteCtl(code) {
 
 async function exportAll() {
   const out = {};
-  for (const c of ['items', 'events', 'sessions', 'tones', 'fin', 'stock', 'clients', 'os', 'config']) { try { const q = await store.collection(c).get(); out[c] = q.docs.map(d => d.data()); } catch (e) {} }
+  for (const c of ['items', 'events', 'sessions', 'tones', 'fin', 'stock', 'config']) { try { const q = await store.collection(c).get(); out[c] = q.docs.map(d => d.data()); } catch (e) {} }
   downloads.save({ filename: 'noden-backup-' + new Date().toISOString().slice(0, 10) + '.json', data: JSON.stringify(out, null, 1), mimeType: 'application/json' });
 }
 async function signOut() {
@@ -2349,8 +2428,7 @@ function settingsHTML() {
   const pl = mode !== 'cloud' ? '' : `<div class="setg"><b>Plano</b><div class="nrt-line"><span data-nrt-plan>${planText()}</span><span style="display:flex;gap:6px;flex-wrap:wrap" data-nrt-planbtn>${planButtons()}</span></div></div>${acc?.admin ? `<div class="setg"><b>Dono do app</b><div class="nrt-line"><span>Clientes, cobrança e tempo de uso</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-rt="admin">Abrir painel do dono</button>${CH ? '<a class="sm out" href="../" style="text-decoration:none">Sair da beta</a>' : '<a class="sm out" href="beta/" style="text-decoration:none">Testar a versão beta</a>'}</span></div></div>` : ''}`;
   setTimeout(updSync, 0); setTimeout(updMfa, 0);
   return `<div class="nrt-set"><div class="setg"><b>Conta e sincronização</b>${acct}</div>${pl}
-  <div class="setg"><b>Inteligência artificial</b><div class="nrt-line"><span data-nrt-ai>${esc(aiLabel())}</span><button class="sm out" data-rt="ai">${aiGet()?.key ? 'Trocar' : 'Configurar'}</button></div></div>
-  <div class="setg"><b>Módulos extras</b><div class="nrt-line"><span>Oficina: clientes, carros e ordens de serviço</span><button class="sm out" data-rt="mod-ofi">${MODS.ofi ? 'Desligar' : 'Ligar'}</button></div></div>
+  <div class="setg"><b>Inteligência artificial</b><div class="nrt-line"><span data-nrt-ai>${esc(aiLabel())}</span><button class="sm out" data-rt="ai">${aiGet()?.key ? 'Trocar' : 'Configurar'}</button></div>${mode === 'cloud' ? '<div class="nrt-line"><span>Usar a conta do seu assistente<br><small class="hint">Disponibilidade conforme o plano.</small></span><button class="sm out" data-rt="mcp">Conectores</button></div>' : ''}</div>
   <div class="setg"><b>Atualizações</b><div class="nrt-line"><span>Noden ${esc(CFG.version)}${isAndroid ? ' · app do celular' : isExe ? ' · app do PC' : ''}</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-rt="nov">Novidades</button><button class="sm out" data-rt="upd">Procurar atualização</button></span></div></div>
   <div class="setg"><b>Privacidade</b>
     <div class="nrt-line"><span>Política de Privacidade, Termos de uso e licenças<br><small class="hint">O Noden não usa gravação de tela, anúncios nem rastreadores.${mode === 'cloud' && user?.user_metadata?.consent_at ? ' Você aceitou os termos em ' + new Date(user.user_metadata.consent_at).toLocaleDateString('pt-BR') + '.' : ''}</small></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm out" data-legal="privacidade.html">Privacidade</button><button class="sm out" data-legal="termos.html">Termos</button><button class="sm out" data-legal="licencas.html">Licenças</button></span></div>
@@ -2366,6 +2444,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-rt]'); if (!b) return;
   const a = b.dataset.rt;
   if (a === 'ai') aiDialog();
+  else if (a === 'mcp') connectorDialog();
   else if (a === 'out') signOut();
   else if (a === 'sync') { store.resync(); toast('Sincronizando…'); }
   else if (a === 'login') { LS.del('noden-rt-mode'); loginUI('in'); }
@@ -2374,7 +2453,6 @@ document.addEventListener('click', e => {
   else if (a === 'guide') { try { window.nodenGuide && window.nodenGuide({ open: true }); } catch (e) {} }
   else if (a === 'welcome') welcome(0);
   else if (a === 'tour') { const mb = document.getElementById('modBox'); if (mb) mb.innerHTML = ''; setTimeout(() => tour(0), 150); }
-  else if (a === 'mod-ofi') { MODS.ofi = !MODS.ofi; LS.set('noden-mods', MODS); toast(MODS.ofi ? 'Oficina ligada. Reabrindo…' : 'Oficina desligada. Reabrindo…'); setTimeout(() => location.reload(), 900); }
   else if (a === 'pinreset') pinReset();
   else if (a === 'admin') adminPanel();
   else if (a === 'plans') plansDialog();
@@ -2492,7 +2570,6 @@ const CFG_SECS = [
   ['ia', 'Inteligência artificial', 'Escolha a IA que responde no Noden', 'spark', ['Inteligência artificial']],
   ['sg', 'Segurança', 'Proteja o Noden com um PIN', 'lock', ['Bloqueio com PIN']],
   ['dd', 'Seus dados', 'Backup, privacidade e apagar a conta', 'db', ['Seus dados', 'Privacidade']],
-  ['md', 'Módulos', 'Ligue só o que você usa', 'grid', ['Módulos extras']],
   ['av', 'Celular', 'Avisos, alarmes e navegador dos links', 'bell', []],
   ['sb', 'Atualizações e ajuda', 'Versão, novidades, guia e tour', 'info', ['Atualizações', 'Ajuda']]
 ];
@@ -2665,8 +2742,8 @@ if (CH) {
 /* ---------- interface pública ---------- */
 let dictation;
 window.NodenRT = {
-  version: CFG.version, cfg: CFG, aiReady: () => { const a = aiGet(); return !!(a && (a.key || a.p === 'custom')); }, settingsHTML, aiDialog, checkUpdate, signOut, ping, adminPanel, plansDialog, requestDialog, deleteAccount,
-  mod: k => !!MODS[k], user: () => user, mode: () => mode, blobURL, _sp: null, remote: remoteCtl,
+  openConnections: connectorDialog, version: CFG.version, cfg: CFG, aiReady: () => { const a = aiGet(); return !!(a && (a.key || a.p === 'custom')); }, settingsHTML, aiDialog, checkUpdate, signOut, ping, adminPanel, plansDialog, requestDialog, deleteAccount,
+  user: () => user, mode: () => mode, blobURL, _sp: null, remote: remoteCtl,
   _upd(kind, v) {
     if (kind === 'start') bar('Baixando a atualização…', [{ t: '✕', x: 1, aria: 'Esconder' }]);
     else if (kind === 'progress') bar(`Baixando a atualização… ${v}%`, [{ t: '✕', x: 1, aria: 'Esconder' }]);

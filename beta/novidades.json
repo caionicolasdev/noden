@@ -1,5 +1,20 @@
 [
  {
+  "version": "3.0.3-beta",
+  "date": "2026-12-15",
+  "title": "Mais espaço para ler",
+  "sections": [
+   {
+    "t": "Páginas e navegação",
+    "items": [
+     "Leitura por página com tarefas interativas",
+     "Atalhos de IA e importação de nota fiscal",
+     "Órbita com dois estilos e escopo contextual"
+    ]
+   }
+  ]
+ },
+ {
   "version": "3.0.2",
   "date": "2026-12-13",
   "title": "IA mais fácil de configurar",
@@ -488,8 +503,7 @@
     "items": [
      "Finanças com contas separadas, metas e lançamento em lote",
      "Agenda com aviso e despertador mesmo com o app fechado",
-     "Estoque com aviso de falta e notas fiscais por foto ou XML",
-     "Módulo Oficina opcional, em Ajustes"
+     "Estoque com aviso de falta e notas fiscais por foto ou XML"
     ]
    },
    {
