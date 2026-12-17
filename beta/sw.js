@@ -1,7 +1,7 @@
 /* Noden service worker: abre sem internet, pega versão nova quando tem internet,
    e entrega fotos/toques (/_blob/ID) do aparelho ou da nuvem da pessoa. */
 const CH = '-beta';
-const V = 'noden' + CH + '-3.0.9-beta';
+const V = 'noden' + CH + '-3.0.10-beta';
 const BLOBS = 'noden-blobs' + CH;
 const MINE = CH ? /^noden-beta-\d/ : /^noden-\d/;
 const CORE = ['./', 'index.html', 'config.js', 'runtime.js', 'supabase.js', 'manifest.json', 'icon-mint-192.png', 'icon-mint-512.png', 'icon-maskable.png', 'apple-touch-icon.png', 'splash.mp4', 'splash.webm', 'splash-end.png', 'wordmark-menta.png', 'vendor/n80/catalogo.json'];
