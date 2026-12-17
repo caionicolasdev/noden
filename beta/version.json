@@ -1,11 +1,12 @@
 {
-  "version": "3.0.14-beta",
+  "version": "3.0.15-beta",
   "date": "2026-12-16",
   "notes": [
-    "Android: voltar dentro de uma seção dos Ajustes retorna à lista de configurações; outro voltar fecha os Ajustes.",
-    "A navegação consome janelas abertas antes de permitir sair e evita callbacks duplicados.",
-    "Mantém os gestos e correções de seleção do Estúdio da 3.0.13.",
-    "O APK nativo com ícone menta ainda exige assinatura original."
+    "Calendário: exemplos gerais e 12 categorias com ícones próprios.",
+    "Eventos de dia inteiro sem duração ou aviso relativo; lembrete às 09:00 por padrão.",
+    "Eventos com hora mostram duração e avisos antes do início.",
+    "Calendário mensal com até quatro ícones por dia e contador de extras.",
+    "Descrição substitui Notas; avisos nativos e exportação ICS respeitam o horário."
   ],
   "apk": null,
   "exe": null
