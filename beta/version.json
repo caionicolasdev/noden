@@ -1,7 +1,8 @@
 {
- "version": "3.0.6-beta",
+ "version": "3.0.7-beta",
  "date": "2026-12-16",
  "notes": [
+  "Correção do bloqueio de inicialização do aplicativo.",
   "Deslize para a direita no celular para abrir o menu lateral, fora dos controles de edição.",
   "Toque ou clique fora para fechar menus e opções.",
   "Segure notas e designs para fixar, renomear, duplicar, apagar ou arrastar e organizar.",
