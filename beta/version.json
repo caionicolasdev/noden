@@ -1,12 +1,9 @@
 {
- "version": "3.0.9-beta",
+ "version": "3.0.10-beta",
  "date": "2026-12-16",
  "notes": [
-  "Deslize para a direita no celular para abrir a barra lateral.",
-  "Toque ou clique fora para fechar menus.",
-  "Pressione e segure notas e designs para fixar, renomear, duplicar, apagar ou arrastar.",
-  "Setas nos controles do Estúdio e seleção antes de mover objetos.",
-  "Assinaturas de segurança verificadas e módulo de interação isolado da inicialização."
+  "Corrige o destaque azul ao tocar na tela de abertura no Android.",
+  "Mantém a animação, os dados e as funcionalidades da versão anterior."
  ],
  "apk": null,
  "exe": null
