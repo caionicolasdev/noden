@@ -1,8 +1,11 @@
 {
- "version": "3.0.5-beta",
+ "version": "3.0.6-beta",
  "date": "2026-12-16",
  "notes": [
-  "Voltar no celular respeita o Início após retomar uma nota ou um projeto."
+  "Deslize para a direita no celular para abrir o menu lateral, fora dos controles de edição.",
+  "Toque ou clique fora para fechar menus e opções.",
+  "Segure notas e designs para fixar, renomear, duplicar, apagar ou arrastar e organizar.",
+  "Controles de redimensionar e girar com setas; toque para selecionar antes de mover elementos."
  ],
  "apk": null,
  "exe": null
