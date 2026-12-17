@@ -1,10 +1,12 @@
 {
- "version": "3.0.8-beta",
+ "version": "3.0.9-beta",
  "date": "2026-12-16",
  "notes": [
-  "Restaurada a base 3.0.5 para corrigir a inicialização.",
-  "Atualizado o cache do aplicativo sem apagar os dados.",
-  "As mudanças de gestos e organização da 3.0.6 foram temporariamente revertidas."
+  "Deslize para a direita no celular para abrir a barra lateral.",
+  "Toque ou clique fora para fechar menus.",
+  "Pressione e segure notas e designs para fixar, renomear, duplicar, apagar ou arrastar.",
+  "Setas nos controles do Estúdio e seleção antes de mover objetos.",
+  "Assinaturas de segurança verificadas e módulo de interação isolado da inicialização."
  ],
  "apk": null,
  "exe": null
