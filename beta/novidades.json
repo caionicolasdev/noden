@@ -1,5 +1,21 @@
 [
  {
+  "version": "3.0.9-beta",
+  "date": "2026-12-16",
+  "title": "Gestos e organização",
+  "sections": [
+   {
+    "t": "Celular e computador",
+    "items": [
+     "Deslize para a direita para abrir a barra lateral.",
+     "Toque fora para fechar menus.",
+     "Segure notas e projetos para fixar, arrastar, renomear ou apagar.",
+     "Controles com setas e seleção antes de mover elementos no Estúdio."
+    ]
+   }
+  ]
+ },
+ {
   "version": "3.0.6-beta",
   "date": "2026-12-16",
   "title": "Gestos e organização",
