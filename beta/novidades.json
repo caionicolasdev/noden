@@ -1,5 +1,18 @@
 [
  {
+  "version": "3.0.4-beta",
+  "date": "2026-12-16",
+  "title": "Prévia dos projetos no Início",
+  "sections": [
+   {
+    "t": "Continuar de onde parou",
+    "items": [
+     "Miniaturas maiores na tela inicial com a primeira página do Estúdio e uma prévia das notas"
+    ]
+   }
+  ]
+ },
+ {
   "version": "3.0.3-beta",
   "date": "2026-12-15",
   "title": "Mais espaço para ler",

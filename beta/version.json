@@ -1,10 +1,8 @@
 {
- "version": "3.0.3-beta",
- "date": "2026-12-15",
+ "version": "3.0.4-beta",
+ "date": "2026-12-16",
  "notes": [
-  "Leitura por página com tarefas interativas",
-  "Atalhos de IA e importação de nota fiscal",
-  "Órbita com dois estilos e escopo contextual"
+  "Miniaturas maiores na tela inicial com a primeira página do Estúdio e uma prévia das notas"
  ],
  "apk": null,
  "exe": null
