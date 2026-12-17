@@ -1,9 +1,11 @@
 {
- "version": "3.0.10-beta",
+ "version": "3.0.11-beta",
  "date": "2026-12-16",
  "notes": [
-  "Corrige o destaque azul ao tocar na tela de abertura no Android.",
-  "Mantém a animação, os dados e as funcionalidades da versão anterior."
+  "Arraste o cartão inteiro de notas e projetos, incluindo a miniatura.",
+  "Voltar do Android retorna ao início e reinicia a proteção ao retomar o app.",
+  "Estúdio: toque confirmado seleciona um objeto; deslizar sobre um objeto não selecionado não o seleciona nem move.",
+  "Mantém a correção do destaque azul durante a abertura."
  ],
  "apk": null,
  "exe": null
