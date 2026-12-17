@@ -1,5 +1,20 @@
 [
   {
+    "version": "3.0.16-beta",
+    "date": "2026-12-17",
+    "title": "Correção de atualização e navegação",
+    "sections": [
+      {
+        "t": "Beta",
+        "items": [
+          "Corrige a atualização incompleta: interface, configuração e runtime carregam juntos, com arquivos exclusivos da versão.",
+          "Voltar fecha o formulário de evento, menus e janelas antes de mudar de página.",
+          "Mantém todas as melhorias do calendário da 3.0.15: categorias, ícones, descrição e lembrete às 9h."
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.0.15-beta",
     "date": "2026-12-16",
     "title": "Calendário renovado",

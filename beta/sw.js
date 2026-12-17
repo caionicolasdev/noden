@@ -1,15 +1,28 @@
 /* Noden service worker: abre sem internet, pega versão nova quando tem internet,
    e entrega fotos/toques (/_blob/ID) do aparelho ou da nuvem da pessoa. */
 const CH = '-beta';
-const V = 'noden' + CH + '-3.0.15-beta';
+const V = 'noden' + CH + '-3.0.16-beta';
 const BLOBS = 'noden-blobs' + CH;
 const MINE = CH ? /^noden-beta-\d/ : /^noden-\d/;
-const CORE = ['./', 'index.html', 'config.js', 'runtime.js', 'supabase.js', 'manifest.json', 'icon-mint-192.png', 'icon-mint-512.png', 'icon-maskable.png', 'apple-touch-icon.png', 'splash.mp4', 'splash.webm', 'splash-end.png', 'wordmark-menta.png', 'vendor/n80/catalogo.json'];
-let cred = null;
-
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(V).then(c => Promise.all(CORE.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
-});
+const BUILD='3.0.16-beta';
+const PAGE='build-3.0.16-beta.html';
+const PINNED=[PAGE,'config-3.0.16-beta.js','runtime-3.0.16-beta.js'];
+const CORE=['supabase.js','manifest.json','icon-mint-192.png','icon-mint-512.png','icon-maskable.png','apple-touch-icon.png','splash.mp4','splash.webm','splash-end.png','wordmark-menta.png','vendor/n80/catalogo.json'];
+let cred=null;
+const scoped=p=>new URL(p,self.registration.scope).href;
+async function installShell(){
+  const c=await caches.open(V);
+  for(const p of PINNED){
+    const response=await fetch(scoped(p),{cache:'reload'});
+    if(!response.ok)throw Error('Build incompleto: '+p);
+    const body=await response.clone().text();
+    if(!body.includes(BUILD))throw Error('Build incorreto: '+p);
+    await c.put(scoped(p),response);
+  }
+  await Promise.all(CORE.map(p=>c.add(new Request(scoped(p),{cache:'reload'})).catch(()=>{})));
+  await self.skipWaiting();
+}
+self.addEventListener('install',e=>e.waitUntil(installShell()));
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && MINE.test(k)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
@@ -65,6 +78,16 @@ self.addEventListener('fetch', e => {
   if (m) { e.respondWith(blob(m[1])); return; }
   if (url.origin !== self.location.origin) return;
   if (/version\.json$|__nrt_cred$/.test(url.pathname)) return;
+  const relative=url.pathname.slice(new URL(self.registration.scope).pathname.length);
+  if(PINNED.includes(relative)){
+    e.respondWith(caches.open(V).then(async c=>await c.match(scoped(relative))||fetch(req,{cache:'reload'})));return
+  }
+  if(req.mode==='navigate'&&(relative===''||relative==='index.html')){
+    e.respondWith(caches.open(V).then(async c=>await c.match(scoped(PAGE))||networkFirst(req)));return
+  }
+  if(req.mode==='navigate'&&/^build-[0-9.]+-beta[.]html$/.test(relative)){
+    e.respondWith(fetch(req,{cache:'reload'}).catch(()=>new Response('Conecte-se para atualizar o Noden',{status:503})));return
+  }
   e.respondWith(networkFirst(req));
 });
 self.addEventListener('notificationclick', e => {

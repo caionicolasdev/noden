@@ -5,5 +5,5 @@ window.NODEN_CFG = {
   "allowLocal": false,
   "legalVer": "2026-12-12b",
   "channel": "beta",
-  "version": "3.0.15-beta"
+  "version": "3.0.16-beta"
 };

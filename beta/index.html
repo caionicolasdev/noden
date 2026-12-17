@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-UFNcrN556iLeYb01La8TfypXwd6rqYlvmbxp9U9PdJE=' 'sha256-5LwScnMH2+0yoXvj3+cCd37GyrYHF8LwhxqwHjjKecs=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' blob: data: https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-UFNcrN556iLeYb01La8TfypXwd6rqYlvmbxp9U9PdJE=' 'sha256-fAs47Rjx8wPczXZ6hiOJpq1tlwqgJkKf1xWir7xzuWA=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' blob: data: https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-mint-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><script>(function(){var P="beta:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script><script src="config.js?v=3.0.15-beta"></script><script src="supabase.js?v=3.0.15-beta"></script><script src="runtime.js?v=3.0.15-beta"></script>
+<meta name="noden-build" content="3.0.16-beta"><title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-mint-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><script>(function(){var P="beta:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script><script src="config-3.0.16-beta.js"></script><script src="supabase.js?v=3.0.16-beta"></script><script src="runtime-3.0.16-beta.js"></script>
 <meta name="description" content="Noden: notas, finanças e agenda com IA, sincronizado entre celular e PC.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
 <link href="vendor/fonts/jetbrains-mono.css" rel="stylesheet">
@@ -4019,8 +4019,24 @@ if(cur&&(window.NodenAndroid||innerWidth<=760)){goHome();navH=['__home'];navI=0;
 let i=navI-1;while(i>=0&&!okN(navH[i]))i--;if(i>=0){navI=i;toN(navH[i]);return true}
 if(cur){goHome({noPush:true});navH=['__home'];navI=0;return true}return false}
 
-function nativeHomeVisible(){const h=$('#homeView'),p=$('#pageView'),st=$('#studio');return !!h&&!h.hidden&&(!p||p.hidden)&&(!st||st.hidden)&&!cur&&!ST&&!ST_APP&&!brain.on}
+function nativeLayerOpen(){return !!(modBox.innerHTML.trim()||document.querySelector('html > .nrt-m,#nrt-betam,dialog[open],#studio .st-pgrid')||!tpick.hidden||!gsEl.hidden||!fabMenu.hidden||!panel.hidden||fnPin||fnPeek||menu||!selBtn.hidden||shell.classList.contains('nav')||(innerWidth<=760&&shell.classList.contains('ai')))}
+function nativeHomeVisible(){const h=$('#homeView'),p=$('#pageView'),st=$('#studio');return !!h&&!h.hidden&&(!p||p.hidden)&&(!st||st.hidden)&&!cur&&!ST&&!ST_APP&&!brain.on&&!nativeLayerOpen()}
+function nativeCloseLayers(){
+  if(window.nodenOvBack?.())return true;
+  if(modBox.innerHTML.trim()){closeModal();return true}
+  const dialog=document.querySelector('dialog[open]');if(dialog){dialog.close();return true}
+  const grid=$('#studio .st-pgrid');if(grid){grid.remove();return true}
+  if(ST&&$('#studio').classList.contains('st-pages-open')){stPageStrip(false);return true}
+  if(!tpick.hidden){tpHide();return true}if(!gsEl.hidden){gsClose();return true}if(!fabMenu.hidden){fabToggle(false);return true}
+  if(!panel.hidden){hidePanel();return true}if(fnPin||fnPeek){fnClosePop();return true}
+  if(menu){hideMenu();return true}if(!selBtn.hidden){hideSel();return true}if(ei>=0){stopEdit();return true}
+  if(shell.classList.contains('nav')){shell.classList.remove('nav');return true}
+  if(innerWidth<=760&&shell.classList.contains('ai')){toggleAI(false);return true}
+  return false
+}
+window.nodenCloseLayers=nativeCloseLayers;
 function nativeGoHome(){
+  if(nativeLayerOpen())return 'wait';
   if(ST||ST_APP||($('#studio')&&!$('#studio').hidden)){stExit()}
   else{const b=$('#backBtn');if(b&&cur)b.click();if(!nativeHomeVisible())goHome()}
   navH=['__home'];navI=0;exitAt=0;locSave();return 'ok'
@@ -4029,17 +4045,13 @@ window.nodenBack=()=>{
   const now=Date.now();if(now-lastNativeBack<250)return 'ok';lastNativeBack=now;
   try{
     if(!booted||!loaded||locked||document.querySelector('#nrt,#nrt-pay')){exitAt=0;return 'wait'}
-    if(!nativeHomeVisible()){
-      const grid=$('#studio .st-pgrid');if(grid){grid.remove();exitAt=0;return 'ok'}
-      if(ST&&$('#studio').classList.contains('st-pages-open')){stPageStrip(false);exitAt=0;return 'ok'}
-      if(window.nodenOvBack?.()){exitAt=0;return 'ok'}
-      return nativeGoHome()
-    }
+    if(nativeCloseLayers()){exitAt=0;return 'ok'}
     if(backStep()){exitAt=0;return 'ok'}
+    if(nativeLayerOpen()){exitAt=0;return 'wait'}
     if(!nativeHomeVisible())return nativeGoHome();
     if(exitAt>0&&now-exitAt<2200){exitAt=0;return 'exit'}
     exitAt=now;toast('Aperte voltar de novo para sair');return 'wait'
-  }catch(e){console.warn('Noden back recovery',e);exitAt=0;try{if(booted&&loaded&&!locked&&!nativeHomeVisible())return nativeGoHome()}catch(_){}return 'wait'}
+  }catch(e){console.warn('Noden back recovery',e);exitAt=0;return 'wait'}
 };
 function armFromGesture(e){if(e.isTrusted)backGuard()}
 addEventListener('click',armFromGesture,true);
@@ -7053,6 +7065,7 @@ backStep = function () {
 };
 /* a seta "voltar" do topo: sem página anterior na lista, volta para o Início */
 $('#backBtn').onclick = () => {
+  if(nativeCloseLayers()){exitAt=0;return;}
   if (pgAll) { pageAllClose(); return; }
   let i = navI - 1; while (i >= 0 && !okN(navH[i])) i--;
   if (i >= 0) { navI = i; toN(navH[i]); } else if (cur || brain.on) goHome({noPush:true});
@@ -7141,7 +7154,7 @@ try{(()=>{
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){stPopClose();stCtxClose();if(!panel.hidden)hidePanel()}if(e.key==='ContextMenu'||e.key==='F10'&&e.shiftKey){const c=card(e.target);if(c){e.preventDefault();openMenu(c)}}},true);
  const back=backStep;backStep=function(){if(shell.classList.contains('nav')){shell.classList.remove('nav');return true}if(!panel.hidden&&panel.querySelector('[data-home-act]')){hidePanel();return true}return back.apply(this,arguments)};
  const ov=stOverlay;stOverlay=function(){const r=ov.apply(this,arguments);if(!ST||!mobile())return r;for(const h of document.querySelectorAll('#studio .st-ov [data-h]')){const k=h.dataset.h,a=({e:0,w:0,n:90,s:90,nw:45,se:45,ne:-45,sw:-45})[k]||0;h.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(k==='rot'?'<path d="M20 11a8 8 0 1 1-3-6M20 3v6h-6"/>':'<g transform="rotate('+a+' 12 12)"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></g>')+'</svg>'}return r};
- safeDecorate();if(ST)stOverlay();window.nodenMobileFeatures='3.0.15-beta';
+ safeDecorate();if(ST)stOverlay();window.nodenMobileFeatures='3.0.16-beta';
 })();}catch(e){console.error('Noden: módulo opcional de interação',e)}
 }
 </script>

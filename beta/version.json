@@ -1,13 +1,12 @@
 {
-  "version": "3.0.15-beta",
-  "date": "2026-12-16",
+  "version": "3.0.16-beta",
+  "date": "2026-12-17",
   "notes": [
-    "Calendário: exemplos gerais e 12 categorias com ícones próprios.",
-    "Eventos de dia inteiro sem duração ou aviso relativo; lembrete às 09:00 por padrão.",
-    "Eventos com hora mostram duração e avisos antes do início.",
-    "Calendário mensal com até quatro ícones por dia e contador de extras.",
-    "Descrição substitui Notas; avisos nativos e exportação ICS respeitam o horário."
+    "Corrige a atualização incompleta: interface, configuração e runtime carregam juntos, com arquivos exclusivos da versão.",
+    "Voltar fecha o formulário de evento, menus e janelas antes de mudar de página.",
+    "Mantém todas as melhorias do calendário da 3.0.15: categorias, ícones, descrição e lembrete às 9h."
   ],
   "apk": null,
-  "exe": null
+  "exe": null,
+  "web": "build-3.0.16-beta.html"
 }

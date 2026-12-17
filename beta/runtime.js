@@ -206,17 +206,20 @@ const closeOv = id => { const el = document.getElementById(id); if (el) el.remov
 /* botão voltar do celular: fecha a janela do Noden que estiver por cima (as que têm Fechar). Login, PIN, código de 2 etapas e migração não fecham. */
 const OV_BACK = ['nrt-mcp', 'nrt-ai', 'nrt-nov', 'nrt-del', 'nrt-tool', 'nrt-plans', 'nrt-rep', 'nrt-req', 'nrt-adm-c', 'nrt-welcome'];
 window.nodenOvBack = () => {
-  const ov = [...document.querySelectorAll('html > .nrt-m')].filter(e => OV_BACK.includes(e.id)).pop();
-  if (!ov) {
-    const card = document.querySelector('#modBox .nrt-cfg');
-    if (!card) return false;
-    const target = card.classList.contains('m-panel') ? '.nrt-cfg-back' : '.nrt-cfg-x';
-    const button = card.querySelector(target);
-    if (button) button.click();
-    return true;
+  const betaMenu=document.getElementById('nrt-betam');if(betaMenu){betaMenu.remove();return true}
+  const layers=[...document.querySelectorAll('html > .nrt-m')];
+  const ov=layers.at(-1);
+  if(ov){
+    if(!OV_BACK.includes(ov.id))return false;
+    const x=ov.querySelector('[data-a="close"],[data-a="no"],[data-a="skip"],[data-a="later"],[data-a="ok"]');
+    if(x)x.click();if(document.getElementById(ov.id)===ov)closeOv(ov.id);return true;
   }
-  const x = ov.querySelector('[data-a="close"],[data-a="no"],[data-a="skip"],[data-a="later"]');
-  if (x) x.click(); if (document.getElementById(ov.id) === ov) closeOv(ov.id);
+  const box=document.getElementById('modBox'),mod=box?.querySelector('.mod');
+  if(!mod)return false;
+  const card=mod.querySelector('.nrt-cfg');
+  if(card){const target=card.classList.contains('m-panel')?'.nrt-cfg-back':'.nrt-cfg-x';const b=card.querySelector(target);if(b)b.click();return true}
+  const cancel=mod.querySelector('[data-x]');if(cancel)cancel.click();
+  if(box.contains(mod))box.innerHTML='';
   return true;
 };
 const LOGO = `<div class="nrt-logo"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#nlogo"/></svg><b>Noden</b>`;
@@ -2250,9 +2253,16 @@ async function signOut() {
 }
 
 /* ---------- atualizações ---------- */
+const RUNTIME_BUILD='3.0.16-beta';
+function htmlBuild(){
+  const meta=document.querySelector('meta[name="noden-build"]')?.content;if(meta)return meta;
+  const src=document.querySelector('script[src*="config.js?v="]')?.getAttribute('src')||'';
+  return src.split('?v=')[1]||'desconhecida';
+}
+function buildConsistent(){return htmlBuild()===CFG.version&&CFG.version===RUNTIME_BUILD}
 let swReg = null, upInfo = null;
 if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
-  navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r => { swReg = r; }).catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => postCreds());
 }
 function bar(html, actions) {
@@ -2284,16 +2294,24 @@ async function checkUpdate(manual) {
     }
   }
   // 2) app web (todas as plataformas)
-  if (verGt(v.version, CFG.version)) {
+  if (verGt(v.version, CFG.version) || verGt(v.version, htmlBuild()) || !buildConsistent()) {
     bar(`Nova versão do Noden: <b>${esc(v.version)}</b>`, [{ t: 'Atualizar', fn: applyWebUpdate }, { t: '✕', x: 1, aria: 'Depois' }]);
   } else if (manual) toast('Você já está na versão mais nova (' + CFG.version + ')');
   return v;
 }
 async function applyWebUpdate() {
   toast('Atualizando…');
-  try { await store.flush(true); } catch (e) {}
-  try { if (swReg) await swReg.update(); } catch (e) {}
-  location.reload();
+  try { await store.flush(true); } catch(e) {}
+  try { if(swReg) await swReg.update(); } catch(e) {}
+  const v=upInfo?.version||CFG.version;
+  const safe=typeof v==='string'&&/^[0-9]+[.][0-9]+[.][0-9]+-beta$/.test(v);
+  const wanted=safe?'build-'+v+'.html':'index.html';
+  const url=new URL(wanted,location.href);url.searchParams.set('refresh',String(Date.now()));
+  if(safe&&upInfo?.web===wanted){
+    try{const res=await fetch(url.href,{cache:'reload'});if(!res.ok||!(await res.text()).includes('<meta name="noden-build" content="'+v+'">'))throw Error('build indisponível')}
+    catch(e){toast('A versão completa ainda não está disponível. Tente novamente.');return}
+  }
+  location.replace(url.href);
 }
 let NOVS = null;
 async function novs() { if (NOVS) return NOVS; try { const r = await fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) NOVS = await r.json(); } catch (e) {} return NOVS || []; }
@@ -2731,7 +2749,7 @@ if (CH) {
   document.title = 'Noden BETA';
   const pill = () => {
     if (document.getElementById('nrt-beta')) return;
-    const b = document.createElement('button'); b.id = 'nrt-beta'; b.type = 'button'; b.textContent = 'BETA ' + CFG.version + ' ▾'; b.setAttribute('aria-haspopup', 'true');
+    const b = document.createElement('button'); b.id = 'nrt-beta'; b.type = 'button'; b.textContent = 'BETA ' + (buildConsistent()?CFG.version:htmlBuild()+' · atualizar') + ' ▾'; b.setAttribute('aria-haspopup', 'true');
     document.documentElement.appendChild(b);
     b.onclick = () => {
       let m = document.getElementById('nrt-betam'); if (m) { m.remove(); return; }
@@ -2782,6 +2800,7 @@ function makeBetaBack(original, env) {
     last = now;
     try {
       if (!env.blocked() && env.overlay()) { reset(); return 'ok'; }
+      if (env.modal()) { reset(); return 'wait'; }
       const action = original();
       if (action === 'exit' && (!env.home() || env.modal())) {
         reset();
@@ -2798,7 +2817,7 @@ function installBetaBack() {
     now: () => performance.now(),
     reset: () => window.nodenResume?.(),
     blocked: () => !!document.querySelector('#nrt,#nrt-pay'),
-    overlay: () => window.nodenOvBack?.(),
+    overlay: () => window.nodenCloseLayers?.() || window.nodenOvBack?.(),
     home: () => window.nodenAtHome?.() === true,
     modal: () => !!document.querySelector('#modBox .mod,html > .nrt-m')
   });
