@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-UFNcrN556iLeYb01La8TfypXwd6rqYlvmbxp9U9PdJE=' 'sha256-lJtscDaDEiLuYXYnY9AO26KDBNN24GNj9z3xaAB+CVI=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' blob: data: https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-UFNcrN556iLeYb01La8TfypXwd6rqYlvmbxp9U9PdJE=' 'sha256-WsDA0X5VslaM60tcR5Cz1Lp35OOkmJQculo6DdZHmPg=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' blob: data: https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-mint-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><script>(function(){var P="beta:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script><script src="config.js?v=3.0.11-beta"></script><script src="supabase.js?v=3.0.11-beta"></script><script src="runtime.js?v=3.0.11-beta"></script>
+<title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-mint-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><script>(function(){var P="beta:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script><script src="config.js?v=3.0.12-beta"></script><script src="supabase.js?v=3.0.12-beta"></script><script src="runtime.js?v=3.0.12-beta"></script>
 <meta name="description" content="Noden: notas, finanças e agenda com IA, sincronizado entre celular e PC.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
 <link href="vendor/fonts/jetbrains-mono.css" rel="stylesheet">
@@ -3952,10 +3952,15 @@ if(before.endsWith('==')&&after.startsWith('=='))line=before.slice(0,-2)+a+after
 else{const marked='=='+w+'==',km=line.indexOf(marked);if(km>=0)line=line.slice(0,km)+w+line.slice(km+marked.length);else{const k=fnFree(line,w);if(k<0){toast('Não achei esse trecho');return}line=line.slice(0,k)+'=='+line.slice(k,k+w.length)+'=='+line.slice(k+w.length)}}
 L[info.i]=line;saveL();ei=-1;ta=null;hideSel();try{getSelection().removeAllRanges()}catch(e){}renderBlocks()}
 /* ---------- botão voltar do celular ---------- */
-let exitAt=0;
-function backGuard(){
-  if(window.NodenAndroid || history.state?.noden) return;
-  try{history.replaceState({nodenBase:true},'');history.pushState({noden:true},'')}catch(e){}
+let exitAt=0,lastNativeBack=0,backArmed=false;
+const backMark='noden-back-v2';
+function backGuard(force=false){
+  if(!force&&backArmed&&history.state?.nodenGuard===backMark&&history.length>1)return;
+  try{
+    history.replaceState({...history.state,nodenGuard:null,nodenBase:backMark},'');
+    history.pushState({nodenGuard:backMark},'');
+    backArmed=true;
+  }catch(e){console.warn('Noden history guard',e)}
 }
 function backStep(){if(typeof locked!=='undefined'&&locked)return true;
 if(!tpick.hidden){tpHide();return true}if(!gsEl.hidden){gsClose();return true}if(!fabMenu.hidden){fabToggle(false);return true}
@@ -3967,23 +3972,45 @@ if(brain.on){closeBrain();return true}
 if(cur&&(window.NodenAndroid||innerWidth<=760)){goHome();navH=['__home'];navI=0;return true}
 let i=navI-1;while(i>=0&&!okN(navH[i]))i--;if(i>=0){navI=i;toN(navH[i]);return true}
 if(cur){goHome({noPush:true});navH=['__home'];navI=0;return true}return false}
-/* app Android chama isto direto: o voltar não depende do histórico do navegador */
-let lastNativeBack=0;
-window.nodenBack=()=>{const now=Date.now();if(now-lastNativeBack<350)return'ok';lastNativeBack=now;try{if(backStep()){exitAt=0;return'ok'}}catch(e){console.warn('Noden back recovery',e)}try{if(ST_APP||ST||cur||brain.on){if(ST_APP||ST)stExit();else goHome();navH=['__home'];navI=0;exitAt=0;return'ok'}}catch(e){console.warn('Noden home recovery',e);exitAt=0;return'wait'}if(now-exitAt<2200&&exitAt>0){exitAt=0;return'exit'}exitAt=now;try{toast('Aperte voltar de novo para sair')}catch(e){}return'wait'};
-/* No navegador, mantenha uma única entrada para o Voltar, criada após a interação. */
-addEventListener('click',backGuard,true);
-addEventListener('keydown',backGuard,true);
-addEventListener('pointerup',backGuard,true);
-addEventListener('touchend',backGuard,true);
-addEventListener('pageshow',()=>{exitAt=0;lastNativeBack=0;if(navigator.userActivation?.hasBeenActive)backGuard()});
-document.addEventListener('visibilitychange',()=>{exitAt=0;lastNativeBack=0;if(!document.hidden&&navigator.userActivation?.hasBeenActive)backGuard()});
+
+function nativeHomeVisible(){const h=$('#homeView'),p=$('#pageView'),st=$('#studio');return !!h&&!h.hidden&&(!p||p.hidden)&&(!st||st.hidden)&&!cur&&!ST&&!ST_APP&&!brain.on}
+function nativeGoHome(){
+  if(ST||ST_APP||($('#studio')&&!$('#studio').hidden)){stExit()}
+  else{const b=$('#backBtn');if(b&&cur)b.click();if(!nativeHomeVisible())goHome()}
+  navH=['__home'];navI=0;exitAt=0;locSave();return 'ok'
+}
+window.nodenBack=()=>{
+  const now=Date.now();if(now-lastNativeBack<250)return 'ok';lastNativeBack=now;
+  try{
+    if(!booted||!loaded||locked||document.querySelector('#nrt,#nrt-pay')){exitAt=0;return 'wait'}
+    if(!nativeHomeVisible()){
+      if(window.nodenOvBack?.()){exitAt=0;return 'ok'}
+      return nativeGoHome()
+    }
+    if(backStep()){exitAt=0;return 'ok'}
+    if(!nativeHomeVisible())return nativeGoHome();
+    if(exitAt>0&&now-exitAt<2200){exitAt=0;return 'exit'}
+    exitAt=now;toast('Aperte voltar de novo para sair');return 'wait'
+  }catch(e){console.warn('Noden back recovery',e);exitAt=0;try{if(booted&&loaded&&!locked&&!nativeHomeVisible())return nativeGoHome()}catch(_){}return 'wait'}
+};
+function armFromGesture(e){if(e.isTrusted)backGuard()}
+addEventListener('click',armFromGesture,true);
+addEventListener('pointerup',armFromGesture,true);
+addEventListener('touchend',armFromGesture,true);
+addEventListener('keydown',armFromGesture,true);
+function resumeBack(){exitAt=0;lastNativeBack=0;if(!document.hidden&&navigator.userActivation?.hasBeenActive)backGuard()}
+addEventListener('pageshow',resumeBack);
+document.addEventListener('visibilitychange',resumeBack);
 addEventListener('popstate',()=>{
+  backArmed=false;
   const action=window.nodenBack();
-  if(action==='exit'){
-    if(window.NodenAndroid?.exit) NodenAndroid.exit();
-    else history.back();
-  } else backGuard();
+  if(action==='exit'&&nativeHomeVisible()){
+    if(window.NodenAndroid?.exit)NodenAndroid.exit();
+    else {history.back();return}
+  }
+  backGuard()
 });
+/* Arm on real user activation; even APKs with an old history-based back handler get a guard. */
 if(navigator.userActivation?.hasBeenActive)backGuard();
 
 /* ---------- bibliotecas carregadas só quando usar (PDF e Excel) ---------- */
