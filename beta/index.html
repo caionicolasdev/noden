@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-UFNcrN556iLeYb01La8TfypXwd6rqYlvmbxp9U9PdJE=' 'sha256-fAs47Rjx8wPczXZ6hiOJpq1tlwqgJkKf1xWir7xzuWA=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' blob: data: https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-UFNcrN556iLeYb01La8TfypXwd6rqYlvmbxp9U9PdJE=' 'sha256-ZDXBweKqVXvAXXOMTAJgTGUvcilFdUq55TfZNwWWlX0=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' blob: data: https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="noden-build" content="3.0.16-beta"><title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-mint-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><script>(function(){var P="beta:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script><script src="config-3.0.16-beta.js"></script><script src="supabase.js?v=3.0.16-beta"></script><script src="runtime-3.0.16-beta.js"></script>
+<meta name="noden-build" content="3.0.17-beta"><title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-mint-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><script>(function(){var P="beta:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script><script src="config-3.0.17-beta.js"></script><script src="supabase.js?v=3.0.17-beta"></script><script src="runtime-3.0.17-beta.js"></script>
 <meta name="description" content="Noden: notas, finanças e agenda com IA, sincronizado entre celular e PC.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
 <link href="vendor/fonts/jetbrains-mono.css" rel="stylesheet">
@@ -7154,8 +7154,43 @@ try{(()=>{
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){stPopClose();stCtxClose();if(!panel.hidden)hidePanel()}if(e.key==='ContextMenu'||e.key==='F10'&&e.shiftKey){const c=card(e.target);if(c){e.preventDefault();openMenu(c)}}},true);
  const back=backStep;backStep=function(){if(shell.classList.contains('nav')){shell.classList.remove('nav');return true}if(!panel.hidden&&panel.querySelector('[data-home-act]')){hidePanel();return true}return back.apply(this,arguments)};
  const ov=stOverlay;stOverlay=function(){const r=ov.apply(this,arguments);if(!ST||!mobile())return r;for(const h of document.querySelectorAll('#studio .st-ov [data-h]')){const k=h.dataset.h,a=({e:0,w:0,n:90,s:90,nw:45,se:45,ne:-45,sw:-45})[k]||0;h.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(k==='rot'?'<path d="M20 11a8 8 0 1 1-3-6M20 3v6h-6"/>':'<g transform="rotate('+a+' 12 12)"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></g>')+'</svg>'}return r};
- safeDecorate();if(ST)stOverlay();window.nodenMobileFeatures='3.0.16-beta';
+ safeDecorate();if(ST)stOverlay();window.nodenMobileFeatures='3.0.17-beta';
 })();}catch(e){console.error('Noden: módulo opcional de interação',e)}
+
+/* Noden Beta — bridge de widgets; executar dentro do escopo principal. */
+(()=>{const n=window.NodenAndroid;if(!n||typeof n.widgetSnapshot!=='function'||window.NodenRT?.cfg?.channel!=='beta')return;
+const ready=()=>!!(loaded&&storesReady);
+const safe=()=>!!(ready()&&window.NodenRT?.user?.()?.id&&!lockOn()&&!locked);
+const account=()=>String(window.NodenRT?.user?.()?.id||'');
+const todos=()=>{const out=[];for(const p of [...pages.values()].sort((a,b)=>(b.updated||0)-(a.updated||0))){
+ if(!p||p.kind==='design'||typeof p.body!=='string')continue;
+ const B=split(p.body);B.forEach((r,i)=>{const m=r.match(/^\s*[-*]\s+\[( |x|X)\]\s+(.*)$/);if(m&&m[2].trim()&&out.length<120){const title=m[2].trim();if(title.length>300)return;out.push({key:p.id+':'+i+':'+title.slice(0,60),page:p.id,index:i,title,done:m[1]!==' '})}});
+ }return out};
+function snapshot(){if(!safe())return {account:'',private:true};const ym=dkey(Date.now()).slice(0,7),xs=finOf(ym,'all');
+ return {account:account(),light:document.documentElement.dataset.theme==='light',finance:{month:ym,income:finSum(xs,'in'),expense:finSum(xs,'out')},events:[...events.values()].slice(0,300).map(e=>({id:e.id,title:String(e.title||'Evento').slice(0,150),date:e.date,time:e.time||'',type:e.type,rep:e.rep})),tasks:todos().map(t=>({...t,title:t.title.slice(0,300)}))};}
+function applyQueue(){let queue;try{queue=JSON.parse(n.widgetQueue()||'[]')}catch(e){return}
+ for(const q of queue){if(!q||q.account!==account()||typeof q.qid!=='string'){if(q?.qid)n.widgetAck(q.qid);continue}
+ const p=P(q.page),B=p&&split(p.body),r=B?.[q.index],m=typeof r==='string'&&r.match(/^(\s*[-*]\s+\[)( |x|X)(\]\s+)(.*)$/);
+ if(!m||m[4].trim()!==q.title){n.widgetAck(q.qid);toast('Tarefa alterada em outro dispositivo; confira a lista.');continue}
+ if((m[2]!==' ')!==!!q.done){if(cur===p.id){stopEdit();if(P(p.id).body!==B.join('\n')){n.widgetAck(q.qid);continue}}
+ B[q.index]=m[1]+(q.done?'x':' ')+m[3]+m[4];p.body=B.join('\n');touch(p);if(cur===p.id){L=B;renderBlocks()}else if(!cur)renderHome()}
+ n.widgetAck(q.qid);
+ }}
+function openAction(){const raw=n.widgetAction();if(!raw)return;let a;try{a=JSON.parse(raw)}catch(e){n.widgetActionAck(raw);return}
+ if(a.account&&a.account!==account()){n.widgetActionAck(raw);return}n.widgetActionAck(raw);
+ if(a.action==='open')return;
+ if(a.action==='day'&&/^\d{4}-\d{2}-\d{2}$/.test(a.key)){if(evOn(a.key).length){openAgenda();calSel=a.key;calMonth=a.key.slice(0,7);calOnly=false;calView='mes';softBlocks()}else evDlg(null,{date:a.key,page:null});return}
+ if(a.action==='event'){if(events.has(a.key))evDlg(a.key);return}
+ if(a.action==='income'||a.action==='expense'){finMonth=dkey(Date.now()).slice(0,7);finDlg(null,{tipo:a.action==='income'?'in':'out'});return}
+ if(a.action==='task'){let p=[...pages.values()].find(p=>p.kind==='widget-tasks');if(!p)p=newPage({title:'Tarefas',kind:'widget-tasks',body:''});go(p.id);
+ const dlg=document.createElement('dialog');const form=document.createElement('form');form.method='dialog';const label=document.createElement('label');label.textContent='Nova tarefa';const input=document.createElement('input');input.required=true;input.maxLength=300;input.placeholder='Nome da tarefa';label.append(input);form.append(label);const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancelar';cancel.onclick=()=>dlg.close();const save=document.createElement('button');save.textContent='Adicionar';form.append(cancel,save);dlg.append(form);document.body.append(dlg);
+ form.onsubmit=e=>{e.preventDefault();const title=input.value.trim().replace(/[\r\n]+/g,' ');if(!title)return;stopEdit();p.body=(p.body?p.body+'\n':'')+'- [ ] '+title;touch(p);if(cur===p.id){L=split(p.body);renderBlocks()}dlg.close()};dlg.addEventListener('close',()=>dlg.remove(),{once:true});dlg.showModal();input.focus();}
+}
+let last='',privateSent=false;function tick(){try{if(!ready()||!n.widgetReady())return;if(!safe()){if(!privateSent){n.widgetSnapshot(JSON.stringify({account:'',private:true}));privateSent=true;last=''}return}privateSent=false;applyQueue();if(!document.hidden)openAction();const raw=JSON.stringify(snapshot());if(raw!==last){n.widgetSnapshot(raw);last=raw}}catch(e){console.warn('Noden widgets',e)}}
+
+const oldLock=lockNow;lockNow=function(){const r=oldLock.apply(this,arguments);n.widgetClear();privateSent=true;last='';return r};
+document.addEventListener('visibilitychange',tick);setInterval(tick,1800);tick();
+})();
 }
 </script>
 </body>

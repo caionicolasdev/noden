@@ -626,6 +626,10 @@ async function migrateLocal() {
   ['noden-local-v2', 'noden-ev-local', 'noden-x-local'].forEach(k => { try { const v = localStorage.getItem(k); if (v) { localStorage.setItem(k + '-levado', v); localStorage.removeItem(k); } } catch (e) {} });
 }
 
+function clearBetaWidgets(attempt=0) {
+  if(CFG.channel!=='beta'||!isAndroid||typeof NodenAndroid.widgetClear!=='function')return;
+  try{if(typeof NodenAndroid.widgetReady==='function'&&!NodenAndroid.widgetReady()){if(attempt<12)setTimeout(()=>clearBetaWidgets(attempt+1),250);return}NodenAndroid.widgetClear()}catch(e){}
+}
 async function boot() {
   // pedido de conexão de uma IA (Claude, ChatGPT…): o Supabase manda para cá com ?authorization_id=
   try {
@@ -641,7 +645,7 @@ async function boot() {
     if (ev === 'PASSWORD_RECOVERY') { recovering = true; newPassUI(); return; }
     if (ev === 'TOKEN_REFRESHED' || ev === 'SIGNED_IN') postCreds(session);
     if (ev === 'SIGNED_IN' && session && !recovering && mode !== 'cloud' && document.getElementById('nrt') && !document.getElementById('nrtF')) onSignedIn(session.user);
-    if (ev === 'SIGNED_OUT' && mode === 'cloud' && !signingOut) location.reload();
+    if (ev === 'SIGNED_OUT') { clearBetaWidgets(); if (mode === 'cloud' && !signingOut) location.reload(); }
   });
   let oauthWait = false; try { oauthWait = !!sessionStorage.getItem('noden-oauth'); } catch (e) {}
   if (LS.get('noden-rt-mode', '') === 'local' && CFG.allowLocal && !oauthWait) { mode = 'local'; readyRes('local'); return; }
@@ -649,7 +653,7 @@ async function boot() {
   try { session = (await sb.auth.getSession()).data.session; } catch (e) {}
   if (/type=recovery/.test(location.hash)) { recovering = true; newPassUI(); return; }
   if (session && session.user) { await onSignedIn(session.user); return; }
-  loginUI('in');
+  clearBetaWidgets(); loginUI('in');
 }
 
 /* ---------- banco: cache no aparelho + fila offline + tempo real ---------- */
@@ -2244,7 +2248,7 @@ async function exportAll() {
 async function signOut() {
   if (store.pending() && navigator.onLine) { toast('Enviando o que falta…'); await store.flush(true); }
   if (store.pending() && !confirm('Ainda tem alterações que não subiram (sem internet). Sair mesmo assim? Elas serão perdidas.')) return;
-  const uid = user?.id; signingOut = true;
+  clearBetaWidgets(); const uid = user?.id; signingOut = true;
   ['noden-ai', 'noden-ais', 'noden-lock', 'nrt-acc', 'nrt-upq', 'nrt-paused-at'].forEach(k => LS.del(k));
   try { await sb.auth.signOut(); } catch (e) {}
   if (uid) await IDB.delPrefix(uid + ':');
@@ -2253,7 +2257,7 @@ async function signOut() {
 }
 
 /* ---------- atualizações ---------- */
-const RUNTIME_BUILD='3.0.16-beta';
+const RUNTIME_BUILD='3.0.17-beta';
 function htmlBuild(){
   const meta=document.querySelector('meta[name="noden-build"]')?.content;if(meta)return meta;
   const src=document.querySelector('script[src*="config.js?v="]')?.getAttribute('src')||'';
@@ -2532,7 +2536,7 @@ function deleteAccount() {
       el.querySelector('[data-a="ask"]').onclick = async () => { try { const r = await sb.from('noden_settings').select('*').eq('id', 1).single(); contactBuy(r.data || {}, `Olá! Quero apagar minha conta do Noden e todos os meus dados (LGPD, art. 18, VI). Meu e-mail: ${user.email}`); } catch (e) {} };
       return;
     }
-    const uid = user.id, wipe = el.querySelector('#nrtL').checked;
+    clearBetaWidgets(); const uid = user.id, wipe = el.querySelector('#nrtL').checked;
     if (wipe) { try { await IDB.delPrefix(uid + ':'); await caches.delete(BLOB_CACHE); } catch (e) {} ['nrt-acc', 'nrt-upq', 'nrt-email'].forEach(k => LS.del(k)); }
     signingOut = true; try { await sb.auth.signOut(); } catch (e) {}
     closeOv('nrt-del');

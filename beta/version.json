@@ -1,12 +1,11 @@
 {
-  "version": "3.0.16-beta",
+  "version": "3.0.17-beta",
   "date": "2026-12-17",
   "notes": [
-    "Corrige a atualização incompleta: interface, configuração e runtime carregam juntos, com arquivos exclusivos da versão.",
-    "Voltar fecha o formulário de evento, menus e janelas antes de mudar de página.",
-    "Mantém todas as melhorias do calendário da 3.0.15: categorias, ícones, descrição e lembrete às 9h."
+    "Widgets Android de Calendário, Finanças e Tarefas (requer APK Beta atualizado).",
+    "Layouts adaptativos e ponte de dados com proteção de conta."
   ],
   "apk": null,
   "exe": null,
-  "web": "build-3.0.16-beta.html"
+  "web": "build-3.0.17-beta.html"
 }
