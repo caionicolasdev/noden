@@ -207,7 +207,14 @@ const closeOv = id => { const el = document.getElementById(id); if (el) el.remov
 const OV_BACK = ['nrt-mcp', 'nrt-ai', 'nrt-nov', 'nrt-del', 'nrt-tool', 'nrt-plans', 'nrt-rep', 'nrt-req', 'nrt-adm-c', 'nrt-welcome'];
 window.nodenOvBack = () => {
   const ov = [...document.querySelectorAll('html > .nrt-m')].filter(e => OV_BACK.includes(e.id)).pop();
-  if (!ov) return false;
+  if (!ov) {
+    const card = document.querySelector('#modBox .nrt-cfg');
+    if (!card) return false;
+    const target = card.classList.contains('m-panel') ? '.nrt-cfg-back' : '.nrt-cfg-x';
+    const button = card.querySelector(target);
+    if (button) button.click();
+    return true;
+  }
   const x = ov.querySelector('[data-a="close"],[data-a="no"],[data-a="skip"],[data-a="later"]');
   if (x) x.click(); if (document.getElementById(ov.id) === ov) closeOv(ov.id);
   return true;
@@ -2765,6 +2772,42 @@ window.claude = { use: name => (caps[name] ? caps[name]() : Promise.resolve(null
 boot().catch(e => { console.error(e); mode = 'local'; readyRes('local'); });
 addEventListener('online', () => setTimeout(drainUploads, 1500));
 ready.then(m => { if (m === 'cloud') setTimeout(drainUploads, 3000); });
+/* Beta: Android system back must consume settings/overlays before app navigation. */
+function makeBetaBack(original, env) {
+  let last = -Infinity;
+  const reset = () => { try { env.reset(); } catch (_) {} };
+  return function () {
+    const now = env.now();
+    if (now - last < 300) return 'ok';
+    last = now;
+    try {
+      if (!env.blocked() && env.overlay()) { reset(); return 'ok'; }
+      const action = original();
+      if (action === 'exit' && (!env.home() || env.modal())) {
+        reset();
+        return 'wait';
+      }
+      return action === 'exit' || action === 'ok' || action === 'wait' ? action : 'wait';
+    } catch (_) { reset(); return 'wait'; }
+  };
+}
+function installBetaBack() {
+  if (CFG.channel !== 'beta' || !window.NodenAndroid || typeof window.nodenBack !== 'function' || window.nodenBack._beta314) return;
+  const original = window.nodenBack;
+  const wrapped = makeBetaBack(original, {
+    now: () => performance.now(),
+    reset: () => window.nodenResume?.(),
+    blocked: () => !!document.querySelector('#nrt,#nrt-pay'),
+    overlay: () => window.nodenOvBack?.(),
+    home: () => window.nodenAtHome?.() === true,
+    modal: () => !!document.querySelector('#modBox .mod,html > .nrt-m')
+  });
+  wrapped._beta314 = true;
+  window.nodenBack = wrapped;
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installBetaBack, {once:true});
+else installBetaBack();
+
 /* barra de escolher a IA no painel lateral */
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => aiSwitchRender()); else setTimeout(() => aiSwitchRender(), 0);
 addEventListener('storage', e => { if (/noden-ais?$/.test(e.key || '')) aiSwitchRender(); });

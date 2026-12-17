@@ -1,12 +1,12 @@
 {
- "version": "3.0.13-beta",
- "date": "2026-12-16",
- "notes": [
-  "Estúdio: deslize horizontalmente para navegar entre páginas sem selecionar objetos.",
-  "Diminua o zoom com dois dedos, sem seleção, para abrir a grade de miniaturas.",
-  "Deslize para cima ou toque em Páginas para mostrar a barra inferior de miniaturas; deslize para baixo para ocultar.",
-  "Voltar do Android fecha a grade ou barra e retorna ao Início pelo mesmo caminho da navegação interna."
- ],
- "apk": null,
- "exe": null
+  "version": "3.0.14-beta",
+  "date": "2026-12-16",
+  "notes": [
+    "Android: voltar dentro de uma seção dos Ajustes retorna à lista de configurações; outro voltar fecha os Ajustes.",
+    "A navegação consome janelas abertas antes de permitir sair e evita callbacks duplicados.",
+    "Mantém os gestos e correções de seleção do Estúdio da 3.0.13.",
+    "O APK nativo com ícone menta ainda exige assinatura original."
+  ],
+  "apk": null,
+  "exe": null
 }
