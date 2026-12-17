@@ -1,11 +1,11 @@
 {
- "version": "3.0.11-beta",
+ "version": "3.0.12-beta",
  "date": "2026-12-16",
  "notes": [
-  "Arraste o cartão inteiro de notas e projetos, incluindo a miniatura.",
-  "Voltar do Android retorna ao início e reinicia a proteção ao retomar o app.",
-  "Estúdio: toque confirmado seleciona um objeto; deslizar sobre um objeto não selecionado não o seleciona nem move.",
-  "Mantém a correção do destaque azul durante a abertura."
+  "Estúdio: seleção somente após um toque completo; arrastar sobre objetos não selecionados não os seleciona nem move.",
+  "Movimento de objetos previamente selecionados requer gesto separado de arraste com limiar maior.",
+  "Voltar do Android usa a navegação interna e só autoriza sair quando o início está realmente visível.",
+  "Mantém as correções anteriores de arraste de cartões e destaque azul."
  ],
  "apk": null,
  "exe": null
