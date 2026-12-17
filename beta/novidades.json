@@ -1,5 +1,18 @@
 [
  {
+  "version": "3.0.5-beta",
+  "date": "2026-12-16",
+  "title": "Voltar no celular",
+  "sections": [
+   {
+    "t": "Navegação",
+    "items": [
+     "Voltar no celular respeita o Início após retomar uma nota ou um projeto."
+    ]
+   }
+  ]
+ },
+ {
   "version": "3.0.4-beta",
   "date": "2026-12-16",
   "title": "Prévia dos projetos no Início",

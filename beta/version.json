@@ -1,8 +1,8 @@
 {
- "version": "3.0.4-beta",
+ "version": "3.0.5-beta",
  "date": "2026-12-16",
  "notes": [
-  "Miniaturas maiores na tela inicial com a primeira página do Estúdio e uma prévia das notas"
+  "Voltar no celular respeita o Início após retomar uma nota ou um projeto."
  ],
  "apk": null,
  "exe": null

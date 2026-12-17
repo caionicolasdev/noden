@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-UFNcrN556iLeYb01La8TfypXwd6rqYlvmbxp9U9PdJE=' 'sha256-lqVx1Xd8hRoI/DdyFhYpri+Cha8SaxMuzjTXPf5AuaA=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' blob: data: https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pXtF1tmg8rl42nVp+EhDWKaiyKPlApmUhpiBFoTtbF0=' 'sha256-UFNcrN556iLeYb01La8TfypXwd6rqYlvmbxp9U9PdJE=' 'sha256-VWYqvVo78oEkmEJyq/5Ah2l1qSDaHUtNGPaR19D7sc0=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' blob: data: https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-mint-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><script>(function(){var P="beta:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script><script src="config.js?v=3.0.4-beta"></script><script src="supabase.js?v=3.0.4-beta"></script><script src="runtime.js?v=3.0.4-beta"></script>
+<title>Noden</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-mint-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><script>(function(){var P="beta:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script><script src="config.js?v=3.0.5-beta"></script><script src="supabase.js?v=3.0.5-beta"></script><script src="runtime.js?v=3.0.5-beta"></script>
 <meta name="description" content="Noden: notas, finanças e agenda com IA, sincronizado entre celular e PC.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
 <link href="vendor/fonts/jetbrains-mono.css" rel="stylesheet">
@@ -2005,7 +2005,7 @@ const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(
 const shell=$('#shell'),blocksEl=$('#blocks'),titleEl=$('#title'),pop=$('#pop'),panel=$('#panel'),selBtn=$('#selBtn');
 let lastPg=null,trash=new Map(),pages=new Map(),sessions=[],cur=null,L=[''],ei=-1,ta=null,needRender=false,loaded=false,local=false,ver=0,booted=false;
 let db=null,coll=null,scoll=null,sample=null,dict=null,dictTarget=null,aiCtl=null,timer=null,tick=null,menu=null,selInfo=null,scT=null,dk=null;
-const dirty=new Set(),writing=new Set(),again=new Set(),timers={},hist=[];let navH=[],navI=-1;
+const dirty=new Set(),writing=new Set(),again=new Set(),timers={},hist=[];let navH=['__home'],navI=0;
 let expanded=new Set();try{expanded=new Set(JSON.parse(localStorage.getItem('noden-exp')||'[]'))}catch(e){}
 const saveExp=()=>{try{localStorage.setItem('noden-exp',JSON.stringify([...expanded]))}catch(e){}};
 const brain={on:false,scope:'geral',focus:null,center:null};
@@ -2700,7 +2700,9 @@ addEventListener('resize',()=>{if(ta)grow(ta);hideSel()});
 
 /* ---------- Início ---------- */
 function when(t){if(!t)return'';const d=new Date(t),n=new Date(),hm=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});if(dkey(d)===dkey(n))return'Hoje, '+hm;const y=new Date(n);y.setDate(n.getDate()-1);if(dkey(d)===dkey(y))return'Ontem, '+hm;return d.toLocaleDateString('pt-BR',{day:'numeric',month:'short'})}
-function goHome(o={}){stopEdit();hideMenu();hidePanel();cur=null;if(!o.noPush){navH=navH.slice(0,navI+1);if(navH[navI]!=='__home'){navH.push('__home');navI=navH.length-1}}if(brain.on)closeBrain();shell.classList.remove('nav');renderPage();renderTree();updCtx();$('#scroller').scrollTop=0}
+function goHome(o={}){stopEdit();hideMenu();hidePanel();cur=null;
+if(!o.noPush&&(window.NodenAndroid||innerWidth<=760)){navH=['__home'];navI=0}
+else if(!o.noPush){navH=navH.slice(0,navI+1);if(navH[navI]!=='__home'){navH.push('__home');navI=navH.length-1}}if(brain.on)closeBrain();shell.classList.remove('nav');renderPage();renderTree();updCtx();$('#scroller').scrollTop=0}
 function homeArt(){const rs=kids(null).slice(0,8),cx=160,cy=100;const pos=rs.map((p,i)=>{const a=-Math.PI/2+i/Math.max(1,rs.length)*2*Math.PI;return{p,x:cx+122*Math.cos(a),y:cy+76*Math.sin(a)}});
 const ring=(x,y,r,c,d,cls)=>`<circle class="pl" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" style="--c:${c};animation-delay:-${d.toFixed(2)}s"/><circle class="rg${cls||''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" style="--c:${c}"/>`;
 return `<svg viewBox="0 0 320 212" role="img" aria-label="Seus projetos"><g class="ln">${pos.map(q=>`<line x1="${cx}" y1="${cy}" x2="${q.x.toFixed(1)}" y2="${q.y.toFixed(1)}"/>`).join('')}</g><circle cx="${cx}" cy="${cy}" r="22" fill="var(--side)"/><circle class="pl" cx="${cx}" cy="${cy}" r="15" style="--c:var(--ink)"/><use href="#nlogo" x="${cx-28}" y="${cy-28}" width="56" height="56" class="logo"/><text x="${cx}" y="${cy+38}" text-anchor="middle">${rs.length?'Noden':'Crie um projeto'}</text>${pos.map((q,i)=>`<g data-go="${esc(q.p.id)}">${ring(q.x,q.y,10,colorOf(q.p.id),(i*.53)%2.4)}<text x="${q.x.toFixed(1)}" y="${(q.y+24).toFixed(1)}" text-anchor="middle">${esc(trunc(iconTxt(q.p)+tname(q.p),15))}</text></g>`).join('')}</svg>`}
@@ -3924,7 +3926,10 @@ else{const marked='=='+w+'==',km=line.indexOf(marked);if(km>=0)line=line.slice(0
 L[info.i]=line;saveL();ei=-1;ta=null;hideSel();try{getSelection().removeAllRanges()}catch(e){}renderBlocks()}
 /* ---------- botão voltar do celular ---------- */
 let exitAt=0;
-function backGuard(){try{history.pushState({noden:Date.now()},'')}catch(e){}}
+function backGuard(){
+  if(window.NodenAndroid || history.state?.noden) return;
+  try{history.pushState({noden:Date.now()},'')}catch(e){}
+}
 function backStep(){if(typeof locked!=='undefined'&&locked)return true;
 if(!tpick.hidden){tpHide();return true}if(!gsEl.hidden){gsClose();return true}if(!fabMenu.hidden){fabToggle(false);return true}
 if(!panel.hidden){hidePanel();return true}if(fnPin||fnPeek){fnClosePop();return true}if(modBox.innerHTML.trim()){closeModal();return true}
@@ -3935,11 +3940,18 @@ if(brain.on){closeBrain();return true}
 let i=navI-1;while(i>=0&&!okN(navH[i]))i--;if(i>=0){navI=i;toN(navH[i]);return true}
 if(cur){goHome({noPush:true});navH=['__home'];navI=0;return true}return false}
 /* app Android chama isto direto: o voltar não depende do histórico do navegador */
-window.nodenBack=()=>{if(backStep())return'ok';if(Date.now()-exitAt<2200)return'exit';exitAt=Date.now();toast('Aperte voltar de novo para sair');return'wait'};
-/* o Chrome ignora no voltar as entradas criadas sem toque; recria a proteção no próximo toque */
-let bgArm=true;const bgTouch=()=>{if(!bgArm){bgArm=true;backGuard()}};addEventListener('pointerdown',bgTouch,true);addEventListener('keydown',bgTouch,true);
-addEventListener('popstate',()=>{bgArm=false;if(backStep()){backGuard();return}if(Date.now()-exitAt<2200){if(window.NodenAndroid&&typeof NodenAndroid.exit==='function')NodenAndroid.exit();else history.back();return}exitAt=Date.now();backGuard();toast('Aperte voltar de novo para sair')});
-backGuard();
+window.nodenBack=()=>{if(backStep()){exitAt=0;return'ok'}if(Date.now()-exitAt<2200)return'exit';exitAt=Date.now();toast('Aperte voltar de novo para sair');return'wait'};
+/* No navegador, mantenha uma única entrada para o Voltar, criada após a interação. */
+addEventListener('click',backGuard,true);
+addEventListener('keydown',backGuard,true);
+addEventListener('popstate',()=>{
+  const action=window.nodenBack();
+  if(action==='exit'){
+    if(window.NodenAndroid?.exit) NodenAndroid.exit();
+    else history.back();
+  } else backGuard();
+});
+if(navigator.userActivation?.hasBeenActive)backGuard();
 
 /* ---------- bibliotecas carregadas só quando usar (PDF e Excel) ---------- */
 const VND={pdf:['vendor/pdf.min.mjs',''],pdfw:['vendor/pdf.worker.min.mjs',''],xlsx:['vendor/xlsx.full.min.js','https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js']};
@@ -6902,12 +6914,9 @@ backStep = function () {
 $('#backBtn').onclick = () => {
   if (pgAll) { pageAllClose(); return; }
   let i = navI - 1; while (i >= 0 && !okN(navH[i])) i--;
-  if (i >= 0) { navI = i; toN(navH[i]); } else if (cur || brain.on) goHome();
+  if (i >= 0) { navI = i; toN(navH[i]); } else if (cur || brain.on) goHome({noPush:true});
 };
-/* ao voltar para o app (ou depois de o celular recarregar a página), recria a proteção do voltar no próximo toque */
-bgArm = false;
-document.addEventListener('visibilitychange', () => { if (!document.hidden) bgArm = false; });
-addEventListener('pageshow', e => { if (e.persisted) { bgArm = false; backGuard(); } });
+document.addEventListener('visibilitychange',()=>{if(document.hidden)exitAt=0});
 /* para os testes: o que está aberto agora (só leitura) */
 window.nodenPage = () => ({ id: cur, body: cur && P(cur) ? P(cur).body : null, lines: L.length, all: !!pgAll });
 
