@@ -1,11 +1,11 @@
 {
- "version": "3.0.12-beta",
+ "version": "3.0.13-beta",
  "date": "2026-12-16",
  "notes": [
-  "Estúdio: seleção somente após um toque completo; arrastar sobre objetos não selecionados não os seleciona nem move.",
-  "Movimento de objetos previamente selecionados requer gesto separado de arraste com limiar maior.",
-  "Voltar do Android usa a navegação interna e só autoriza sair quando o início está realmente visível.",
-  "Mantém as correções anteriores de arraste de cartões e destaque azul."
+  "Estúdio: deslize horizontalmente para navegar entre páginas sem selecionar objetos.",
+  "Diminua o zoom com dois dedos, sem seleção, para abrir a grade de miniaturas.",
+  "Deslize para cima ou toque em Páginas para mostrar a barra inferior de miniaturas; deslize para baixo para ocultar.",
+  "Voltar do Android fecha a grade ou barra e retorna ao Início pelo mesmo caminho da navegação interna."
  ],
  "apk": null,
  "exe": null
